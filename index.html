@@ -2567,6 +2567,8 @@
       pedestals: [],
       pickups: [],              // Vật phẩm đặc biệt trên bản đồ (Siêu Nam Châm, Bom Xung Kích)
       fireZones: [],            // Vùng lửa cháy trên đất (Bom Xăng / Molotov)
+      acidPools: [],            // Vùng axit độc trên đất từ Quái Phun Độc & Boss Nữ Hoàng
+      eliteTimer: 32,           // Đếm ngược xuất hiện Quái Tinh Anh (Elite)
       dmgStats: { mg: 0, saw: 0, missile: 0, tesla: 0, molotov: 0, drone: 0, ball: 0, boomerang: 0, forcefield: 0, ram: 0 },
       swarmTimer: 48,           // Đếm ngược đợt vây quái (Swarm Ring / Stampede)
       pickupTimer: 65,          // Đếm ngược rơi vật phẩm đặc biệt
@@ -2728,6 +2730,8 @@
         this.supplyPodTimer = 22;
         this.pickups = [];
         this.fireZones = [];
+        this.acidPools = [];
+        this.eliteTimer = 32;
         this.dmgStats = { mg: 0, saw: 0, missile: 0, tesla: 0, molotov: 0, drone: 0, ball: 0, boomerang: 0, forcefield: 0, ram: 0 };
         this.swarmTimer = 48;
         this.pickupTimer = 60;
@@ -2794,7 +2798,7 @@
         this.bots.push(bot);
       },
 
-      spawnMob(isBoss = false, forcedKind = null, nearX = null, nearY = null) {
+      spawnMob(isBoss = false, forcedKind = null, nearX = null, nearY = null, isElite = false) {
         const p = this.player;
         const a = Math.random() * Math.PI * 2;
         const d = nearX !== null ? (80 + Math.random() * 60) : (560 + Math.random() * 220);
@@ -2810,20 +2814,24 @@
         else if (!forcedKind) {
           const r = Math.random();
           if (this.waveEvent === 'bullet_rain') {
-            if (r < 0.54) kind = 'shooter';
-            else if (r < 0.78) kind = 'fast';
+            if (r < 0.45) kind = 'shooter';
+            else if (r < 0.65) kind = 'spitter';
+            else if (r < 0.82) kind = 'fast';
             else kind = 'med';
           } else if (this.waveEvent === 'kamikaze') {
-            if (r < 0.44) kind = 'bomber';
-            else if (r < 0.78) kind = 'charger';
+            if (r < 0.40) kind = 'bomber';
+            else if (r < 0.72) kind = 'charger';
             else kind = 'fast';
           } else {
-            // Mở khóa lần lượt từng loại quái mạnh hơn sau mỗi 5 hiệp (5, 10, 15, 20, 25)
-            const pool = [{ k: 'fast', w: 34 }];
-            if (this.wave >= 5) pool.push({ k: 'med', w: 26 });
-            if (this.wave >= 10) pool.push({ k: 'shooter', w: 20 });
-            if (this.wave >= 15) pool.push({ k: 'charger', w: 18 });
-            if (this.wave >= 20) pool.push({ k: 'bomber', w: 17 });
+            // Mở khóa lần lượt các loại quái theo Hiệp (kết hợp 3 quái mới kiểu Survivor.io)
+            const pool = [{ k: 'fast', w: 32 }];
+            if (this.wave >= 4) pool.push({ k: 'splitter', w: 18 });
+            if (this.wave >= 5) pool.push({ k: 'med', w: 22 });
+            if (this.wave >= 8) pool.push({ k: 'spitter', w: 16 });
+            if (this.wave >= 10) pool.push({ k: 'shooter', w: 18 });
+            if (this.wave >= 12) pool.push({ k: 'shielder', w: 16 });
+            if (this.wave >= 15) pool.push({ k: 'charger', w: 16 });
+            if (this.wave >= 20) pool.push({ k: 'bomber', w: 15 });
             if (this.wave >= 25) pool.push({ k: 'heavy', w: 14 });
             const totalW = pool.reduce((s, item) => s + item.w, 0);
             let roll = r * totalW;
@@ -2836,23 +2844,36 @@
         }
 
         const cfg = {
-          fast:    { r: 15, hp: 46 * scale,   spd: 190 + this.wave * 4,   dmg: Math.round(16 + this.wave * 1.5), xp: 10,  col: '#fb7185', sides: 3, drop: 0.12 },
-          med:     { r: 21, hp: 105 * scale,  spd: 135 + this.wave * 3,   dmg: Math.round(24 + this.wave * 2),   xp: 18,  col: '#f59e0b', sides: 4, drop: 0.24 },
-          heavy:   { r: 30, hp: 310 * scale,  spd: 95 + this.wave * 2.5,  dmg: Math.round(36 + this.wave * 2.5), xp: 42,  col: '#a855f7', sides: 5, drop: 0.75 },
-          shooter: { r: 19, hp: 85 * scale,   spd: 128 + this.wave * 2.5, dmg: 20,                               xp: 24,  col: '#06b6d4', sides: 4, drop: 0.28 },
-          charger: { r: 18, hp: 98 * scale,   spd: 150 + this.wave * 3,   dmg: Math.round(36 + this.wave * 2.5), xp: 26,  col: '#ef4444', sides: 3, drop: 0.30 },
-          bomber:  { r: 20, hp: 75 * scale,   spd: 175 + this.wave * 3.5, dmg: Math.round(44 + this.wave * 2.5), xp: 24,  col: '#f97316', sides: 6, drop: 0.28 },
-          boss:    { r: 48, hp: 1450 * scale, spd: 86,                    dmg: 48,                               xp: 160, col: '#facc15', sides: 6, drop: 1.0 }
+          fast:     { r: 15, hp: 46 * scale,   spd: 190 + this.wave * 4,   dmg: Math.round(16 + this.wave * 1.5), xp: 10,  col: '#fb7185', sides: 3, drop: 0.12 },
+          med:      { r: 21, hp: 105 * scale,  spd: 135 + this.wave * 3,   dmg: Math.round(24 + this.wave * 2),   xp: 18,  col: '#f59e0b', sides: 4, drop: 0.24 },
+          heavy:    { r: 30, hp: 310 * scale,  spd: 95 + this.wave * 2.5,  dmg: Math.round(36 + this.wave * 2.5), xp: 42,  col: '#a855f7', sides: 5, drop: 0.75 },
+          shooter:  { r: 19, hp: 85 * scale,   spd: 128 + this.wave * 2.5, dmg: 20,                               xp: 24,  col: '#06b6d4', sides: 4, drop: 0.28 },
+          charger:  { r: 18, hp: 98 * scale,   spd: 150 + this.wave * 3,   dmg: Math.round(36 + this.wave * 2.5), xp: 26,  col: '#ef4444', sides: 3, drop: 0.30 },
+          bomber:   { r: 20, hp: 75 * scale,   spd: 175 + this.wave * 3.5, dmg: Math.round(44 + this.wave * 2.5), xp: 24,  col: '#f97316', sides: 6, drop: 0.28 },
+          splitter: { r: 22, hp: 115 * scale,  spd: 122 + this.wave * 2.5, dmg: Math.round(22 + this.wave * 1.8), xp: 28,  col: '#10b981', sides: 6, drop: 0.30 },
+          spitter:  { r: 19, hp: 92 * scale,   spd: 118 + this.wave * 2.2, dmg: Math.round(18 + this.wave * 1.5), xp: 26,  col: '#84cc16', sides: 5, drop: 0.28 },
+          shielder: { r: 24, hp: 165 * scale,  spd: 112 + this.wave * 2.2, dmg: Math.round(28 + this.wave * 2.0), xp: 34,  col: '#60a5fa', sides: 4, drop: 0.34 },
+          boss:     { r: 48, hp: 1450 * scale, spd: 86,                    dmg: 48,                               xp: 160, col: '#facc15', sides: 6, drop: 1.0 }
         }[kind];
 
+        const eliteMultHp = isElite ? 4.2 : 1;
+        const eliteMultR = isElite ? 1.42 : 1;
+        const eliteMultDmg = isElite ? 1.35 : 1;
+
         this.mobs.push({
-          id: nextId++, kind, isBoss, isPvEBoss: false, x, y, vx: 0, vy: 0,
-          r: cfg.r, hp: cfg.hp, maxHp: cfg.hp, spd: cfg.spd, dmg: cfg.dmg,
-          xp: cfg.xp, col: cfg.col, sides: cfg.sides, drop: cfg.drop,
-          name: isBoss ? 'MINI-BOSS' : '',
+          id: nextId++, kind, isBoss, isPvEBoss: false, isElite, x, y, vx: 0, vy: 0,
+          r: Math.round(cfg.r * eliteMultR),
+          hp: Math.round(cfg.hp * eliteMultHp),
+          maxHp: Math.round(cfg.hp * eliteMultHp),
+          spd: cfg.spd * (isElite ? 1.12 : 1),
+          dmg: Math.round(cfg.dmg * eliteMultDmg),
+          xp: cfg.xp * (isElite ? 4 : 1),
+          col: cfg.col, sides: cfg.sides, drop: cfg.drop,
+          name: isBoss ? 'MINI-BOSS' : (isElite ? 'TINH ANH' : ''),
           ang: 0, hitFlash: 0, cd: 0,
-          // Trạng thái kỹ năng riêng cho Shooter / Charger / Boss
+          // Trạng thái kỹ năng riêng cho Shooter / Charger / Spitter / Elite / Boss
           shootCd: 1.0 + Math.random() * 1.0,
+          eliteCd: 2.6 + Math.random() * 1.0,
           dashState: 'idle',
           dashTimer: 0,
           dashCd: isBoss ? 6.5 : (2.2 + Math.random() * 1.5),
@@ -2867,6 +2888,9 @@
           AUDIO.bossAlert();
           showBossAlert('⚠️ CẢNH BÁO: MINI-BOSS ĐANG TIẾN VÀO ĐẤU TRƯỜNG ⚠️');
           spawnText(p.x, p.y - 70, '⚠️ MINI-BOSS XUẤT HIỆN!', '#facc15', 20);
+        } else if (isElite && p) {
+          AUDIO.bossAlert();
+          spawnText(p.x, p.y - p.coreR - 36, '⚡ QUÁI TINH ANH XUẤT HIỆN!', '#c084fc', 18);
         }
       },
 
@@ -2881,6 +2905,14 @@
         const pLvl = Math.max(1, p.level);
         const bossTier = Math.max(1, Math.floor(this.wave / 5));
 
+        const BOSS_ARCHETYPES = [
+          { bossType: 'bull',    title: '🐃 BÒ TÓT LÕI THÉP',     col: '#ef4444', sides: 8 },
+          { bossType: 'manager', title: '🎯 CHỈ HUY ĐẠN ĐẠO',      col: '#f59e0b', sides: 6 },
+          { bossType: 'worm',    title: '🪱 SÂU KHOAN HƯ KHÔNG',   col: '#a855f7', sides: 10 },
+          { bossType: 'queen',   title: '☣️ NỮ HOÀNG ĐỘC TỐ',      col: '#84cc16', sides: 7 }
+        ];
+        const arch = BOSS_ARCHETYPES[(bossTier - 1) % BOSS_ARCHETYPES.length];
+
         // Máu trâu & sức mạnh tăng mạnh theo từng cấp của tank (pLvl) và đợt Boss (bossTier)
         const hp = Math.round((1650 + pLvl * 600 + bossTier * 780) * (1 + pLvl * 0.14));
         const dmg = Math.round(34 + pLvl * 5.5 + bossTier * 8);
@@ -2891,24 +2923,32 @@
         const boss = {
           id: nextId++,
           kind: 'boss',
+          bossType: arch.bossType,
           isBoss: true,
           isPvEBoss: true,
           bossTier,
           bossLevel: pLvl,
-          name: `BOSS HIỆP ${this.wave} (Cấp ${pLvl})`,
+          name: `${arch.title} (H.${this.wave})`,
           x, y, vx: 0, vy: 0,
           r, hp, maxHp: hp, spd, dmg, xp,
-          col: '#ef4444',
-          sides: 8,
+          col: arch.col,
+          sides: arch.sides,
           drop: 1.0,
           ang: 0, hitFlash: 0, cd: 0,
           shootCd: 0,
           dashState: 'idle',
           dashTimer: 0,
-          dashCd: 6.2,
+          dashCd: 5.5,
           dashAng: 0,
-          novaCd: 3.0,
-          summonCd: 9.5,
+          burrowState: 'idle', // Dùng cho Sâu Khoan Hư Không ('idle' | 'burrowed')
+          burrowTimer: 0,
+          burrowX: x,
+          burrowY: y,
+          burrowCd: 7.5,
+          acidTrailCd: 1.1,
+          spiralAng: 0,
+          novaCd: 2.8,
+          summonCd: 8.5,
           enraged: false,
           pulse: 0
         };
@@ -2996,7 +3036,14 @@
       }
     }
 
-    function spawnEnemyBullet(x, y, ang, spd, dmg, r, hp, col, sourceRef = null, life = 2.4) {
+    function spawnAcidPool(x, y, r, dmg, dur = 4.2) {
+      if (GAME.acidPools.length > 18) GAME.acidPools.shift();
+      GAME.acidPools.push({
+        x, y, r, dmg, life: dur, maxLife: dur, tickCd: 0.15, pulse: Math.random() * 6.28
+      });
+    }
+
+    function spawnEnemyBullet(x, y, ang, spd, dmg, r, hp, col, sourceRef = null, life = 2.4, bounces = 0) {
       POOLS.bullets.spawn((b) => {
         b.id = nextId++;
         b.x = x; b.y = y;
@@ -3005,7 +3052,7 @@
         b.r = r; b.baseR = r; b.col = col;
         b.life = life; b.hitFlash = 0; b.type = 'enemy'; b.ownerId = -1;
         b.sourceRef = sourceRef;
-        b.pierce = 1; b.bounces = 0; b.splash = 0; b.turn = 0;
+        b.pierce = 1; b.bounces = bounces; b.splash = 0; b.turn = 0;
         b.hitIds.clear();
       });
     }
@@ -3089,11 +3136,19 @@
       spawnXP(m.x, m.y, m.xp, m.isBoss ? 8 : (m.kind === 'heavy' ? 3 : 1), m.isBoss ? '#facc15' : '#38bdf8');
 
       // Rớt Phế Liệu vật lý trên đất (chạy lại gần để hít như vàng trong Survivor.io)
-      const scrapMap = { fast: 2, med: 3, shooter: 4, charger: 4, bomber: 4, heavy: 7 };
+      const scrapMap = { fast: 2, med: 3, shooter: 4, charger: 4, bomber: 4, heavy: 7, splitter: 4, spitter: 4, shielder: 5 };
       const scrapTotal = m.isPvEBoss
         ? (45 + (m.bossTier || 1) * 15)
-        : (m.isBoss ? 30 : (scrapMap[m.kind] || 2));
-      spawnScrap(m.x, m.y, scrapTotal, m.isBoss ? 6 : (m.kind === 'heavy' ? 3 : 1));
+        : (m.isBoss ? 30 : (m.isElite ? (16 + Math.floor(GAME.wave * 1.5)) : (scrapMap[m.kind] || 2)));
+      spawnScrap(m.x, m.y, scrapTotal, m.isBoss ? 6 : (m.isElite ? 5 : (m.kind === 'heavy' ? 3 : 1)));
+
+      // Quái Tinh Anh (Elite) rơi Rương Vũ Khí đảm bảo!
+      if (m.isElite) {
+        const et = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
+        const etier = (GAME.wave >= 6 && Math.random() < 0.45) ? 2 : 1;
+        GAME.spawnDrop(m.x, m.y, et, etier);
+        spawnText(m.x, m.y - m.r - 18, '💎 RƯƠNG TINH ANH!', '#c084fc', 16);
+      }
 
       // Tỉ lệ rơi Vật Phẩm Đặc Biệt (Siêu Nam Châm / Bom Xung Kích) từ quái Khổng Lồ & Boss
       if (m.kind === 'heavy' && Math.random() < 0.28) {
@@ -3103,7 +3158,7 @@
       }
 
       if (killerTank) {
-        killerTank.score += m.isPvEBoss ? (600 + (m.bossTier || 1) * 250) : (m.isBoss ? 500 : m.xp);
+        killerTank.score += m.isPvEBoss ? (600 + (m.bossTier || 1) * 250) : (m.isBoss ? 500 : (m.isElite ? 180 : m.xp));
         if (killerTank.isPlayer) {
           GAME.mobKills++;
         }
@@ -3114,11 +3169,25 @@
       const wasBoss = m.isBoss;
       const bossTierVal = m.bossTier || 1;
       const wasBomber = m.kind === 'bomber';
+      const wasSplitter = m.kind === 'splitter';
+      const wasSpitter = m.kind === 'spitter';
+      const mx = m.x, my = m.y;
       const last = GAME.mobs.pop();
       if (idx < GAME.mobs.length) GAME.mobs[idx] = last;
 
       // Quái Cảm Tử phát nổ văng đạn khi bị tiêu diệt
       if (wasBomber) explodeBomber(m);
+      // Quái Phân Tách sinh 3 con bọ nhỏ tốc độ cao
+      if (wasSplitter) {
+        for (let s = 0; s < 3; s++) {
+          const sa = (s / 3) * Math.PI * 2;
+          GAME.spawnMob(false, 'fast', mx + Math.cos(sa) * 24, my + Math.sin(sa) * 24);
+        }
+      }
+      // Quái Phun Độc để lại vũng axit trên đất
+      if (wasSpitter) {
+        spawnAcidPool(mx, my, 58, Math.round(10 + GAME.wave * 1.4), 4.2);
+      }
 
       // Tiến độ hiệp ở chế độ PVE & mở Rương Báu Boss
       if (GAME.mode === 'pve') {
@@ -4098,6 +4167,18 @@
             ? Math.max(0.85, 1.8 - GAME.wave * 0.025)
             : Math.max(0.32, 1.65 - GAME.wave * 0.045);
         }
+        // Quái Tinh Anh (Elite) xuất hiện định kỳ ở các hiệp thường (>= Hiệp 2)
+        if (!isBossWave && GAME.wave >= 2) {
+          GAME.eliteTimer -= dt;
+          if (GAME.eliteTimer <= 0) {
+            GAME.eliteTimer = 38;
+            const elitePool = ['med', 'splitter', 'spitter'];
+            if (GAME.wave >= 10) elitePool.push('shooter', 'shielder');
+            if (GAME.wave >= 15) elitePool.push('heavy');
+            const ek = elitePool[Math.floor(Math.random() * elitePool.length)];
+            GAME.spawnMob(false, ek, null, null, true);
+          }
+        }
       } else {
         // Chế độ Đấu trường Bot & Quái
         GAME.spawnMobTimer -= dt;
@@ -4417,7 +4498,7 @@
           for (let j = GAME.mobs.length - 1; j >= 0; j--) {
             if (j >= GAME.mobs.length) continue;
             const m = GAME.mobs[j];
-            if (!m || b.hitIds.has(m.id)) continue;
+            if (!m || m.burrowState === 'burrowed' || b.hitIds.has(m.id)) continue;
             if ((m.x - b.x) ** 2 + (m.y - b.y) ** 2 <= (m.r + b.r) ** 2) {
               b.hitIds.add(m.id);
               if (b.type === 'molotov') {
@@ -4460,8 +4541,18 @@
                 remove = true; break;
               } else {
                 const hitRes = rollCrit(owner, b.dmg);
-                m.hp -= hitRes.dmg; m.hitFlash = 0.09;
-                recordDamage(owner, b.srcType || 'mg', hitRes.dmg);
+                let finalDmg = hitRes.dmg;
+                if (m.kind === 'shielder') {
+                  let angDiff = Math.atan2(b.y - m.y, b.x - m.x) - m.ang;
+                  while (angDiff > Math.PI) angDiff -= Math.PI * 2;
+                  while (angDiff < -Math.PI) angDiff += Math.PI * 2;
+                  if (Math.abs(angDiff) < 1.1) {
+                    finalDmg *= 0.45;
+                    spawnParticles(b.x, b.y, '#93c5fd', 4, 110, 2.2);
+                  }
+                }
+                m.hp -= finalDmg; m.hitFlash = 0.09;
+                recordDamage(owner, b.srcType || 'mg', finalDmg);
                 if (hitRes.isCrit && owner && owner.isPlayer) {
                   spawnText(m.x, m.y - m.r - 10, `💥 ${Math.round(hitRes.dmg)}`, '#fde047', 13);
                 }
@@ -4622,6 +4713,25 @@
         }
       }
 
+      // 4d. Cập nhật vùng axit độc (từ Quái Phun Độc & Boss Nữ Hoàng)
+      for (let i = GAME.acidPools.length - 1; i >= 0; i--) {
+        const ap = GAME.acidPools[i];
+        ap.life -= dt;
+        ap.pulse += dt * 6;
+        if (ap.life <= 0) { GAME.acidPools.splice(i, 1); continue; }
+        ap.tickCd -= dt;
+        if (ap.tickCd <= 0) {
+          ap.tickCd = 0.4;
+          for (let j = allTanks.length - 1; j >= 0; j--) {
+            const t = allTanks[j];
+            if ((t.x - ap.x) ** 2 + (t.y - ap.y) ** 2 <= (ap.r + t.coreR) ** 2) {
+              t.hp -= ap.dmg; t.hitFlash = 0.08;
+              if (t.hp <= 0) { handleTankDeath(t, null); if (t.isPlayer) return; }
+            }
+          }
+        }
+      }
+
       // 5. Cập nhật quái (Shooter, Charger, Bomber), Boss (Nova, Dash, Summon, Enrage) & húc va chạm
       for (let i = GAME.mobs.length - 1; i >= 0; i--) {
         if (i >= GAME.mobs.length) continue;
@@ -4643,7 +4753,7 @@
         const d = Math.hypot(dx, dy) || 1;
         const angToTarget = Math.atan2(dy, dx);
 
-        // --- XỬ LÝ KỸ NĂNG BOSS (Cuồng Nộ, Bắn Vòng Đạn, Lao Húc Cảnh Báo, Gọi Đệ) ---
+        // --- XỬ LÝ KỸ NĂNG 4 BOSS RIÊNG BIỆT + MINI-BOSS ---
         if (m.isBoss) {
           if (!m.enraged && m.hp < m.maxHp * 0.4) {
             m.enraged = true;
@@ -4656,76 +4766,156 @@
 
           const enrageMult = m.enraged ? 1.35 : 1.0;
           const cdMult = m.enraged ? 0.62 : 1.0;
+          const bType = m.bossType || 'bull';
 
-          // Kỹ năng 1: Bắn vòng đạn (Bullet Nova) — đạn có máu riêng để đấu đạn!
-          m.novaCd -= dt;
-          if (m.novaCd <= 0 && d < 760) {
-            const count = m.isPvEBoss ? Math.min(16, 8 + (m.bossTier || 1) * 2) : 8;
-            const bDmg = Math.round(16 + GAME.wave * 2 + (m.bossLevel || 1) * 2);
-            const bHp = Math.round(24 + (m.bossTier || 1) * 10);
-            const baseA = m.ang;
-            for (let s = 0; s < count; s++) {
-              const a = baseA + (s / count) * Math.PI * 2;
-              spawnEnemyBullet(m.x + Math.cos(a) * m.r, m.y + Math.sin(a) * m.r, a, 280 * enrageMult, bDmg, 8.5, bHp, '#facc15', m, 2.8);
+          if (bType === 'worm') {
+            // BOSS 3: SÂU KHOAN HƯ KHÔNG — Độn thổ miễn nhiễm + Trồi lên nổ AoE + Triệu hồi đệ
+            if (m.burrowState === 'burrowed') {
+              m.burrowTimer -= dt;
+              m.vx = 0; m.vy = 0;
+              if (m.burrowTimer <= 0) {
+                m.burrowState = 'idle';
+                m.x = m.burrowX; m.y = m.burrowY;
+                m.burrowCd = 7.8 * cdMult;
+                GAME.shake = Math.max(GAME.shake, 10);
+                AUDIO.explode();
+                spawnParticles(m.x, m.y, '#a855f7', 30, 260, 5);
+                const popDmg = Math.round(28 + GAME.wave * 2.5);
+                for (let k = 0; k < allTanks.length; k++) {
+                  const t = allTanks[k];
+                  if (Math.hypot(t.x - m.x, t.y - m.y) <= m.r + 75 + t.coreR) {
+                    t.hp -= popDmg; t.hitFlash = 0.14;
+                    if (t.hp <= 0) { handleTankDeath(t, m); if (t.isPlayer) return; }
+                  }
+                }
+                for (let s = 0; s < 8; s++) {
+                  const a = (s / 8) * Math.PI * 2;
+                  spawnEnemyBullet(m.x, m.y, a, 270 * enrageMult, Math.round(16 + GAME.wave * 2), 8, 22, '#c084fc', m, 2.4);
+                }
+              }
+              continue;
+            } else {
+              m.burrowCd -= dt;
+              m.ang = angToTarget;
+              m.vx += ((dx / d) * m.spd * enrageMult - m.vx) * Math.min(1, dt * 6);
+              m.vy += ((dy / d) * m.spd * enrageMult - m.vy) * Math.min(1, dt * 6);
+              if (m.burrowCd <= 0 && d < 620) {
+                m.burrowState = 'burrowed';
+                m.burrowTimer = m.enraged ? 1.25 : 1.65;
+                m.burrowX = Math.max(90, Math.min(CONFIG.ARENA - 90, nearestT.x));
+                m.burrowY = Math.max(90, Math.min(CONFIG.ARENA - 90, nearestT.y));
+                spawnParticles(m.x, m.y, '#a855f7', 18, 170, 4);
+                spawnText(m.burrowX, m.burrowY - 40, '⚠️ SÂU ĐANG ĐỘN THỔ TỚI!', '#c084fc', 16);
+              }
             }
-            m.novaCd = (m.isPvEBoss ? 3.5 : 4.6) * cdMult;
+          } else if (bType === 'manager') {
+            // BOSS 2: CHỈ HUY ĐẠN ĐẠO — Xoắn ốc mưa đạn + Cầu năng lượng nảy tường
+            m.ang = angToTarget;
+            m.vx += ((dx / d) * m.spd * 0.78 * enrageMult - m.vx) * Math.min(1, dt * 5);
+            m.vy += ((dy / d) * m.spd * 0.78 * enrageMult - m.vy) * Math.min(1, dt * 5);
+            m.novaCd -= dt;
+            if (m.novaCd <= 0 && d < 780) {
+              m.spiralAng = (m.spiralAng || 0) + 0.45;
+              const bDmg = Math.round(15 + GAME.wave * 2 + (m.bossLevel || 1) * 1.8);
+              const bHp = Math.round(22 + (m.bossTier || 1) * 8);
+              for (let s = 0; s < 6; s++) {
+                const a = m.spiralAng + (s / 6) * Math.PI * 2;
+                spawnEnemyBullet(m.x + Math.cos(a) * m.r, m.y + Math.sin(a) * m.r, a, 275 * enrageMult, bDmg, 8, bHp, '#fbbf24', m, 2.8);
+              }
+              m.novaCd = 0.95 * cdMult;
+            }
+            m.dashCd -= dt;
+            if (m.dashCd <= 0 && d < 720) {
+              const bDmg = Math.round(24 + GAME.wave * 2.2);
+              for (let s = -1; s <= 1; s++) {
+                spawnEnemyBullet(m.x, m.y, angToTarget + s * 0.38, 330 * enrageMult, bDmg, 11, 36, '#f97316', m, 4.2, 4);
+              }
+              m.dashCd = 4.2 * cdMult;
+            }
+          } else if (bType === 'queen') {
+            // BOSS 4: NỮ HOÀNG ĐỘC TỐ — Rải vũng axit theo bước chạy + Bắn chùm 3 đạn độc
+            m.ang = angToTarget;
+            m.vx += ((dx / d) * m.spd * enrageMult - m.vx) * Math.min(1, dt * 6);
+            m.vy += ((dy / d) * m.spd * enrageMult - m.vy) * Math.min(1, dt * 6);
+            m.acidTrailCd -= dt;
+            if (m.acidTrailCd <= 0) {
+              spawnAcidPool(m.x, m.y, 64, Math.round(12 + GAME.wave * 1.5), 4.8);
+              m.acidTrailCd = 1.25 * cdMult;
+            }
+            m.novaCd -= dt;
+            if (m.novaCd <= 0 && d < 720) {
+              const bDmg = Math.round(18 + GAME.wave * 2.1);
+              for (let s = -1; s <= 1; s++) {
+                spawnEnemyBullet(m.x, m.y, angToTarget + s * 0.3, 300 * enrageMult, bDmg, 9, 26, '#84cc16', m, 2.5);
+              }
+              m.novaCd = 2.2 * cdMult;
+            }
+          } else {
+            // BOSS 1 (BÒ TÓT LÕI THÉP) & MINI-BOSS: Lao húc đường đỏ + Dậm đất sóng xung kích
+            m.novaCd -= dt;
+            if (m.novaCd <= 0 && d < 760) {
+              const count = m.isPvEBoss ? Math.min(14, 8 + (m.bossTier || 1) * 2) : 8;
+              const bDmg = Math.round(16 + GAME.wave * 2 + (m.bossLevel || 1) * 2);
+              const bHp = Math.round(24 + (m.bossTier || 1) * 10);
+              for (let s = 0; s < count; s++) {
+                const a = m.ang + (s / count) * Math.PI * 2;
+                spawnEnemyBullet(m.x + Math.cos(a) * m.r, m.y + Math.sin(a) * m.r, a, 280 * enrageMult, bDmg, 8.5, bHp, '#facc15', m, 2.8);
+              }
+              m.novaCd = (m.isPvEBoss ? 3.8 : 4.6) * cdMult;
+            }
+            if (m.dashState === 'telegraph') {
+              m.dashTimer -= dt;
+              m.vx *= 0.85; m.vy *= 0.85;
+              m.ang = m.dashAng;
+              if (m.dashTimer <= 0) {
+                m.dashState = 'dash';
+                m.dashTimer = 0.55;
+                const dashSpd = m.spd * 3.3 * enrageMult;
+                m.vx = Math.cos(m.dashAng) * dashSpd;
+                m.vy = Math.sin(m.dashAng) * dashSpd;
+                GAME.shake = Math.max(GAME.shake, 7);
+              }
+            } else if (m.dashState === 'dash') {
+              m.dashTimer -= dt;
+              if (m.dashTimer <= 0) {
+                m.dashState = 'idle';
+                m.dashCd = (m.isPvEBoss ? 5.8 : 8.0) * cdMult;
+                spawnParticles(m.x, m.y, '#ef4444', 18, 200, 4);
+              }
+            } else {
+              m.dashCd -= dt;
+              m.ang = angToTarget;
+              m.vx += ((dx / d) * m.spd * enrageMult - m.vx) * Math.min(1, dt * 6);
+              m.vy += ((dy / d) * m.spd * enrageMult - m.vy) * Math.min(1, dt * 6);
+              if (m.dashCd <= 0 && d < 560 && d > m.r + 70) {
+                m.dashState = 'telegraph';
+                m.dashTimer = m.enraged ? 0.65 : 0.85;
+                m.dashAng = angToTarget;
+              }
+            }
           }
 
-          // Kỹ năng 2: Gọi đệ tử (riêng PvE Boss)
+          // Gọi đệ tử chung cho PvE Boss (riêng Sâu Khoan gọi nhiều hơn)
           if (m.isPvEBoss) {
             m.summonCd -= dt;
-            if (m.summonCd <= 0 && GAME.mobs.length < 20) {
-              const summonKinds = ['fast'];
-              if (GAME.wave >= 5) summonKinds.push('med');
-              if (GAME.wave >= 10) summonKinds.push('shooter');
-              if (GAME.wave >= 15) summonKinds.push('charger');
-              for (let s = 0; s < 2; s++) {
+            if (m.summonCd <= 0 && GAME.mobs.length < 22) {
+              const summonKinds = bType === 'worm' ? ['fast', 'splitter'] : ['fast', 'med', 'shooter'];
+              const sCount = bType === 'worm' ? 3 : 2;
+              for (let s = 0; s < sCount; s++) {
                 const sk = summonKinds[Math.floor(Math.random() * summonKinds.length)];
                 GAME.spawnMob(false, sk, m.x, m.y);
               }
               spawnText(m.x, m.y - m.r - 20, '⚡ BOSS GỌI ĐỆ!', '#fb923c', 16);
-              m.summonCd = 10.5 * cdMult;
+              m.summonCd = (bType === 'worm' ? 8.0 : 10.5) * cdMult;
             }
           }
-
-          // Kỹ năng 3: Lao húc có cảnh báo đường đỏ (Boss Dash)
-          if (m.dashState === 'telegraph') {
-            m.dashTimer -= dt;
-            m.vx *= 0.85; m.vy *= 0.85;
-            m.ang = m.dashAng;
-            if (m.dashTimer <= 0) {
-              m.dashState = 'dash';
-              m.dashTimer = 0.55;
-              const dashSpd = m.spd * 3.2 * enrageMult;
-              m.vx = Math.cos(m.dashAng) * dashSpd;
-              m.vy = Math.sin(m.dashAng) * dashSpd;
-              GAME.shake = Math.max(GAME.shake, 6);
-            }
-          } else if (m.dashState === 'dash') {
-            m.dashTimer -= dt;
-            if (m.dashTimer <= 0) {
-              m.dashState = 'idle';
-              m.dashCd = (m.isPvEBoss ? 6.8 : 8.2) * cdMult;
-            }
-          } else {
-            m.dashCd -= dt;
-            m.ang = angToTarget;
-            m.vx += ((dx / d) * m.spd * enrageMult - m.vx) * Math.min(1, dt * 6);
-            m.vy += ((dy / d) * m.spd * enrageMult - m.vy) * Math.min(1, dt * 6);
-            if (m.dashCd <= 0 && d < 560 && d > m.r + 70) {
-              m.dashState = 'telegraph';
-              m.dashTimer = m.enraged ? 0.68 : 0.9;
-              m.dashAng = angToTarget;
-            }
-          }
-        } else if (m.kind === 'shooter') {
-          // --- QUÁI XẠ THỦ: giữ khoảng cách 300-390px và bắn đạn đỏ có máu riêng ---
+        } else if (m.kind === 'shooter' || m.kind === 'spitter') {
+          // --- QUÁI XẠ THỦ / PHUN ĐỘC: giữ khoảng cách và bắn đạn ---
           m.ang = angToTarget;
           let moveDirX = 0, moveDirY = 0;
           if (d > 380) { moveDirX = dx / d; moveDirY = dy / d; }
           else if (d < 250) { moveDirX = -dx / d; moveDirY = -dy / d; }
           else {
-            // Lượn ngang né đạn
             const perp = (m.id % 2 === 0 ? 1 : -1);
             moveDirX = (-dy / d) * perp * 0.7;
             moveDirY = (dx / d) * perp * 0.7;
@@ -4737,8 +4927,9 @@
           if (m.shootCd <= 0 && d < 580) {
             const bDmg = Math.round(16 + GAME.wave * 2.2);
             const bHp = Math.round(20 + GAME.wave * 3);
-            spawnEnemyBullet(m.x + Math.cos(angToTarget) * m.r, m.y + Math.sin(angToTarget) * m.r, angToTarget, 380 + GAME.wave * 8, bDmg, 7, bHp, '#fb7185', m, 2.3);
-            m.shootCd = Math.max(1.0, 1.85 - GAME.wave * 0.06);
+            const bCol = m.kind === 'spitter' ? '#84cc16' : '#fb7185';
+            spawnEnemyBullet(m.x + Math.cos(angToTarget) * m.r, m.y + Math.sin(angToTarget) * m.r, angToTarget, (m.kind === 'spitter' ? 320 : 380) + GAME.wave * 8, bDmg, m.kind === 'spitter' ? 8.5 : 7, bHp, bCol, m, 2.3);
+            m.shootCd = Math.max(1.0, (m.kind === 'spitter' ? 2.1 : 1.85) - GAME.wave * 0.06);
           }
         } else if (m.kind === 'charger') {
           // --- QUÁI LAO HÚC: khựng vẽ đường đỏ 0.72s rồi lao cực nhanh ---
@@ -4771,10 +4962,22 @@
             }
           }
         } else {
-          // Quái thường (fast, med, heavy, bomber) đuổi xe tăng gần nhất
+          // Quái thường (fast, med, heavy, bomber, splitter, shielder) đuổi xe tăng gần nhất
           m.ang = angToTarget;
           m.vx += ((dx / d) * m.spd - m.vx) * Math.min(1, dt * 6);
           m.vy += ((dy / d) * m.spd - m.vy) * Math.min(1, dt * 6);
+        }
+
+        // Quái Tinh Anh (Elite) bắn chùm 3 tia tím định kỳ
+        if (m.isElite && !m.isBoss) {
+          m.eliteCd -= dt;
+          if (m.eliteCd <= 0 && d < 540) {
+            const eDmg = Math.round(18 + GAME.wave * 2);
+            for (let s = -1; s <= 1; s++) {
+              spawnEnemyBullet(m.x, m.y, angToTarget + s * 0.24, 330, eDmg, 7.5, 22, '#c084fc', m, 2.2);
+            }
+            m.eliteCd = 3.0;
+          }
         }
 
         const slowMult = m.slowTimer > 0 ? (1 - (m.ffSlowRate || 0.4)) : 1;
@@ -5450,9 +5653,40 @@
         ctx.restore();
       }
 
+      // Vùng axit độc trên đất (từ Quái Phun Độc & Boss Nữ Hoàng)
+      for (let i = 0; i < GAME.acidPools.length; i++) {
+        const ap = GAME.acidPools[i];
+        const alpha = Math.min(1, ap.life / 0.8);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = 'rgba(132, 204, 22, 0.24)';
+        ctx.beginPath(); ctx.arc(ap.x, ap.y, ap.r + Math.sin(ap.pulse) * 3, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#a3e635';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(ap.x, ap.y, ap.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
       // Quái & Boss
       for (let i = 0; i < GAME.mobs.length; i++) {
         const m = GAME.mobs[i];
+
+        // Boss Sâu Khoan Hư Không đang độn thổ: chỉ vẽ vòng cảnh báo đỏ ở điểm trồi lên
+        if (m.burrowState === 'burrowed') {
+          ctx.save();
+          ctx.strokeStyle = '#c084fc';
+          ctx.fillStyle = 'rgba(168, 85, 247, 0.22)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath(); ctx.arc(m.burrowX, m.burrowY, m.r + 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.font = '800 12px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#e9d5ff';
+          ctx.fillText('⚠️ SÂU SẮP TRỒI LÊN!', m.burrowX, m.burrowY - m.r - 30);
+          ctx.restore();
+          continue;
+        }
 
         // Đường laser đỏ cảnh báo Lao Húc (Charger & Boss)
         if (m.dashState === 'telegraph') {
@@ -5474,6 +5708,12 @@
           ctx.strokeStyle = m.enraged ? '#ef4444' : '#facc15';
           ctx.lineWidth = m.enraged ? 4 : 3;
           ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 10, 0, Math.PI * 2); ctx.stroke();
+        } else if (m.isElite) {
+          ctx.fillStyle = 'rgba(192, 132, 252, 0.25)';
+          ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 13, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 8, 0, Math.PI * 2); ctx.stroke();
         } else if (m.kind === 'bomber') {
           const blink = 0.2 + Math.abs(Math.sin(m.pulse || 0)) * 0.35;
           ctx.fillStyle = `rgba(249, 115, 22, ${blink})`;
@@ -5484,28 +5724,39 @@
         }
 
         ctx.fillStyle = m.hitFlash > 0 ? '#fff' : m.col;
-        ctx.strokeStyle = m.isPvEBoss ? '#fde047' : (m.kind === 'shooter' ? '#bae6fd' : '#0f172a');
-        ctx.lineWidth = m.isPvEBoss ? 4 : 2.5;
+        ctx.strokeStyle = m.isPvEBoss ? '#fde047' : (m.isElite ? '#e9d5ff' : (m.kind === 'shooter' ? '#bae6fd' : '#0f172a'));
+        ctx.lineWidth = m.isPvEBoss ? 4 : (m.isElite ? 3 : 2.5);
         drawPoly(ctx, m.x, m.y, m.r, m.sides, m.ang); ctx.fill(); ctx.stroke();
 
-        // Nòng súng nhỏ cho Quái Xạ Thủ
-        if (m.kind === 'shooter') {
+        // Khiên vòng cung phía trước cho Quái Khiên Phản Đòn
+        if (m.kind === 'shielder') {
+          ctx.save();
+          ctx.strokeStyle = '#bae6fd';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r + 5, m.ang - 1.0, m.ang + 1.0);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Nòng súng nhỏ cho Quái Xạ Thủ & Quái Phun Độc
+        if (m.kind === 'shooter' || m.kind === 'spitter') {
           ctx.save();
           ctx.translate(m.x, m.y);
           ctx.rotate(m.ang);
           ctx.fillStyle = '#0f172a';
-          ctx.strokeStyle = '#67e8f9';
+          ctx.strokeStyle = m.kind === 'spitter' ? '#a3e635' : '#67e8f9';
           ctx.lineWidth = 2;
           ctx.fillRect(6, -4, 15, 8);
           ctx.strokeRect(6, -4, 15, 8);
           ctx.restore();
         }
 
-        if (m.isBoss && m.name) {
+        if ((m.isBoss || m.isElite) && m.name) {
           ctx.font = '800 12px "Segoe UI", sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillStyle = m.enraged ? '#fca5a5' : '#fde047';
-          ctx.fillText(m.enraged ? `🔥 ${m.name} [CUỒNG NỘ]` : m.name, m.x, m.y - m.r - 18);
+          ctx.fillStyle = m.isElite ? '#e9d5ff' : (m.enraged ? '#fca5a5' : '#fde047');
+          ctx.fillText(m.enraged ? `🔥 ${m.name} [CUỒNG NỘ]` : (m.isElite ? '⚡ TINH ANH' : m.name), m.x, m.y - m.r - 18);
         }
 
         if (m.hp < m.maxHp || m.isBoss) {
@@ -6119,14 +6370,29 @@
         desc: 'Tốc độ cao, áp sát liên tục theo bầy đàn.'
       },
       {
+        kind: 'splitter', name: 'Bọ Phân Tách', unlock: 'Từ Hiệp 4',
+        col: '#10b981', sides: 6, r: 19, hp: 115, dmg: 22, spd: 122, scrap: 4,
+        desc: 'Khi bị hạ sẽ tách thành 3 Bọ Lưỡi Cắt tốc độ cao.'
+      },
+      {
         kind: 'med', name: 'Khối Giáp Vuông', unlock: 'Từ Hiệp 5',
         col: '#f59e0b', sides: 4, r: 18, hp: 105, dmg: 24, spd: 135, scrap: 3,
         desc: 'Lớp vỏ cứng cáp, chịu đòn tốt và húc đau hơn.'
       },
       {
+        kind: 'spitter', name: 'Quái Phun Độc', unlock: 'Từ Hiệp 8',
+        col: '#84cc16', sides: 5, r: 18, hp: 92, dmg: 18, spd: 118, scrap: 4,
+        desc: 'Bắn đạn axit từ xa và để lại vũng độc ăn mòn trên đất khi chết.'
+      },
+      {
         kind: 'shooter', name: 'Xạ Thủ Laze', unlock: 'Từ Hiệp 10',
         col: '#06b6d4', sides: 4, r: 16, hp: 85, dmg: 16, spd: 128, scrap: 4,
         desc: 'Giữ khoảng cách, lượn ngang và bắn đạn đỏ có máu riêng.'
+      },
+      {
+        kind: 'shielder', name: 'Khiên Phản Đòn', unlock: 'Từ Hiệp 12',
+        col: '#60a5fa', sides: 4, r: 20, hp: 165, dmg: 28, spd: 112, scrap: 5,
+        desc: 'Tấm khiên phía trước giảm 55% sát thương đạn thẳng. Hãy đánh sườn hoặc dùng Sét/Lưỡi cưa!'
       },
       {
         kind: 'charger', name: 'Mũi Tên Lao Húc', unlock: 'Từ Hiệp 15',
@@ -6141,12 +6407,12 @@
       {
         kind: 'heavy', name: 'Kẻ Khổng Lồ Tím', unlock: 'Từ Hiệp 25',
         col: '#a855f7', sides: 5, r: 21, hp: 310, dmg: 36, spd: 95, scrap: 7,
-        desc: 'Sinh vật tinh anh siêu trâu máu, thưởng nhiều XP & Phế Liệu.'
+        desc: 'Sinh vật siêu trâu máu, thưởng nhiều XP & Phế Liệu.'
       },
       {
-        kind: 'boss', name: 'Trùm Đấu Trường (BOSS)', unlock: 'Mỗi 5 Hiệp',
+        kind: 'boss', name: '4 Trùm Đấu Trường (BOSS)', unlock: 'Mỗi 5 Hiệp',
         col: '#ef4444', sides: 8, r: 22, hp: '1650+', dmg: '34+', spd: '76+', scrap: '60+', isBoss: true,
-        desc: 'Khỏe mạnh dần theo cấp tank! Sở hữu 3 chiêu: Bắn Vòng Đạn, Lao Húc Cảnh Báo, Gọi Đệ và hóa Cuồng Nộ khi dưới 40% máu.'
+        desc: 'Xoay vòng 4 Boss chuẩn Survivor.io: Bò Tót Lõi Thép (H.5), Chỉ Huy Đạn Đạo (H.10), Sâu Khoan Độn Thổ (H.15), Nữ Hoàng Độc Tố (H.20).'
       }
     ];
     let mobCodexBuilt = false;
