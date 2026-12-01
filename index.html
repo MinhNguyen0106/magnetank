@@ -1519,15 +1519,8 @@
 
           <canvas id="heroTankCanvas" width="248" height="248"></canvas>
 
-          <div class="showcase-weapons">
-            <span class="w-tag" style="border-color:rgba(56,189,248,0.45);color:#7dd3fc;">🔫 Pháo Plasma</span>
-            <span class="w-tag" style="border-color:rgba(251,146,60,0.45);color:#fdba74;">🪚 Cưa Hủy Diệt</span>
-            <span class="w-tag" style="border-color:rgba(232,121,249,0.45);color:#f0abfc;">🚀 Bão Tên Lửa</span>
-            <span class="w-tag" style="border-color:rgba(250,204,21,0.45);color:#fde047;">⚡ Thần Sấm</span>
-          </div>
-
           <div id="lobbyNemesisBox" class="lobby-nemesis hidden">
-            🎯 Kẻ thù Phục Thù ván tới: <strong id="lobbyNemesisName"></strong> (Hạ để nhận x2 XP!)
+            🎯 Phục thù (ARENA): <strong id="lobbyNemesisName"></strong> — Hạ nhận x2 XP & vũ khí 2⭐!
           </div>
         </div>
 
@@ -4489,6 +4482,7 @@
       btn.addEventListener('click', () => {
         selectedMode = btn.dataset.mode;
         modeButtons.forEach((b) => b.classList.toggle('selected', b.dataset.mode === selectedMode));
+        refreshLobbyMeta();
       });
     });
 
@@ -4535,7 +4529,7 @@
       const nemBox = document.getElementById('lobbyNemesisBox');
       const nemName = document.getElementById('lobbyNemesisName');
       if (nemBox && nemName) {
-        if (nemesis) {
+        if (nemesis && selectedMode === 'arena') {
           nemName.textContent = nemesis;
           nemBox.classList.remove('hidden');
         } else {
@@ -4643,9 +4637,6 @@
     document.getElementById('btnOpenCodex').addEventListener('click', openWeaponCodex);
     document.getElementById('btnCloseCodex').addEventListener('click', closeWeaponCodex);
     weaponCodexModal.addEventListener('click', (e) => { if (e.target === weaponCodexModal) closeWeaponCodex(); });
-    document.querySelectorAll('.showcase-weapons .w-tag').forEach((tag) => {
-      tag.addEventListener('click', openWeaponCodex);
-    });
 
     document.getElementById('playerNameInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && GAME.status === 'menu') startMatch();
