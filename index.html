@@ -1988,6 +1988,46 @@
           3: { name: 'Thần Sấm', dmg: 68, rate: 0.62, range: 420, chains: 4 },
           4: { name: 'Lưới Sét Vĩnh Cửu (EVO)', dmg: 112, rate: 0.48, range: 500, chains: 7, slow: 1.5 }
         }
+      },
+      molotov: {
+        id: 'molotov', color: '#f97316',
+        evo: { mutId: 'regen', label: 'Lõi Tái Tạo' },
+        tiers: {
+          1: { name: 'Bom Xăng', dmg: 14, rate: 2.2, range: 380, spd: 460, poolR: 62, dur: 3.2, count: 1 },
+          2: { name: 'Bom Napalm', dmg: 22, rate: 1.9, range: 420, spd: 500, poolR: 78, dur: 3.6, count: 2 },
+          3: { name: 'Mưa Lửa Địa Ngục', dmg: 34, rate: 1.6, range: 460, spd: 540, poolR: 96, dur: 4.0, count: 3 },
+          4: { name: 'Biển Lửa Lam (EVO)', dmg: 54, rate: 1.3, range: 520, spd: 600, poolR: 132, dur: 4.8, count: 3, slow: 0.8 }
+        }
+      },
+      drone: {
+        id: 'drone', color: '#2dd4bf',
+        evo: { mutId: 'hefuel', label: 'Lõi Khuếch Đại' },
+        tiers: {
+          1: { name: 'Drone Trinh Sát', dmg: 11, rate: 0.34, range: 420, spd: 680, r: 4.5, bulletHp: 12, count: 1 },
+          2: { name: 'Cặp Drone Tác Chiến', dmg: 15, rate: 0.24, range: 460, spd: 740, r: 5, bulletHp: 18, count: 2 },
+          3: { name: 'Phi Đội Drone', dmg: 22, rate: 0.17, range: 510, spd: 820, r: 5.5, bulletHp: 26, count: 3 },
+          4: { name: 'Siêu Drone Chiến Đấu (EVO)', dmg: 38, rate: 0.13, range: 580, spd: 900, r: 7, bulletHp: 55, count: 2, homing: true, splash: 42 }
+        }
+      },
+      ball: {
+        id: 'ball', color: '#a3e635',
+        evo: { mutId: 'crit', label: 'Lõi Chí Mạng' },
+        tiers: {
+          1: { name: 'Cầu Năng Lượng', dmg: 26, rate: 1.55, range: 460, spd: 520, r: 10, bulletHp: 45, bounces: 4, count: 1 },
+          2: { name: 'Cầu Siêu Đàn Hồi', dmg: 38, rate: 1.35, range: 500, spd: 600, r: 12, bulletHp: 75, bounces: 6, count: 2 },
+          3: { name: 'Cầu Phá Giáp', dmg: 58, rate: 1.15, range: 540, spd: 680, r: 14, bulletHp: 115, bounces: 8, count: 2 },
+          4: { name: 'Cầu Lượng Tử (EVO)', dmg: 92, rate: 0.95, range: 620, spd: 780, r: 17, bulletHp: 200, bounces: 12, count: 3, splash: 54 }
+        }
+      },
+      boomerang: {
+        id: 'boomerang', color: '#f472b6',
+        evo: { mutId: 'ricochet', label: 'Đạn Nảy' },
+        tiers: {
+          1: { name: 'Đĩa Nam Châm', dmg: 24, rate: 1.5, range: 420, spd: 580, r: 11, bulletHp: 48, count: 1 },
+          2: { name: 'Đĩa Đôi Từ Trường', dmg: 36, rate: 1.3, range: 460, spd: 640, r: 13, bulletHp: 80, count: 2 },
+          3: { name: 'Siêu Đĩa Cắt', dmg: 56, rate: 1.1, range: 520, spd: 720, r: 15, bulletHp: 125, count: 2 },
+          4: { name: 'Đĩa Xoáy Từ Cực (EVO)', dmg: 88, rate: 0.9, range: 600, spd: 800, r: 19, bulletHp: 220, count: 3, hover: 1.1 }
+        }
       }
     };
     const WEAPON_KEYS = Object.keys(WEAPONS);
@@ -2039,7 +2079,11 @@
       { id: 'overclock', icon: '⚡', name: 'Quá Tải Hỏa Lực', desc: 'Tăng tốc độ bắn của toàn bộ vũ khí +14%.' },
       { id: 'shield', icon: '🛡️', name: 'Giáp Phản Đòn', desc: 'Hồi ngay 25% máu tối đa và tăng máu tối đa +18%.' },
       { id: 'pierce', icon: '🏹', name: 'Đạn Xuyên Phá', desc: 'Đạn xuyên qua thêm +1 mục tiêu trên đường bay.' },
-      { id: 'juggernaut', icon: '🦏', name: 'Lõi Cỡ Lớn', desc: 'Tăng kích thước khung xe & sát thương húc va chạm +40%.' }
+      { id: 'juggernaut', icon: '🦏', name: 'Lõi Cỡ Lớn', desc: 'Tăng kích thước khung xe & sát thương húc va chạm +40%.' },
+      { id: 'forcefield', icon: '🟣', name: 'Vòng Bức Xạ', desc: 'Tạo trường lực tím quanh xe đốt sát thương liên tục & làm chậm quái.' },
+      { id: 'regen', icon: '💚', name: 'Lõi Tái Tạo', desc: 'Tự động hồi +1.5% máu tối đa mỗi giây trong trận.' },
+      { id: 'crit', icon: '🎯', name: 'Lõi Chí Mạng', desc: 'Tăng +12% tỉ lệ đòn đánh chí mạng (gây x2 sát thương).' },
+      { id: 'hefuel', icon: '⏳', name: 'Lõi Khuếch Đại', desc: 'Tăng +15% tầm bắn, kích thước vùng nổ & vùng kỹ năng.' }
     ];
 
     /* =========================================================================
@@ -2139,8 +2183,12 @@
     const POOLS = {
       bullets: new Pool(() => ({
         id: 0, x: 0, y: 0, vx: 0, vy: 0, ang: 0, dmg: 0, hp: 16, maxHp: 16, r: 5.5, baseR: 5.5, col: '#fff',
-        life: 0, hitFlash: 0, type: 'mg', srcType: 'mg', evo: false, ownerId: 0, sourceRef: null, pierce: 1, bounces: 0, splash: 0, cluster: 0, turn: 0, hitIds: new Set()
-      }), 240),
+        life: 0, hitFlash: 0, type: 'mg', srcType: 'mg', evo: false, ownerId: 0, sourceRef: null,
+        pierce: 1, bounces: 0, splash: 0, cluster: 0, turn: 0,
+        poolR: 0, poolDur: 0, poolSlow: 0, homing: false,
+        distLeft: 0, returning: false, hoverTimer: 0, spinAng: 0,
+        hitIds: new Set()
+      }), 260),
       particles: new Pool(() => ({
         x: 0, y: 0, vx: 0, vy: 0, r: 3, col: '#fff', life: 0, maxLife: 0.4, drag: 0.92
       }), 260),
@@ -2293,8 +2341,11 @@
         // Chỉ số biến dị (cộng dồn)
         mut: {
           ricochet: 0, spin: 0, domino: 0, magnet: 0,
-          overclock: 0, pierce: 0, juggernaut: 0
+          overclock: 0, pierce: 0, juggernaut: 0,
+          forcefield: 0, regen: 0, crit: 0, hefuel: 0
         },
+        ffCd: 0,
+        regenAcc: 0,
         // AI Bot
         aiAngle: Math.random() * 6.28,
         aiTimer: 0
@@ -2472,7 +2523,8 @@
       shopArenaRollReset: 30,   // Reset phí Roll mỗi 30s ở Arena
       pedestals: [],
       pickups: [],              // Vật phẩm đặc biệt trên bản đồ (Siêu Nam Châm, Bom Xung Kích)
-      dmgStats: { mg: 0, saw: 0, missile: 0, tesla: 0, ram: 0 },
+      fireZones: [],            // Vùng lửa cháy trên đất (Bom Xăng / Molotov)
+      dmgStats: { mg: 0, saw: 0, missile: 0, tesla: 0, molotov: 0, drone: 0, ball: 0, boomerang: 0, forcefield: 0, ram: 0 },
       swarmTimer: 48,           // Đếm ngược đợt vây quái (Swarm Ring / Stampede)
       pickupTimer: 65,          // Đếm ngược rơi vật phẩm đặc biệt
       bossAlertTimer: 0,        // Thời gian hiện dải băng cảnh báo Boss
@@ -2608,7 +2660,8 @@
         this.pendingShopOpen = false;
         this.shopArenaRollReset = 30;
         this.pickups = [];
-        this.dmgStats = { mg: 0, saw: 0, missile: 0, tesla: 0, ram: 0 };
+        this.fireZones = [];
+        this.dmgStats = { mg: 0, saw: 0, missile: 0, tesla: 0, molotov: 0, drone: 0, ball: 0, boomerang: 0, forcefield: 0, ram: 0 };
         this.swarmTimer = 48;
         this.pickupTimer = 60;
         this.bossAlertTimer = 0;
@@ -2867,7 +2920,7 @@
     }
 
     function grantRandomMutation(tank) {
-      const ids = ['ricochet', 'spin', 'domino', 'magnet', 'overclock', 'shield', 'pierce', 'juggernaut'];
+      const ids = ['ricochet', 'spin', 'domino', 'magnet', 'overclock', 'shield', 'pierce', 'juggernaut', 'forcefield', 'regen', 'crit', 'hefuel'];
       const id = ids[Math.floor(Math.random() * ids.length)];
       if (id === 'shield') {
         tank.maxHp = Math.round(tank.maxHp * 1.18);
@@ -3295,7 +3348,10 @@
     /* =========================================================================
        8b. CỬA HÀNG PHẾ LIỆU (MUA / ROLL / BÁN HOÀN 50% PHẾ LIỆU)
        ========================================================================= */
-    const WEAPON_ICONS = { mg: '🔫', saw: '🪚', missile: '🚀', tesla: '⚡' };
+    const WEAPON_ICONS = {
+      mg: '🔫', saw: '🪚', missile: '🚀', tesla: '⚡',
+      molotov: '🔥', drone: '🛸', ball: '⚽', boomerang: '🪃'
+    };
 
     function renderInventoryModal() {
       const p = GAME.player;
@@ -3519,18 +3575,84 @@
       return best;
     }
 
+    function rollCrit(tank, baseDmg) {
+      if (tank && tank.mut && tank.mut.crit > 0 && Math.random() < Math.min(0.75, tank.mut.crit * 0.12)) {
+        return { dmg: baseDmg * 2, isCrit: true };
+      }
+      return { dmg: baseDmg, isCrit: false };
+    }
+
+    function spawnFireZone(x, y, r, dmg, dur, slow, owner, isEvo = false) {
+      GAME.fireZones.push({
+        x: Math.max(40, Math.min(CONFIG.ARENA - 40, x)),
+        y: Math.max(40, Math.min(CONFIG.ARENA - 40, y)),
+        r, dmg, life: dur, maxLife: dur, slow: slow || 0,
+        owner, isEvo, tickCd: 0.05, pulse: Math.random() * 6.28
+      });
+    }
+
     function updateTankWeapons(tank, dt) {
       const fireMult = 1 + tank.mut.overclock * 0.14;
       const techDmgMult = tank.isPlayer ? (1 + (TECH_STATE.levels.dmg || 0) * 0.06) : 1;
+      const heMult = 1 + (tank.mut.hefuel || 0) * 0.15;
+
+      // Kỹ năng Lõi Tái Tạo: hồi máu liên tục theo giây
+      if (tank.mut.regen > 0 && tank.hp > 0 && tank.hp < tank.maxHp) {
+        tank.hp = Math.min(tank.maxHp, tank.hp + tank.maxHp * (0.015 * tank.mut.regen) * dt);
+      }
+
+      // Kỹ năng Vòng Bức Xạ: đốt sát thương & làm chậm quái trong vòng từ trường
+      if (tank.mut.forcefield > 0) {
+        const ffLvl = tank.mut.forcefield;
+        const ffRad = (tank.coreR + 85 + ffLvl * 18) * heMult;
+        const ffSlow = Math.min(0.45, 0.25 + ffLvl * 0.04);
+        tank.ffCd = (tank.ffCd || 0) - dt;
+        const doTick = tank.ffCd <= 0;
+        if (doTick) tank.ffCd = 0.4;
+        const ffDmg = (10 + ffLvl * 7 + tank.level * 2) * techDmgMult;
+
+        for (let j = GAME.mobs.length - 1; j >= 0; j--) {
+          if (j >= GAME.mobs.length) continue;
+          const m = GAME.mobs[j];
+          if (!m) continue;
+          const dx = m.x - tank.x, dy = m.y - tank.y;
+          if (dx * dx + dy * dy <= (ffRad + m.r) ** 2) {
+            m.slowTimer = Math.max(m.slowTimer || 0, 0.25);
+            m.ffSlowRate = ffSlow;
+            if (doTick) {
+              const res = rollCrit(tank, ffDmg);
+              m.hp -= res.dmg; m.hitFlash = 0.06;
+              recordDamage(tank, 'forcefield', res.dmg);
+              if (m.hp <= 0) {
+                const realIdx = GAME.mobs.indexOf(m);
+                if (realIdx !== -1) killMob(realIdx, tank);
+              }
+            }
+          }
+        }
+        if (doTick) {
+          const tanks = getAllTanks();
+          for (let j = tanks.length - 1; j >= 0; j--) {
+            const other = tanks[j];
+            if (other.id === tank.id) continue;
+            const dx = other.x - tank.x, dy = other.y - tank.y;
+            if (dx * dx + dy * dy <= (ffRad + other.coreR) ** 2) {
+              other.hp -= ffDmg * 0.55; other.hitFlash = 0.06;
+              recordDamage(tank, 'forcefield', ffDmg * 0.55);
+              if (other.hp <= 0) handleTankDeath(other, tank);
+            }
+          }
+        }
+      }
 
       // Kỹ năng Lưỡi Cưa Hộ Thể: triệu hồi 1+ lưỡi cưa bay xoay xung quanh xe tăng
       if (tank.mut.spin > 0) {
         const sawCount = tank.mut.spin;
         const isEvoSaw = sawCount >= 5;
-        const orbitR = tank.coreR + 54;
+        const orbitR = tank.coreR + 54 * heMult;
         const orbitSpd = 2.6 + Math.min(2.4, sawCount * 0.25);
-        const sawR = 16 + Math.min(10, sawCount * 1.5);
-        const dmg = (26 + tank.level * 5 + sawCount * 6) * techDmgMult;
+        const sawR = (16 + Math.min(10, sawCount * 1.5)) * (1 + (tank.mut.hefuel || 0) * 0.08);
+        const baseSawDmg = (26 + tank.level * 5 + sawCount * 6) * techDmgMult;
         const kb = 220 + sawCount * 20;
 
         tank.orbSawRot = (tank.orbSawRot || 0) + orbitSpd * dt;
@@ -3549,9 +3671,11 @@
             const dx = m.x - sx, dy = m.y - sy;
             if (dx * dx + dy * dy <= (sawR + m.r) ** 2) {
               const d = Math.hypot(dx, dy) || 1;
-              m.hp -= dmg; m.hitFlash = 0.09; m.orbSawCd = 0.2;
+              const res = rollCrit(tank, baseSawDmg);
+              m.hp -= res.dmg; m.hitFlash = 0.09; m.orbSawCd = 0.2;
               m.vx += (dx / d) * kb; m.vy += (dy / d) * kb;
-              recordDamage(tank, 'saw', dmg);
+              recordDamage(tank, 'saw', res.dmg);
+              if (res.isCrit && tank.isPlayer) spawnText(m.x, m.y - m.r - 10, `💥 ${Math.round(res.dmg)}`, '#fde047', 13);
               if (isEvoSaw) tank.hp = Math.min(tank.maxHp, tank.hp + 2);
               if (m.hp <= 0) {
                 const realIdx = GAME.mobs.indexOf(m);
@@ -3565,8 +3689,8 @@
             if (other.id === tank.id || other.orbSawCd > 0) continue;
             const dx = other.x - sx, dy = other.y - sy;
             if (dx * dx + dy * dy <= (sawR + other.coreR) ** 2) {
-              other.hp -= dmg * 0.7; other.hitFlash = 0.09; other.orbSawCd = 0.22;
-              recordDamage(tank, 'saw', dmg * 0.7);
+              other.hp -= baseSawDmg * 0.7; other.hitFlash = 0.09; other.orbSawCd = 0.22;
+              recordDamage(tank, 'saw', baseSawDmg * 0.7);
               if (isEvoSaw) tank.hp = Math.min(tank.maxHp, tank.hp + 2);
               if (other.hp <= 0) handleTankDeath(other, tank);
             }
@@ -3582,9 +3706,10 @@
         if (mod.recoil > 0) mod.recoil = Math.max(0, mod.recoil - dt * 36);
         if (mod.cd > 0) mod.cd -= dt;
 
-        // Các vũ khí tầm xa: Súng Máy, Tên Lửa, Lõi Sét
+        // Các vũ khí tầm xa (được khuếch đại tầm bắn bởi Lõi Khuếch Đại)
         let aimAng = null;
-        const target = findTargetsFor(tank, pos.x, pos.y, spec.range, true);
+        const effRange = spec.range * heMult;
+        const target = findTargetsFor(tank, pos.x, pos.y, effRange, true);
 
         if (tank.isPlayer && INPUT.mouseAim && (mod.type === 'mg' || mod.type === 'missile')) {
           const wx = GAME.cam.x + (INPUT.mouseX - viewW / 2) / GAME.cam.zoom;
@@ -3607,22 +3732,85 @@
             mod.cd = spec.rate / fireMult;
             mod.recoil = 6;
 
-            if (mod.type === 'mg') {
+            if (mod.type === 'mg' || mod.type === 'drone') {
               if (tank.isPlayer) AUDIO.shoot();
-              const sp = mod.tier === 2 ? 0.11 : 0;
+              const sp = mod.type === 'mg' ? (mod.tier === 2 ? 0.11 : 0) : 0.14;
               const isEvo = mod.tier === 4;
               for (let b = 0; b < spec.count; b++) {
                 const a = aimAng + (b - (spec.count - 1) / 2) * sp;
+                const dOff = mod.type === 'drone' ? (b - (spec.count - 1) / 2) * 10 : 0;
+                const sx = pos.x + Math.cos(a) * 14 + Math.cos(a + Math.PI / 2) * dOff;
+                const sy = pos.y + Math.sin(a) * 14 + Math.sin(a + Math.PI / 2) * dOff;
+                POOLS.bullets.spawn((blt) => {
+                  blt.id = nextId++;
+                  blt.x = sx; blt.y = sy;
+                  blt.vx = Math.cos(a) * spec.spd; blt.vy = Math.sin(a) * spec.spd;
+                  blt.ang = a; blt.dmg = spec.dmg * techDmgMult; blt.hp = spec.bulletHp; blt.maxHp = spec.bulletHp;
+                  blt.r = spec.r; blt.baseR = spec.r; blt.col = isEvo ? '#ef4444' : WEAPONS[mod.type].color;
+                  blt.life = 1.25; blt.hitFlash = 0; blt.type = mod.type === 'drone' ? 'drone' : 'mg';
+                  blt.srcType = mod.type; blt.evo = isEvo;
+                  blt.ownerId = tank.id; blt.sourceRef = tank;
+                  blt.pierce = 1 + (spec.extraPierce || 0) + tank.mut.pierce;
+                  blt.bounces = tank.mut.ricochet;
+                  blt.splash = (spec.splash || 0) * heMult;
+                  blt.cluster = 0; blt.homing = Boolean(spec.homing); blt.turn = 6.2;
+                  blt.hitIds.clear();
+                });
+              }
+            } else if (mod.type === 'molotov') {
+              if (tank.isPlayer) AUDIO.missile();
+              const isEvo = mod.tier === 4;
+              for (let m = 0; m < spec.count; m++) {
+                const a = aimAng + (m - (spec.count - 1) / 2) * 0.34;
+                const flyDist = target ? Math.min(effRange, Math.hypot(target.ref.x - pos.x, target.ref.y - pos.y)) : effRange * 0.7;
+                POOLS.bullets.spawn((blt) => {
+                  blt.id = nextId++;
+                  blt.x = pos.x + Math.cos(a) * 14; blt.y = pos.y + Math.sin(a) * 14;
+                  blt.vx = Math.cos(a) * spec.spd; blt.vy = Math.sin(a) * spec.spd;
+                  blt.ang = a; blt.dmg = spec.dmg * techDmgMult; blt.hp = 50; blt.maxHp = 50;
+                  blt.r = 8; blt.baseR = 8; blt.col = isEvo ? '#38bdf8' : WEAPONS.molotov.color;
+                  blt.life = Math.max(0.25, flyDist / spec.spd); blt.hitFlash = 0;
+                  blt.type = 'molotov'; blt.srcType = 'molotov'; blt.evo = isEvo;
+                  blt.ownerId = tank.id; blt.sourceRef = tank;
+                  blt.pierce = 1; blt.bounces = 0; blt.splash = 0; blt.cluster = 0;
+                  blt.poolR = spec.poolR * heMult; blt.poolDur = spec.dur; blt.poolSlow = spec.slow || 0;
+                  blt.hitIds.clear();
+                });
+              }
+            } else if (mod.type === 'ball') {
+              if (tank.isPlayer) AUDIO.shoot();
+              const isEvo = mod.tier === 4;
+              for (let b = 0; b < spec.count; b++) {
+                const a = aimAng + (b - (spec.count - 1) / 2) * 0.32;
                 POOLS.bullets.spawn((blt) => {
                   blt.id = nextId++;
                   blt.x = pos.x + Math.cos(a) * 14; blt.y = pos.y + Math.sin(a) * 14;
                   blt.vx = Math.cos(a) * spec.spd; blt.vy = Math.sin(a) * spec.spd;
                   blt.ang = a; blt.dmg = spec.dmg * techDmgMult; blt.hp = spec.bulletHp; blt.maxHp = spec.bulletHp;
-                  blt.r = spec.r; blt.baseR = spec.r; blt.col = isEvo ? '#ef4444' : WEAPONS.mg.color;
-                  blt.life = 1.2; blt.hitFlash = 0; blt.type = 'mg'; blt.srcType = 'mg'; blt.evo = isEvo;
+                  blt.r = spec.r; blt.baseR = spec.r; blt.col = isEvo ? '#ef4444' : WEAPONS.ball.color;
+                  blt.life = 3.2; blt.hitFlash = 0; blt.type = 'ball'; blt.srcType = 'ball'; blt.evo = isEvo;
                   blt.ownerId = tank.id; blt.sourceRef = tank;
-                  blt.pierce = 1 + (spec.extraPierce || 0) + tank.mut.pierce;
-                  blt.bounces = tank.mut.ricochet; blt.splash = spec.splash || 0; blt.cluster = 0; blt.hitIds.clear();
+                  blt.pierce = 1; blt.bounces = spec.bounces + tank.mut.ricochet;
+                  blt.splash = (spec.splash || 0) * heMult; blt.cluster = 0;
+                  blt.hitIds.clear();
+                });
+              }
+            } else if (mod.type === 'boomerang') {
+              if (tank.isPlayer) AUDIO.shoot();
+              const isEvo = mod.tier === 4;
+              for (let b = 0; b < spec.count; b++) {
+                const a = aimAng + (b - (spec.count - 1) / 2) * 0.36;
+                POOLS.bullets.spawn((blt) => {
+                  blt.id = nextId++;
+                  blt.x = pos.x + Math.cos(a) * 14; blt.y = pos.y + Math.sin(a) * 14;
+                  blt.vx = Math.cos(a) * spec.spd; blt.vy = Math.sin(a) * spec.spd;
+                  blt.ang = a; blt.dmg = spec.dmg * techDmgMult; blt.hp = spec.bulletHp; blt.maxHp = spec.bulletHp;
+                  blt.r = spec.r; blt.baseR = spec.r; blt.col = isEvo ? '#ef4444' : WEAPONS.boomerang.color;
+                  blt.life = 3.8; blt.hitFlash = 0; blt.type = 'boomerang'; blt.srcType = 'boomerang'; blt.evo = isEvo;
+                  blt.ownerId = tank.id; blt.sourceRef = tank;
+                  blt.pierce = 99; blt.bounces = 0; blt.splash = 0; blt.cluster = 0;
+                  blt.distLeft = effRange * 0.9; blt.returning = false; blt.hoverTimer = spec.hover || 0; blt.spinAng = 0;
+                  blt.hitIds.clear();
                 });
               }
             } else if (mod.type === 'missile') {
@@ -3638,7 +3826,7 @@
                   blt.r = spec.r; blt.baseR = spec.r; blt.col = isEvo ? '#ef4444' : WEAPONS.missile.color;
                   blt.life = 2.2; blt.hitFlash = 0; blt.type = 'missile'; blt.srcType = 'missile'; blt.evo = isEvo;
                   blt.ownerId = tank.id; blt.sourceRef = tank;
-                  blt.pierce = 1; blt.bounces = 0; blt.splash = spec.splash; blt.cluster = spec.cluster || 0; blt.turn = spec.turn;
+                  blt.pierce = 1; blt.bounces = 0; blt.splash = spec.splash * heMult; blt.cluster = spec.cluster || 0; blt.turn = spec.turn;
                   blt.hitIds.clear();
                 });
               }
@@ -3664,7 +3852,7 @@
               let curX = pos.x, curY = pos.y;
               const tDmg = spec.dmg * techDmgMult;
               for (let c = 0; c < spec.chains; c++) {
-                let nextT = null, bestD2 = (c === 0 ? spec.range : 250) ** 2;
+                let nextT = null, bestD2 = (c === 0 ? effRange : 250 * heMult) ** 2;
                 for (let k = 0; k < GAME.mobs.length; k++) {
                   const e = GAME.mobs[k];
                   if (hitSet.has(e.id)) continue;
@@ -4022,11 +4210,19 @@
         const b = POOLS.bullets.active[i];
         b.life -= dt;
         if (b.hitFlash > 0) b.hitFlash -= dt;
-        if (b.life <= 0 || b.hp <= 0) { POOLS.bullets.release(i); continue; }
-
         const owner = allTanks.find((t) => t.id === b.ownerId) || null;
 
-        if (b.type === 'missile' && owner) {
+        if (b.life <= 0) {
+          if (b.type === 'molotov') {
+            spawnFireZone(b.x, b.y, b.poolR, b.dmg, b.poolDur, b.poolSlow, owner, b.evo);
+            spawnParticles(b.x, b.y, b.evo ? '#38bdf8' : '#f97316', 14, 180, 4);
+          }
+          POOLS.bullets.release(i);
+          continue;
+        }
+        if (b.hp <= 0) { POOLS.bullets.release(i); continue; }
+
+        if ((b.type === 'missile' || (b.type === 'drone' && b.homing)) && owner) {
           const tgt = findTargetsFor(owner, b.x, b.y, 440);
           if (tgt) {
             const des = Math.atan2(tgt.ref.y - b.y, tgt.ref.x - b.x);
@@ -4039,16 +4235,54 @@
           }
         }
 
-        b.x += b.vx * dt; b.y += b.vy * dt;
+        // Logic bay đi & quay về của Đĩa Nam Châm (Boomerang)
+        if (b.type === 'boomerang') {
+          b.spinAng = (b.spinAng || 0) + 18 * dt;
+          if (!b.returning) {
+            const step = Math.hypot(b.vx, b.vy) * dt;
+            b.distLeft -= step;
+            if (b.distLeft <= 0) {
+              if (b.hoverTimer > 0) {
+                b.hoverTimer -= dt;
+                // Lơ lửng xoay tròn cắt quái tại điểm dừng (EVO)
+                if (Math.floor((b.hoverTimer + dt) * 4) !== Math.floor(b.hoverTimer * 4)) {
+                  b.hitIds.clear();
+                }
+                b.x += Math.cos(b.spinAng) * 20 * dt;
+                b.y += Math.sin(b.spinAng) * 20 * dt;
+              } else {
+                b.returning = true;
+                b.hitIds.clear();
+              }
+            } else {
+              b.x += b.vx * dt; b.y += b.vy * dt;
+            }
+          } else if (owner) {
+            const dx = owner.x - b.x, dy = owner.y - b.y;
+            const d = Math.hypot(dx, dy) || 1;
+            const s = Math.hypot(b.vx, b.vy) || 600;
+            b.vx = (dx / d) * s; b.vy = (dy / d) * s;
+            b.x += b.vx * dt; b.y += b.vy * dt;
+            if (d < owner.coreR + 18) { POOLS.bullets.release(i); continue; }
+          } else {
+            b.x += b.vx * dt; b.y += b.vy * dt;
+          }
+        } else {
+          b.x += b.vx * dt; b.y += b.vy * dt;
+        }
 
-        // Nảy tường nếu có biến dị Ricochet
+        // Nảy tường nếu có biến dị Ricochet hoặc Cầu Năng Lượng
         if (b.x < 10 || b.x > CONFIG.ARENA - 10) {
-          if (b.bounces > 0) { b.vx = -b.vx; b.bounces--; b.x = Math.max(12, Math.min(CONFIG.ARENA - 12, b.x)); }
-          else { POOLS.bullets.release(i); continue; }
+          if (b.bounces > 0) {
+            b.vx = -b.vx; b.bounces--; b.x = Math.max(12, Math.min(CONFIG.ARENA - 12, b.x));
+            if (b.type === 'ball') b.hitIds.clear();
+          } else if (b.type !== 'boomerang') { POOLS.bullets.release(i); continue; }
         }
         if (b.y < 10 || b.y > CONFIG.ARENA - 10) {
-          if (b.bounces > 0) { b.vy = -b.vy; b.bounces--; b.y = Math.max(12, Math.min(CONFIG.ARENA - 12, b.y)); }
-          else { POOLS.bullets.release(i); continue; }
+          if (b.bounces > 0) {
+            b.vy = -b.vy; b.bounces--; b.y = Math.max(12, Math.min(CONFIG.ARENA - 12, b.y));
+            if (b.type === 'ball') b.hitIds.clear();
+          } else if (b.type !== 'boomerang') { POOLS.bullets.release(i); continue; }
         }
 
         let remove = false;
@@ -4060,7 +4294,11 @@
             if (!m || b.hitIds.has(m.id)) continue;
             if ((m.x - b.x) ** 2 + (m.y - b.y) ** 2 <= (m.r + b.r) ** 2) {
               b.hitIds.add(m.id);
-              if (b.type === 'missile') {
+              if (b.type === 'molotov') {
+                spawnFireZone(b.x, b.y, b.poolR, b.dmg, b.poolDur, b.poolSlow, owner, b.evo);
+                spawnParticles(b.x, b.y, b.evo ? '#38bdf8' : '#f97316', 14, 180, 4);
+                remove = true; break;
+              } else if (b.type === 'missile') {
                 if (owner && owner.isPlayer) AUDIO.explode();
                 spawnParticles(b.x, b.y, b.evo ? '#ef4444' : '#e879f9', b.evo ? 24 : 15, b.evo ? 240 : 190, b.evo ? 5.5 : 4.5);
                 for (let k = GAME.mobs.length - 1; k >= 0; k--) {
@@ -4095,23 +4333,27 @@
                 }
                 remove = true; break;
               } else {
-                m.hp -= b.dmg; m.hitFlash = 0.09;
-                recordDamage(owner, b.srcType || 'mg', b.dmg);
+                const hitRes = rollCrit(owner, b.dmg);
+                m.hp -= hitRes.dmg; m.hitFlash = 0.09;
+                recordDamage(owner, b.srcType || 'mg', hitRes.dmg);
+                if (hitRes.isCrit && owner && owner.isPlayer) {
+                  spawnText(m.x, m.y - m.r - 10, `💥 ${Math.round(hitRes.dmg)}`, '#fde047', 13);
+                }
                 if (m.hp <= 0) {
                   const mIdx = GAME.mobs.indexOf(m);
                   if (mIdx !== -1) killMob(mIdx, owner);
                 }
-                // Pháo Hủy Diệt (EVO) nổ nhẹ xung quanh khi trúng mục tiêu
+                // Pháo Hủy Diệt (EVO) / Siêu Drone (EVO) / Cầu Lượng Tử (EVO) nổ nhẹ xung quanh
                 if (b.splash > 0) {
-                  spawnParticles(b.x, b.y, '#ef4444', 8, 150, 3.5);
+                  spawnParticles(b.x, b.y, b.col, 8, 150, 3.5);
                   for (let k = GAME.mobs.length - 1; k >= 0; k--) {
                     if (k >= GAME.mobs.length) continue;
                     const o = GAME.mobs[k];
                     if (!o || o.id === m.id) continue;
                     if ((o.x - b.x) ** 2 + (o.y - b.y) ** 2 <= (b.splash + o.r) ** 2) {
-                      const sd = b.dmg * 0.45;
+                      const sd = hitRes.dmg * 0.45;
                       o.hp -= sd; o.hitFlash = 0.07;
-                      recordDamage(owner, 'mg', sd);
+                      recordDamage(owner, b.srcType || 'mg', sd);
                       if (o.hp <= 0) {
                         const oIdx = GAME.mobs.indexOf(o);
                         if (oIdx !== -1) killMob(oIdx, owner);
@@ -4119,7 +4361,25 @@
                     }
                   }
                 }
-                if (b.bounces > 0) {
+                if (b.type === 'ball') {
+                  if (b.bounces > 0) {
+                    b.bounces--;
+                    const next = owner ? findTargetsFor(owner, b.x, b.y, 340) : null;
+                    const s = Math.hypot(b.vx, b.vy);
+                    if (next && !b.hitIds.has(next.ref.id)) {
+                      const a = Math.atan2(next.ref.y - b.y, next.ref.x - b.x);
+                      b.vx = Math.cos(a) * s; b.vy = Math.sin(a) * s;
+                    } else {
+                      const ra = Math.atan2(b.y - m.y, b.x - m.x) + (Math.random() - 0.5) * 0.8;
+                      b.vx = Math.cos(ra) * s; b.vy = Math.sin(ra) * s;
+                    }
+                    if (b.hitIds.size > 4) b.hitIds.clear();
+                  } else {
+                    remove = true; break;
+                  }
+                } else if (b.type === 'boomerang') {
+                  // Đĩa Nam Châm xuyên qua tất cả mục tiêu trên đường bay
+                } else if (b.bounces > 0) {
                   b.bounces--;
                   const next = owner ? findTargetsFor(owner, b.x, b.y, 320) : null;
                   if (next && !b.hitIds.has(next.ref.id)) {
@@ -4197,6 +4457,43 @@
       }
       for (let i = activeBullets.length - 1; i >= 0; i--) {
         if (activeBullets[i].hp <= 0) POOLS.bullets.release(i);
+      }
+
+      // 4c. Cập nhật vùng lửa cháy Bom Xăng (Molotov Fire Zones)
+      for (let i = GAME.fireZones.length - 1; i >= 0; i--) {
+        const fz = GAME.fireZones[i];
+        fz.life -= dt;
+        fz.pulse += dt * 7;
+        if (fz.life <= 0) { GAME.fireZones.splice(i, 1); continue; }
+        fz.tickCd -= dt;
+        if (fz.tickCd <= 0) {
+          fz.tickCd = 0.35;
+          for (let j = GAME.mobs.length - 1; j >= 0; j--) {
+            if (j >= GAME.mobs.length) continue;
+            const m = GAME.mobs[j];
+            if (!m) continue;
+            if ((m.x - fz.x) ** 2 + (m.y - fz.y) ** 2 <= (fz.r + m.r) ** 2) {
+              const res = rollCrit(fz.owner, fz.dmg);
+              m.hp -= res.dmg; m.hitFlash = 0.06;
+              if (fz.slow > 0) m.slowTimer = Math.max(m.slowTimer || 0, fz.slow);
+              if (fz.owner) recordDamage(fz.owner, 'molotov', res.dmg);
+              if (m.hp <= 0) {
+                const realIdx = GAME.mobs.indexOf(m);
+                if (realIdx !== -1) killMob(realIdx, fz.owner);
+              }
+            }
+          }
+          for (let j = allTanks.length - 1; j >= 0; j--) {
+            const t = allTanks[j];
+            if (!fz.owner || t.id === fz.owner.id) continue;
+            if ((t.x - fz.x) ** 2 + (t.y - fz.y) ** 2 <= (fz.r + t.coreR) ** 2) {
+              const fd = fz.dmg * 0.55;
+              t.hp -= fd; t.hitFlash = 0.06;
+              recordDamage(fz.owner, 'molotov', fd);
+              if (t.hp <= 0) handleTankDeath(t, fz.owner);
+            }
+          }
+        }
       }
 
       // 5. Cập nhật quái (Shooter, Charger, Bomber), Boss (Nova, Dash, Summon, Enrage) & húc va chạm
@@ -4354,7 +4651,7 @@
           m.vy += ((dy / d) * m.spd - m.vy) * Math.min(1, dt * 6);
         }
 
-        const slowMult = m.slowTimer > 0 ? 0.6 : 1;
+        const slowMult = m.slowTimer > 0 ? (1 - (m.ffSlowRate || 0.4)) : 1;
         m.x = Math.max(m.r + 12, Math.min(CONFIG.ARENA - m.r - 12, m.x + m.vx * slowMult * dt));
         m.y = Math.max(m.r + 12, Math.min(CONFIG.ARENA - m.r - 12, m.y + m.vy * slowMult * dt));
 
@@ -4612,6 +4909,36 @@
         c.beginPath(); c.arc(0, 0, 9 + tier * 1.4, 0, Math.PI * 2); c.fill(); c.stroke();
         c.fillStyle = isEvo ? '#fde047' : '#fef08a';
         c.beginPath(); c.arc(0, 0, 4 + tier * 0.7, 0, Math.PI * 2); c.fill();
+      } else if (type === 'molotov') {
+        c.rotate(ang);
+        const rx = -recoil;
+        c.fillStyle = isEvo ? '#0c4a6e' : '#431407'; c.strokeStyle = isEvo ? '#38bdf8' : col; c.lineWidth = 2.2;
+        c.beginPath(); c.arc(rx, 0, 10 + tier * 1.2, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = isEvo ? '#7dd3fc' : '#fdba74';
+        c.fillRect(rx + 6, -4, 9, 8);
+      } else if (type === 'drone') {
+        c.rotate(ang);
+        const rx = -recoil;
+        c.fillStyle = isEvo ? '#450a0a' : '#134e4a'; c.strokeStyle = col; c.lineWidth = 2;
+        drawPoly(c, rx, 0, 10 + tier * 1.1, 4, Math.PI / 4); c.fill(); c.stroke();
+        c.fillStyle = isEvo ? '#fde047' : '#5eead4';
+        c.beginPath(); c.arc(rx, -9, 3.2, 0, Math.PI * 2); c.arc(rx, 9, 3.2, 0, Math.PI * 2); c.fill();
+      } else if (type === 'ball') {
+        c.fillStyle = isEvo ? 'rgba(239, 68, 68, 0.25)' : 'rgba(163, 230, 53, 0.22)';
+        c.beginPath(); c.arc(0, 0, 13 + tier * 1.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#1e293b'; c.strokeStyle = col; c.lineWidth = 2.4;
+        c.beginPath(); c.arc(0, 0, 9 + tier * 1.2, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = col;
+        drawPoly(c, 0, 0, 5 + tier * 0.5, 5, spin); c.fill();
+      } else if (type === 'boomerang') {
+        c.rotate(ang);
+        const rx = -recoil;
+        c.strokeStyle = col; c.lineWidth = 3.2;
+        c.beginPath();
+        c.arc(rx, 0, 10 + tier * 1.2, -Math.PI * 0.65, Math.PI * 0.65);
+        c.stroke();
+        c.fillStyle = isEvo ? '#fde047' : '#fbcfe8';
+        c.beginPath(); c.arc(rx, 0, 4, 0, Math.PI * 2); c.fill();
       }
 
       if (tier >= 2) {
@@ -4652,6 +4979,17 @@
       c.lineWidth = 3;
       drawPoly(c, tank.x, tank.y, tank.coreR, tank.sides, tank.frameRot);
       c.fill(); c.stroke();
+
+      // Vòng Bức Xạ (Forcefield) bao quanh xe tăng
+      if (tank.mut && tank.mut.forcefield > 0) {
+        const heMult = 1 + (tank.mut.hefuel || 0) * 0.15;
+        const ffRad = (tank.coreR + 85 + tank.mut.forcefield * 18) * heMult;
+        c.fillStyle = 'rgba(168, 85, 247, 0.1)';
+        c.beginPath(); c.arc(tank.x, tank.y, ffRad, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(192, 132, 252, 0.45)';
+        c.lineWidth = 2;
+        c.beginPath(); c.arc(tank.x, tank.y, ffRad, 0, Math.PI * 2); c.stroke();
+      }
 
       // Lưỡi Cưa Hộ Thể bay xoay xung quanh xe tăng
       if (tank.mut && tank.mut.spin > 0) {
@@ -4855,6 +5193,22 @@
         ctx.globalAlpha = 1;
       }
 
+      // Vùng lửa cháy Bom Xăng (Molotov Fire Zones)
+      for (let i = 0; i < GAME.fireZones.length; i++) {
+        const fz = GAME.fireZones[i];
+        const alpha = Math.min(1, fz.life / 0.6);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = fz.isEvo ? 'rgba(56, 189, 248, 0.24)' : 'rgba(249, 115, 22, 0.24)';
+        ctx.beginPath(); ctx.arc(fz.x, fz.y, fz.r + Math.sin(fz.pulse) * 4, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = fz.isEvo ? '#38bdf8' : '#fb923c';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(fz.x, fz.y, fz.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = fz.isEvo ? 'rgba(125, 211, 252, 0.35)' : 'rgba(253, 186, 116, 0.32)';
+        ctx.beginPath(); ctx.arc(fz.x, fz.y, fz.r * 0.55, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
       // Quái & Boss
       for (let i = 0; i < GAME.mobs.length; i++) {
         const m = GAME.mobs[i];
@@ -4925,11 +5279,25 @@
       // Đạn (kích thước theo cấp vũ khí + vòng máu khi bị sứt mẻ do đấu đạn)
       for (let i = 0; i < POOLS.bullets.active.length; i++) {
         const b = POOLS.bullets.active[i];
-        ctx.fillStyle = b.type === 'missile' ? 'rgba(232, 121, 249, 0.25)' : 'rgba(56, 189, 248, 0.25)';
-        ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : b.col;
-        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
-        if (b.hp < b.maxHp && b.maxHp > 0) {
+        if (b.type === 'boomerang') {
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.spinAng || 0);
+          ctx.strokeStyle = b.hitFlash > 0 ? '#ffffff' : b.col;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, b.r, -Math.PI * 0.68, Math.PI * 0.68);
+          ctx.stroke();
+          ctx.fillStyle = b.evo ? '#fde047' : '#fbcfe8';
+          ctx.beginPath(); ctx.arc(0, 0, b.r * 0.35, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.fillStyle = b.type === 'missile' ? 'rgba(232, 121, 249, 0.25)' : (b.type === 'ball' ? 'rgba(163, 230, 53, 0.25)' : 'rgba(56, 189, 248, 0.25)');
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : b.col;
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+        }
+        if (b.hp < b.maxHp && b.maxHp > 0 && b.type !== 'molotov') {
           ctx.strokeStyle = '#fef08a';
           ctx.lineWidth = 2;
           ctx.beginPath();
@@ -5124,7 +5492,7 @@
     }
 
     function computeFunnyTitle() {
-      const counts = { mg: 0, missile: 0, tesla: 0 };
+      const counts = { mg: 0, missile: 0, tesla: 0, molotov: 0, drone: 0, ball: 0, boomerang: 0 };
       GAME.player.sockets.forEach((m) => { if (m && counts[m.type] !== undefined) counts[m.type] += m.tier; });
       if (GAME.botKills >= 4) return '🏴‍☠️ Kẻ Cướp Đồ Chuyên Nghiệp';
       if (GAME.player.mut.spin >= 3) return '🪚 Cơn Lốc Lưỡi Cưa Hộ Thể';
@@ -5132,6 +5500,10 @@
       if (!top || top[1] === 0) return '🔩 Lõi Sắt Tập Sự';
       if (top[0] === 'missile') return '🚀 Nhím Tên Lửa Hủy Diệt';
       if (top[0] === 'tesla') return '⚡ Thần Sấm Lõi Thép';
+      if (top[0] === 'molotov') return '🔥 Hỏa Ngục Không Tàn';
+      if (top[0] === 'drone') return '🛸 Chỉ Huy Phi Đội Drone';
+      if (top[0] === 'ball') return '⚽ Bậc Thầy Bi Lượng Tử';
+      if (top[0] === 'boomerang') return '🪃 Thợ Săn Đĩa Từ Trường';
       return '🔫 Bão Đạn Không Phanh';
     }
 
@@ -5216,9 +5588,14 @@
       if (totalDmg > 0) {
         const dmgLabels = [
           { key: 'mg', label: '🔫 Súng Máy', col: '#38bdf8' },
-          { key: 'saw', label: '🪚 Cưa Hộ Thể', col: '#fb923c' },
           { key: 'missile', label: '🚀 Tên Lửa', col: '#e879f9' },
-          { key: 'tesla', label: '⚡ Lõi Sét', col: '#facc15' }
+          { key: 'tesla', label: '⚡ Lõi Sét', col: '#facc15' },
+          { key: 'molotov', label: '🔥 Bom Xăng', col: '#f97316' },
+          { key: 'drone', label: '🛸 Trạm Drone', col: '#2dd4bf' },
+          { key: 'ball', label: '⚽ Cầu Nảy', col: '#a3e635' },
+          { key: 'boomerang', label: '🪃 Đĩa Nam Châm', col: '#f472b6' },
+          { key: 'saw', label: '🪚 Cưa Hộ Thể', col: '#fb923c' },
+          { key: 'forcefield', label: '🟣 Vòng Bức Xạ', col: '#c084fc' }
         ];
         const rows = dmgLabels
           .map((d) => ({ ...d, val: GAME.dmgStats[d.key] || 0 }))
@@ -5342,7 +5719,11 @@
     const WEAPON_CODEX_META = {
       mg: { title: 'Nhánh Súng Máy', role: 'Bắn nhanh, sát thương ổn định — Tiến hóa EVO thành Pháo Hủy Diệt' },
       missile: { title: 'Nhánh Tên Lửa', role: 'Tự động đuổi mục tiêu, nổ diện rộng — Tiến hóa EVO thành Tên Lửa Hạt Nhân' },
-      tesla: { title: 'Nhánh Lõi Sét', role: 'Giật sét lan tức thì nhiều mục tiêu — Tiến hóa EVO thành Lưới Sét Vĩnh Cửu' }
+      tesla: { title: 'Nhánh Lõi Sét', role: 'Giật sét lan tức thì nhiều mục tiêu — Tiến hóa EVO thành Lưới Sét Vĩnh Cửu' },
+      molotov: { title: 'Nhánh Bom Xăng', role: 'Tạo vùng lửa đốt liên tục diện rộng — Tiến hóa EVO thành Biển Lửa Lam' },
+      drone: { title: 'Nhánh Trạm Drone', role: 'Xả mưa đạn liên thanh — Tiến hóa EVO thành Siêu Drone bắn tên lửa tự tìm' },
+      ball: { title: 'Nhánh Cầu Năng Lượng', role: 'Nảy liên tục giữa quái & tường — Tiến hóa EVO thành Cầu Lượng Tử nổ sóng' },
+      boomerang: { title: 'Nhánh Đĩa Nam Châm', role: 'Xuyên qua hàng quái rồi quay về — Tiến hóa EVO thành Đĩa Xoáy Từ Cực' }
     };
     let codexBuilt = false;
 
@@ -5395,6 +5776,14 @@
             statLines = `ST: <strong>${s.dmg}</strong>${s.count > 1 ? ` ×${s.count}` : ''} • Nổ: ${s.splash}<br>Máu đạn: <strong>${s.bulletHp}</strong>${isEvo ? ` • Tách ${s.cluster} đạn` : ''}`;
           } else if (type === 'tesla') {
             statLines = `ST: <strong>${s.dmg}</strong> • Giật lan: <strong>${s.chains}</strong><br>Tầm: ${s.range}${isEvo ? ` • Làm chậm 40%` : ` • Hồi: ${s.rate}s`}`;
+          } else if (type === 'molotov') {
+            statLines = `Đốt: <strong>${s.dmg}</strong>/nhịp${s.count > 1 ? ` ×${s.count}` : ''}<br>Vùng: ${s.poolR} • ${s.dur}s${isEvo ? ` • Làm chậm` : ''}`;
+          } else if (type === 'drone') {
+            statLines = `ST: <strong>${s.dmg}</strong> ×${s.count} • Tốc: ${(1 / s.rate).toFixed(1)}/s<br>Máu đạn: <strong>${s.bulletHp}</strong>${isEvo ? ` • Tự tìm & nổ` : ''}`;
+          } else if (type === 'ball') {
+            statLines = `ST: <strong>${s.dmg}</strong>${s.count > 1 ? ` ×${s.count}` : ''} • Nảy: <strong>${s.bounces} lần</strong><br>Máu đạn: <strong>${s.bulletHp}</strong>${isEvo ? ` • Nổ lan ${s.splash}` : ''}`;
+          } else if (type === 'boomerang') {
+            statLines = `ST: <strong>${s.dmg}</strong>${s.count > 1 ? ` ×${s.count}` : ''} • Xuyên 2 chiều<br>Máu đạn: <strong>${s.bulletHp}</strong>${isEvo ? ` • Xoay tại chỗ` : ''}`;
           }
 
           const starsText = isEvo ? `🔴 EVO (+ ${w.evo.label})` : '⭐'.repeat(tier);
