@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>MAGNETANK.IO — Đấu Trường Xe Tăng Nam Châm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     /* =========================================================================
        THIẾT LẬP CƠ BẢN & KHÓA CẢM ỨNG TRÌNH DUYỆT MOBILE
@@ -19,7 +22,7 @@
       height: 100%;
       background: #070b14;
       color: #f1f5f9;
-      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
       overflow: hidden;
       touch-action: none;
       user-select: none;
@@ -415,43 +418,244 @@
       padding: 16px;
     }
 
-    .card-box {
+    /* =========================================================================
+       TRANG CHỦ SẢNH CHIẾN ĐẤU SỐNG ĐỘNG (LIVE BATTLE LOBBY - PHƯƠNG ÁN A)
+       ========================================================================= */
+    #startScreen.lobby-overlay {
+      background: radial-gradient(circle at 50% 45%, rgba(7, 11, 20, 0.38) 0%, rgba(5, 8, 16, 0.84) 72%, rgba(3, 6, 12, 0.94) 100%);
+      backdrop-filter: blur(2.5px);
+      -webkit-backdrop-filter: blur(2.5px);
+      padding: 18px;
+      overflow-y: auto;
+    }
+
+    .lobby-shell {
       width: 100%;
-      max-width: 440px;
-      padding: 24px;
-      border-radius: 22px;
-      text-align: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      max-width: 920px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin: auto;
+    }
+
+    .lobby-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .lobby-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-emblem {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(232, 121, 249, 0.25));
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.28);
     }
 
     .title-main {
-      font-size: clamp(28px, 6vw, 40px);
-      font-weight: 900;
-      letter-spacing: 0.05em;
-      background: linear-gradient(90deg, #38bdf8, #818cf8, #e879f9);
+      font-family: 'Chakra Petch', 'Be Vietnam Pro', sans-serif;
+      font-size: clamp(26px, 4.4vw, 38px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      line-height: 1;
+      background: linear-gradient(90deg, #e0f2fe 0%, #38bdf8 48%, #e879f9 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     .subtitle {
-      font-size: 13px;
+      font-size: 12.5px;
       color: #94a3b8;
-      margin-bottom: 18px;
+      margin-bottom: 0;
+      font-weight: 500;
+    }
+
+    .lobby-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lobby-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(11, 17, 32, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .lobby-pill strong {
+      font-family: 'Chakra Petch', sans-serif;
+      color: #fde047;
+      font-size: 14px;
+    }
+
+    .lobby-main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.12fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    /* Cột trái: Trưng bày Xe Tăng Nam Châm tương tác */
+    .lobby-showcase {
+      background: rgba(9, 14, 28, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 22px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5);
+    }
+
+    .lobby-showcase::before {
+      content: '';
+      position: absolute;
+      inset: -40% -20% auto -20%;
+      height: 220px;
+      background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.16) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .showcase-head {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #94a3b8;
+      font-weight: 600;
+      z-index: 1;
+    }
+
+    .live-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #4ade80;
+      font-weight: 700;
+    }
+
+    .live-dot::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 10px #4ade80;
+    }
+
+    #heroTankCanvas {
+      width: 248px;
+      height: 248px;
+      max-width: 100%;
+      display: block;
+      cursor: crosshair;
+      z-index: 1;
+      margin: 4px 0;
+    }
+
+    .showcase-weapons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      z-index: 1;
+    }
+
+    .w-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #cbd5e1;
+    }
+
+    .lobby-nemesis {
+      width: 100%;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(249, 115, 22, 0.14);
+      border: 1px solid rgba(249, 115, 22, 0.48);
+      color: #fed7aa;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      z-index: 1;
+    }
+
+    .lobby-nemesis strong { color: #fde047; }
+
+    /* Cột phải: Bảng Xuất Kích */
+    .lobby-deploy {
+      background: rgba(9, 14, 28, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      border-radius: 22px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+      text-align: left;
+    }
+
+    .deploy-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #94a3b8;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .name-input-wrap {
+      position: relative;
     }
 
     .name-input {
       width: 100%;
-      padding: 12px 14px;
+      padding: 13px 16px;
       border-radius: 12px;
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid rgba(56, 189, 248, 0.38);
+      background: rgba(15, 23, 42, 0.92);
       color: #f8fafc;
       font-size: 15px;
-      font-weight: 600;
-      text-align: center;
+      font-weight: 700;
+      text-align: left;
       outline: none;
-      margin-bottom: 14px;
+      margin-bottom: 0;
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
 
     .name-input:focus {
@@ -459,19 +663,193 @@
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
     }
 
-    .guide-list {
+    .mode-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 0;
+    }
+
+    .mode-btn {
+      background: rgba(15, 23, 42, 0.88);
+      border: 2px solid rgba(148, 163, 184, 0.22);
+      border-radius: 15px;
+      padding: 13px 12px;
       text-align: left;
-      background: rgba(15, 23, 42, 0.7);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      border-radius: 14px;
-      padding: 12px 14px;
-      font-size: 13px;
-      line-height: 1.5;
-      color: #cbd5e1;
-      margin-bottom: 18px;
+      cursor: pointer;
+      color: #e2e8f0;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s, box-shadow 0.15s;
       display: flex;
       flex-direction: column;
       gap: 6px;
+    }
+
+    .mode-btn:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(30, 41, 59, 0.92);
+    }
+
+    .mode-btn.selected[data-mode="pve"] {
+      border-color: #facc15;
+      background: linear-gradient(160deg, rgba(250, 204, 21, 0.16), rgba(239, 68, 68, 0.1));
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.18);
+    }
+
+    .mode-btn.selected[data-mode="arena"] {
+      border-color: #38bdf8;
+      background: linear-gradient(160deg, rgba(14, 165, 233, 0.2), rgba(168, 85, 247, 0.12));
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    .mode-badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(250, 204, 21, 0.16);
+      color: #fde047;
+    }
+
+    .mode-btn[data-mode="arena"] .mode-badge {
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+    }
+
+    .mode-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-desc {
+      font-size: 11.5px;
+      color: #94a3b8;
+      line-height: 1.4;
+    }
+
+    .btn-play-hero {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      padding: 16px 20px;
+      border: none;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #06b6d4 0%, #2563eb 55%, #7c3aed 100%);
+      color: #ffffff;
+      font-family: 'Chakra Petch', 'Be Vietnam Pro', sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(6, 182, 212, 0.42);
+      transition: transform 0.12s, filter 0.15s, box-shadow 0.15s;
+    }
+
+    .btn-play-hero::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      transform: skewX(-24deg);
+      transition: left 0.55s ease;
+    }
+
+    .btn-play-hero:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 12px 34px rgba(56, 189, 248, 0.55);
+    }
+
+    .btn-play-hero:hover::after {
+      left: 145%;
+    }
+
+    .btn-play-hero:active {
+      transform: scale(0.98);
+    }
+
+    .deploy-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #94a3b8;
+      flex-wrap: wrap;
+    }
+
+    .guide-link-btn {
+      background: transparent;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .guide-link-btn:hover {
+      border-color: #38bdf8;
+      color: #fff;
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    /* Modal Hướng Dẫn Nhanh */
+    .guide-modal-box {
+      width: 100%;
+      max-width: 560px;
+      padding: 22px;
+      border-radius: 22px;
+      text-align: left;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .guide-item {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .guide-item strong {
+      display: block;
+      color: #f8fafc;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    @media (max-width: 760px) {
+      .lobby-main-grid {
+        grid-template-columns: 1fr;
+      }
+      .lobby-showcase {
+        padding: 14px;
+      }
+      #heroTankCanvas {
+        width: 164px;
+        height: 164px;
+      }
+      .guide-grid {
+        grid-template-columns: 1fr;
+      }
     }
 
     .btn-primary {
@@ -996,33 +1374,108 @@
     </div>
   </div>
 
-  <!-- ==================== MÀN HÌNH BẮT ĐẦU ==================== -->
-  <div id="startScreen" class="overlay">
-    <div class="glass card-box">
-      <h1 class="title-main">MAGNETANK.IO</h1>
-      <p class="subtitle">Xe Tăng Nam Châm • Hít Vũ Khí • 2 Chế Độ Chiến Đấu</p>
-
-      <input id="playerNameInput" class="name-input" type="text" maxlength="14" placeholder="Nhập tên tăng thủ..." value="Tăng Thủ" />
-
-      <!-- Chọn chế độ chơi -->
-      <div class="mode-selector">
-        <button type="button" class="mode-btn selected" data-mode="pve">
-          <div class="mode-title">🛡️ Chỉ Quái & Boss</div>
-          <div class="mode-desc">Chỉ chiến đấu với quái. Cứ mỗi 5 hiệp xuất hiện Boss siêu trâu, càng lên cấp tank Boss càng khỏe!</div>
-        </button>
-        <button type="button" class="mode-btn" data-mode="arena">
-          <div class="mode-title">⚔️ Bot & Quái (.io)</div>
-          <div class="mode-desc">Bắn nhau với Bot & quái, cướp vũ khí và đua Top Bảng Xếp Hạng các tank có Lv cao nhất!</div>
-        </button>
+  <!-- ==================== MÀN HÌNH TRANG CHỦ (LIVE BATTLE LOBBY) ==================== -->
+  <div id="startScreen" class="overlay lobby-overlay">
+    <div class="lobby-shell">
+      <!-- Thanh tiêu đề trên cùng -->
+      <div class="lobby-topbar">
+        <div class="lobby-brand">
+          <div class="brand-emblem">🧲</div>
+          <div>
+            <h1 class="title-main">MAGNETANK.IO</h1>
+            <p class="subtitle">Đấu trường xe tăng nam châm • Cày phế liệu • Ghép vũ khí 3 sao</p>
+          </div>
+        </div>
+        <div class="lobby-top-actions">
+          <div class="lobby-pill">🏆 Kỷ lục: <strong id="lobbyBestScore">0</strong></div>
+          <button id="btnLobbyMute" type="button" class="icon-btn" title="Bật / Tắt âm thanh">🔊 Âm thanh</button>
+          <button id="btnOpenGuideTop" type="button" class="icon-btn" title="Xem nhanh cách chơi">❓ Cách chơi</button>
+        </div>
       </div>
 
-      <div class="guide-list">
-        <div>🔩 <strong>Cày Phế Liệu & Mua Vũ Khí:</strong> Quái thường không rơi vũ khí mà chỉ rơi XP & Phế Liệu. Dùng Phế Liệu mở <strong>Cửa Hàng (phím B/E)</strong> để mua vũ khí (giá tăng dần), Roll săn ghép 3 sao hoặc bán đồ cũ lấy lại 50% Phế Liệu!</div>
-        <div>💚 <strong>Bục Hồi Máu 4 Góc:</strong> Cả 2 chế độ đều có 4 bục ở 4 góc bản đồ. Mỗi 2 phút sẽ rơi cục hồi máu, chạy lại gần để nhận & hồi máu!</div>
-        <div>🧬 <strong>Biến Dị Vật Lý:</strong> Lên cấp Lõi mở rộng khung xe (4 → 6 → 8 → 12 khớp) và chọn thẻ Biến dị.</div>
-      </div>
+      <!-- Khung chính 2 cột -->
+      <div class="lobby-main-grid">
+        <!-- Cột trái: Mô hình xe tăng 360° tương tác -->
+        <div class="lobby-showcase">
+          <div class="showcase-head">
+            <span class="live-dot">Đấu trường đang diễn ra</span>
+            <span>Rê chuột để ngắm thử</span>
+          </div>
 
-      <button id="btnStart" class="btn-primary">VÀO TRẬN NGAY</button>
+          <canvas id="heroTankCanvas" width="248" height="248"></canvas>
+
+          <div class="showcase-weapons">
+            <span class="w-tag" style="border-color:rgba(56,189,248,0.45);color:#7dd3fc;">🔫 Pháo Plasma</span>
+            <span class="w-tag" style="border-color:rgba(251,146,60,0.45);color:#fdba74;">🪚 Cưa Hủy Diệt</span>
+            <span class="w-tag" style="border-color:rgba(232,121,249,0.45);color:#f0abfc;">🚀 Bão Tên Lửa</span>
+            <span class="w-tag" style="border-color:rgba(250,204,21,0.45);color:#fde047;">⚡ Thần Sấm</span>
+          </div>
+
+          <div id="lobbyNemesisBox" class="lobby-nemesis hidden">
+            🎯 Kẻ thù Phục Thù ván tới: <strong id="lobbyNemesisName"></strong> (Hạ để nhận x2 XP!)
+          </div>
+        </div>
+
+        <!-- Cột phải: Bảng Xuất Kích -->
+        <div class="lobby-deploy">
+          <div>
+            <label for="playerNameInput" class="deploy-label">Tên tăng thủ của bạn</label>
+            <div class="name-input-wrap">
+              <input id="playerNameInput" class="name-input" type="text" maxlength="14" placeholder="Nhập tên tăng thủ..." value="Tăng Thủ" />
+            </div>
+          </div>
+
+          <div>
+            <span class="deploy-label">Chọn chế độ chiến đấu</span>
+            <div class="mode-selector">
+              <button type="button" class="mode-btn selected" data-mode="pve">
+                <span class="mode-badge">Mỗi 5 hiệp 1 Boss</span>
+                <div class="mode-title">🛡️ Chỉ Quái & Boss</div>
+                <div class="mode-desc">Sống sót qua các đợt quái xạ thủ, lao húc, cảm tử và đối đầu Boss cuồng nộ khỏe theo cấp tank.</div>
+              </button>
+              <button type="button" class="mode-btn" data-mode="arena">
+                <span class="mode-badge">Đua Top Lv .io</span>
+                <div class="mode-title">⚔️ Bot & Quái</div>
+                <div class="mode-desc">Hỗn chiến cùng Bot thông minh, tranh hòm 3 sao giữa map, cướp đồ và leo bảng xếp hạng cấp độ.</div>
+              </button>
+            </div>
+          </div>
+
+          <button id="btnStart" class="btn-play-hero">⚡ VÀO TRẬN NGAY</button>
+
+          <div class="deploy-footer">
+            <span>WASD / Cần ảo di chuyển • Phím B/E mở Cửa Hàng</span>
+            <button id="btnOpenGuide" type="button" class="guide-link-btn">📖 Xem luật chơi</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL HƯỚNG DẪN NHANH ==================== -->
+  <div id="guideModal" class="overlay hidden">
+    <div class="glass guide-modal-box">
+      <div style="font-size:12px;font-weight:800;color:#38bdf8;">HƯỚNG DẪN TÂN THỦ</div>
+      <h2 style="font-size:21px;font-weight:900;margin-top:2px;">Cách làm chủ MAGNETANK.IO</h2>
+      <div class="guide-grid">
+        <div class="guide-item">
+          <strong>🔩 Phế Liệu & Cửa Hàng (Phím B/E)</strong>
+          Hạ quái kiếm Phế Liệu để mua vũ khí trong Cửa Hàng (tự mở cuối mỗi hiệp PvE). Bán vũ khí cũ hoàn lại 50% Phế Liệu.
+        </div>
+        <div class="guide-item">
+          <strong>⭐ Ghép 3 Sao & Biến Dị</strong>
+          Gom đủ 3 vũ khí cùng loại sẽ tự ghép lên cấp cực mạnh (đạn to & trâu máu hơn). Lên cấp chọn thẻ Biến Dị mở rộng khung xe.
+        </div>
+        <div class="guide-item">
+          <strong>💥 Đấu Đạn & Bắn Chặn</strong>
+          Đạn có máu riêng và có thể phá hủy nhau: đạn to phá đạn bé và mất máu tương ứng. Không có địch xung quanh, tank tự bắn chặn đạn bay tới.
+        </div>
+        <div class="guide-item">
+          <strong>💚 4 Bục Hồi Máu Góc Map</strong>
+          Cả 2 chế độ đều có 4 bục hồi máu ở 4 góc bản đồ. Mỗi 2 phút rơi 1 cục hồi máu (sáng xanh trên Minimap), chạy lại gần để nhận.
+        </div>
+      </div>
+      <button id="btnCloseGuide" type="button" class="btn-primary">ĐÃ HIỂU — QUAY LẠI SẢNH</button>
     </div>
   </div>
 
@@ -3936,6 +4389,46 @@
       ui.hud.classList.remove('hidden');
     }
 
+    // Đồng bộ nút âm thanh giữa Sảnh và HUD
+    function syncMuteButtons() {
+      const label = AUDIO.muted ? '🔇 Đã tắt' : '🔊 Âm thanh';
+      document.getElementById('btnMute').textContent = label;
+      const lobbyMute = document.getElementById('btnLobbyMute');
+      if (lobbyMute) lobbyMute.textContent = label;
+    }
+
+    function refreshLobbyMeta() {
+      const best = Number(localStorage.getItem('magnetank_best') || 0);
+      const bestEl = document.getElementById('lobbyBestScore');
+      if (bestEl) bestEl.textContent = best.toLocaleString('vi-VN');
+
+      const nemesis = localStorage.getItem('magnetank_nemesis') || '';
+      const nemBox = document.getElementById('lobbyNemesisBox');
+      const nemName = document.getElementById('lobbyNemesisName');
+      if (nemBox && nemName) {
+        if (nemesis) {
+          nemName.textContent = nemesis;
+          nemBox.classList.remove('hidden');
+        } else {
+          nemBox.classList.add('hidden');
+        }
+      }
+      syncMuteButtons();
+    }
+
+    // Modal hướng dẫn nhanh ở Sảnh
+    const guideModal = document.getElementById('guideModal');
+    function openGuideModal() { guideModal.classList.remove('hidden'); }
+    function closeGuideModal() { guideModal.classList.add('hidden'); }
+    document.getElementById('btnOpenGuide').addEventListener('click', openGuideModal);
+    document.getElementById('btnOpenGuideTop').addEventListener('click', openGuideModal);
+    document.getElementById('btnCloseGuide').addEventListener('click', closeGuideModal);
+    guideModal.addEventListener('click', (e) => { if (e.target === guideModal) closeGuideModal(); });
+
+    document.getElementById('playerNameInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && GAME.status === 'menu') startMatch();
+    });
+
     document.getElementById('btnStart').addEventListener('click', startMatch);
     document.getElementById('btnRestart').addEventListener('click', startMatch);
     document.getElementById('btnBackMenu').addEventListener('click', () => {
@@ -3944,6 +4437,8 @@
       ui.invModal.classList.add('hidden');
       ui.hud.classList.add('hidden');
       ui.start.classList.remove('hidden');
+      initMenuDemo();
+      refreshLobbyMeta();
     });
 
     document.getElementById('btnInventory').addEventListener('click', () => {
@@ -3965,15 +4460,21 @@
       if (e.code === 'KeyB' || e.code === 'KeyE') {
         if (GAME.status === 'playing') openInventoryModal(false);
         else if (GAME.status === 'inventory') closeInventoryModal();
-      } else if (e.code === 'Escape' && GAME.status === 'inventory') {
-        closeInventoryModal();
+      } else if (e.code === 'Escape') {
+        if (!guideModal.classList.contains('hidden')) closeGuideModal();
+        else if (GAME.status === 'inventory') closeInventoryModal();
       }
     });
 
-    document.getElementById('btnMute').addEventListener('click', (e) => {
+    document.getElementById('btnMute').addEventListener('click', () => {
       AUDIO.init();
       AUDIO.muted = !AUDIO.muted;
-      e.currentTarget.textContent = AUDIO.muted ? '🔇 Đã tắt' : '🔊 Âm thanh';
+      syncMuteButtons();
+    });
+    document.getElementById('btnLobbyMute').addEventListener('click', () => {
+      AUDIO.init();
+      AUDIO.muted = !AUDIO.muted;
+      syncMuteButtons();
     });
 
     document.getElementById('btnAimMode').addEventListener('click', (e) => {
@@ -3999,14 +4500,231 @@
     });
 
     /* =========================================================================
+       11b. LIVE ARENA DEMO BACKGROUND & MÔ HÌNH XE TĂNG 360° TƯƠNG TÁC Ở SẢNH
+       ========================================================================= */
+    function initMenuDemo() {
+      GAME.reset('Tăng Thủ', 'arena');
+      GAME.status = 'menu';
+      const c = CONFIG.ARENA / 2;
+      // Đặt xe tăng người chơi ẩn ở xa và đặt 6 Bot + 14 quái giao tranh gần tâm camera cho sống động
+      GAME.player.x = -9999;
+      GAME.player.y = -9999;
+      GAME.cam.x = c;
+      GAME.cam.y = c;
+      GAME.bots = [];
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const bot = createTank(false, CONFIG.BOT_NAMES[i % CONFIG.BOT_NAMES.length], c + Math.cos(a) * 280, c + Math.sin(a) * 240, 5 + (i % 4));
+        bot.color = i % 2 === 0 ? '#0ea5e9' : '#f43f5e';
+        attachModule(bot, WEAPON_KEYS[i % 4], 2);
+        attachModule(bot, WEAPON_KEYS[(i + 1) % 4], 2);
+        attachModule(bot, WEAPON_KEYS[(i + 2) % 4], 1);
+        GAME.bots.push(bot);
+      }
+      for (let i = 0; i < 12; i++) {
+        GAME.spawnMob(false, null, c + (Math.random() - 0.5) * 650, c + (Math.random() - 0.5) * 450);
+      }
+    }
+
+    function updateMenuDemo(dt) {
+      GAME.time += dt;
+      const c = CONFIG.ARENA / 2;
+      GAME.cam.x = c + Math.cos(GAME.time * 0.25) * 140;
+      GAME.cam.y = c + Math.sin(GAME.time * 0.19) * 100;
+
+      // Duy trì các Bot & Quái giao tranh nhẹ phía sau Sảnh
+      if (GAME.bots.length < 5) {
+        const a = Math.random() * Math.PI * 2;
+        const bot = createTank(false, CONFIG.BOT_NAMES[Math.floor(Math.random() * CONFIG.BOT_NAMES.length)], c + Math.cos(a) * 420, c + Math.sin(a) * 320, 5);
+        bot.color = Math.random() < 0.5 ? '#0ea5e9' : '#f43f5e';
+        attachModule(bot, WEAPON_KEYS[Math.floor(Math.random() * 4)], 2);
+        attachModule(bot, WEAPON_KEYS[Math.floor(Math.random() * 4)], 2);
+        GAME.bots.push(bot);
+      }
+      if (GAME.mobs.length < 10) {
+        GAME.spawnMob(false, null, c + (Math.random() - 0.5) * 700, c + (Math.random() - 0.5) * 500);
+      }
+
+      for (let i = 0; i < GAME.bots.length; i++) {
+        const bt = GAME.bots[i];
+        // Kéo nhẹ bot ở quanh trung tâm để luôn nằm trong khung hình Sảnh
+        if (Math.hypot(bt.x - c, bt.y - c) > 520) {
+          bt.aiAngle = Math.atan2(c - bt.y, c - bt.x);
+          bt.aiTimer = 0.6;
+        }
+        updateBotAI(bt, dt);
+        updateTankWeapons(bt, dt);
+      }
+
+      // Cập nhật đạn, hạt & tia sét trong nền Demo
+      for (let i = POOLS.bullets.active.length - 1; i >= 0; i--) {
+        const b = POOLS.bullets.active[i];
+        b.life -= dt;
+        if (b.life <= 0 || b.hp <= 0) { POOLS.bullets.release(i); continue; }
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        let hit = false;
+        for (let j = GAME.mobs.length - 1; j >= 0; j--) {
+          const m = GAME.mobs[j];
+          if ((m.x - b.x) ** 2 + (m.y - b.y) ** 2 <= (m.r + b.r) ** 2) {
+            m.hp -= b.dmg; m.hitFlash = 0.08;
+            if (m.hp <= 0) {
+              spawnParticles(m.x, m.y, m.col, 10, 150, 3.5);
+              GAME.mobs.splice(j, 1);
+            }
+            hit = true; break;
+          }
+        }
+        if (!hit) {
+          for (let j = GAME.bots.length - 1; j >= 0; j--) {
+            const bt = GAME.bots[j];
+            if (bt.id === b.ownerId) continue;
+            if ((bt.x - b.x) ** 2 + (bt.y - b.y) ** 2 <= (bt.coreR + b.r) ** 2) {
+              bt.hp -= b.dmg * 0.45; bt.hitFlash = 0.08;
+              if (bt.hp <= 0) {
+                spawnParticles(bt.x, bt.y, bt.color, 20, 220, 4.5);
+                GAME.bots.splice(j, 1);
+              }
+              hit = true; break;
+            }
+          }
+        }
+        if (hit) POOLS.bullets.release(i);
+      }
+
+      for (let i = GAME.mobs.length - 1; i >= 0; i--) {
+        const m = GAME.mobs[i];
+        if (m.hitFlash > 0) m.hitFlash -= dt;
+        const target = GAME.bots[0];
+        if (target) {
+          const dx = target.x - m.x, dy = target.y - m.y;
+          const d = Math.hypot(dx, dy) || 1;
+          m.ang = Math.atan2(dy, dx);
+          m.x += (dx / d) * m.spd * 0.65 * dt;
+          m.y += (dy / d) * m.spd * 0.65 * dt;
+        }
+      }
+      for (let i = POOLS.particles.active.length - 1; i >= 0; i--) {
+        const pt = POOLS.particles.active[i];
+        pt.life -= dt;
+        if (pt.life <= 0) { POOLS.particles.release(i); continue; }
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= pt.drag; pt.vy *= pt.drag;
+      }
+      for (let i = POOLS.bolts.active.length - 1; i >= 0; i--) {
+        POOLS.bolts.active[i].life -= dt;
+        if (POOLS.bolts.active[i].life <= 0) POOLS.bolts.release(i);
+      }
+    }
+
+    // Mô hình xe tăng nam châm xoay 360° tương tác trên #heroTankCanvas
+    const HERO_SHOWCASE = {
+      canvas: null,
+      ctx: null,
+      tank: null,
+      aimX: null,
+      aimY: null,
+      orbiters: [],
+      t: 0,
+
+      init() {
+        this.canvas = document.getElementById('heroTankCanvas');
+        if (!this.canvas) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = 248 * dpr;
+        this.canvas.height = 248 * dpr;
+        this.ctx = this.canvas.getContext('2d');
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const t = createTank(true, 'MAGNETANK', 124, 124, 8);
+        const loadout = [
+          ['mg', 3], ['saw', 3], ['missile', 3], ['tesla', 3],
+          ['mg', 2], ['saw', 2], ['missile', 2], ['tesla', 2]
+        ];
+        t.sockets = loadout.map(([type, tier]) => createModule(type, tier));
+        this.tank = t;
+
+        this.orbiters = Array.from({ length: 10 }, (_, i) => ({
+          ang: (i / 10) * Math.PI * 2,
+          rad: 86 + (i % 3) * 14,
+          spd: 0.7 + (i % 4) * 0.25,
+          col: ['#38bdf8', '#fde047', '#e879f9', '#4ade80'][i % 4],
+          size: 3 + (i % 3)
+        }));
+
+        this.canvas.addEventListener('pointermove', (e) => {
+          const rect = this.canvas.getBoundingClientRect();
+          this.aimX = ((e.clientX - rect.left) / rect.width) * 248;
+          this.aimY = ((e.clientY - rect.top) / rect.height) * 248;
+        });
+        this.canvas.addEventListener('pointerleave', () => {
+          this.aimX = null;
+          this.aimY = null;
+        });
+      },
+
+      render(dt) {
+        if (!this.ctx || !this.tank || GAME.status !== 'menu') return;
+        this.t += dt;
+        const c = this.ctx;
+        c.clearRect(0, 0, 248, 248);
+
+        // Vòng từ trường phát sáng & quét radar
+        const pulse = 94 + Math.sin(this.t * 3) * 5;
+        c.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+        c.lineWidth = 1.5;
+        c.beginPath(); c.arc(124, 124, pulse, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = 'rgba(232, 121, 249, 0.16)';
+        c.beginPath(); c.arc(124, 124, 72, 0, Math.PI * 2); c.stroke();
+
+        // Các mảnh phế liệu & ngọc năng lượng bay xoay quanh lõi
+        for (let i = 0; i < this.orbiters.length; i++) {
+          const o = this.orbiters[i];
+          o.ang += o.spd * dt;
+          const ox = 124 + Math.cos(o.ang) * o.rad;
+          const oy = 124 + Math.sin(o.ang) * o.rad;
+          c.fillStyle = o.col;
+          drawPoly(c, ox, oy, o.size, 4, o.ang);
+          c.fill();
+        }
+
+        // Xoay xe tăng & các vũ khí
+        this.tank.frameRot += dt * 0.45;
+        for (let i = 0; i < this.tank.sockets.length; i++) {
+          const mod = this.tank.sockets[i];
+          if (!mod) continue;
+          const pos = getSocketWorldPos(this.tank, i);
+          if (mod.type === 'saw') {
+            mod.spin += 14 * dt;
+          } else if (this.aimX !== null && this.aimY !== null) {
+            mod.ang = Math.atan2(this.aimY - pos.y, this.aimX - pos.x);
+          } else {
+            mod.ang = pos.baseAng;
+          }
+        }
+
+        c.save();
+        c.translate(124, 124);
+        c.scale(1.18, 1.18);
+        c.translate(-124, -124);
+        drawTankEntity(c, this.tank, false);
+        c.restore();
+      }
+    };
+
+    /* =========================================================================
        12. KHỞI CHẠY VÒNG LẶP 60 FPS
        ========================================================================= */
     let lastTs = 0;
     function loop(ts) {
       const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
       lastTs = ts;
-      updateGame(dt);
-      renderGame();
+      if (GAME.status === 'menu') {
+        updateMenuDemo(dt);
+        renderGame();
+        HERO_SHOWCASE.render(dt);
+      } else {
+        updateGame(dt);
+        renderGame();
+      }
       requestAnimationFrame(loop);
     }
 
@@ -4014,7 +4732,9 @@
     window.onload = function () {
       resize();
       INPUT.init(canvas);
-      GAME.reset('Tăng Thủ');
+      HERO_SHOWCASE.init();
+      initMenuDemo();
+      refreshLobbyMeta();
       lastTs = performance.now();
       requestAnimationFrame(loop);
     };
