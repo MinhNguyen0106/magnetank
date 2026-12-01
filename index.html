@@ -1157,8 +1157,8 @@
       { id: 'spin', icon: '🌀', name: 'Máy Xay Thịt', desc: 'Toàn bộ khung xe tự quay tròn nhanh hơn, sát thương Cưa Máy +35%.' },
       { id: 'domino', icon: '💥', name: 'Hiệu Ứng Domino', desc: 'Quái hoặc Bot khi nổ tung sẽ bắn ra 4 viên đạn xung quanh.' },
       { id: 'magnet', icon: '🧲', name: 'Siêu Nam Châm', desc: 'Phạm vi hút XP & vũ khí +60%, tốc độ di chuyển +12%.' },
-      { id: 'overclock', icon: '⚡', name: 'Quá Tải Hỏa Lực', desc: 'Tăng tốc độ bắn của toàn bộ vũ khí +20%.' },
-      { id: 'shield', icon: '🛡️', name: 'Giáp Phản Đòn', desc: 'Hồi ngay 30% máu tối đa và tăng máu tối đa +25%.' },
+      { id: 'overclock', icon: '⚡', name: 'Quá Tải Hỏa Lực', desc: 'Tăng tốc độ bắn của toàn bộ vũ khí +14%.' },
+      { id: 'shield', icon: '🛡️', name: 'Giáp Phản Đòn', desc: 'Hồi ngay 25% máu tối đa và tăng máu tối đa +18%.' },
       { id: 'pierce', icon: '🏹', name: 'Đạn Xuyên Phá', desc: 'Đạn xuyên qua thêm +1 mục tiêu trên đường bay.' },
       { id: 'juggernaut', icon: '🦏', name: 'Lõi Cỡ Lớn', desc: 'Tăng kích thước khung xe & sát thương húc va chạm +40%.' }
     ];
@@ -1371,9 +1371,9 @@
     let nextId = 1;
 
     function getFrameSpec(level) {
-      if (level >= 10) return { sockets: 12, sides: 8, baseR: 34, twoRings: true };
-      if (level >= 6) return { sockets: 8, sides: 8, baseR: 31, twoRings: false };
-      if (level >= 3) return { sockets: 6, sides: 6, baseR: 28, twoRings: false };
+      if (level >= 13) return { sockets: 12, sides: 8, baseR: 34, twoRings: true };
+      if (level >= 8) return { sockets: 8, sides: 8, baseR: 31, twoRings: false };
+      if (level >= 4) return { sockets: 6, sides: 6, baseR: 28, twoRings: false };
       return { sockets: 4, sides: 4, baseR: 24, twoRings: false };
     }
 
@@ -1390,9 +1390,9 @@
         x, y, vx: 0, vy: 0,
         level: startLevel,
         xp: 0,
-        xpToNext: Math.floor(40 * Math.pow(1.38, startLevel - 1)),
-        hp: CONFIG.BASE_HP + (startLevel - 1) * 25,
-        maxHp: CONFIG.BASE_HP + (startLevel - 1) * 25,
+        xpToNext: Math.floor(75 * Math.pow(1.52, startLevel - 1)),
+        hp: CONFIG.BASE_HP + (startLevel - 1) * 20,
+        maxHp: CONFIG.BASE_HP + (startLevel - 1) * 20,
         coreR: spec.baseR,
         sides: spec.sides,
         twoRings: spec.twoRings,
@@ -1556,9 +1556,9 @@
       centerDropWarning: 0,     // Đếm ngược cảnh báo 5s trước khi rớt
       playerBounty: false,      // Truy nã Top 1 (chế độ Arena)
       lastKiller: null,         // Lưu thông tin kẻ hạ gục người chơi cho màn hình Phục Thù
-      scrap: 15,                // Tiền / Phế Liệu để mua vũ khí trong Cửa Hàng
+      scrap: 5,                 // Tiền / Phế Liệu để mua vũ khí trong Cửa Hàng
       shopPurchases: 0,         // Số vũ khí đã mua (giá tăng dần theo số lần mua)
-      shopRollCost: 10,         // Phí đổi hàng (Roll)
+      shopRollCost: 12,         // Phí đổi hàng (Roll)
       shopOffers: [],           // 3 món đang bày bán trong Cửa Hàng
       pendingShopOpen: false,   // Tự mở Cửa Hàng sau khi hết hiệp PvE
       shopArenaRollReset: 30,   // Reset phí Roll mỗi 30s ở Arena
@@ -1589,15 +1589,15 @@
       },
 
       getWeaponBuyPrice(tier = 1) {
-        const base = Math.round(22 * Math.pow(1.24, this.shopPurchases));
-        return tier === 2 ? Math.round(base * 2.3) : base;
+        const base = Math.round(28 * Math.pow(1.32, this.shopPurchases));
+        return tier === 2 ? Math.round(base * 2.4) : base;
       },
 
       getWeaponSellPrice(tier = 1) {
-        const base = Math.round(22 * Math.pow(1.24, Math.max(0, this.shopPurchases - 1)));
-        if (tier === 3) return Math.max(65, Math.round(base * 2.2));
-        if (tier === 2) return Math.max(28, Math.round(base * 1.15));
-        return Math.max(10, Math.round(base * 0.5));
+        const base = Math.round(28 * Math.pow(1.32, Math.max(0, this.shopPurchases - 1)));
+        if (tier === 3) return Math.max(70, Math.round(base * 2.1));
+        if (tier === 2) return Math.max(30, Math.round(base * 1.1));
+        return Math.max(12, Math.round(base * 0.5));
       },
 
       generateShopOffers() {
@@ -1626,7 +1626,7 @@
         }
 
         // Làm mới Cửa Hàng miễn phí & tự mở trạm tiếp tế giữa các hiệp
-        this.shopRollCost = 10;
+        this.shopRollCost = 12;
         this.generateShopOffers();
         this.pendingShopOpen = true;
 
@@ -1672,9 +1672,9 @@
         this.centerDropWarning = 0;
         this.playerBounty = false;
         this.lastKiller = null;
-        this.scrap = 15;
+        this.scrap = 5;
         this.shopPurchases = 0;
-        this.shopRollCost = 10;
+        this.shopRollCost = 12;
         this.pendingShopOpen = false;
         this.shopArenaRollReset = 30;
         this.shake = 0;
@@ -1749,7 +1749,8 @@
         const x = Math.max(70, Math.min(CONFIG.ARENA - 70, cx + Math.cos(a) * d));
         const y = Math.max(70, Math.min(CONFIG.ARENA - 70, cy + Math.sin(a) * d));
 
-        const scale = 1 + (this.wave - 1) * 0.24;
+        const pLvl = p ? p.level : 1;
+        const scale = (1 + (this.wave - 1) * 0.36) * (1 + Math.max(0, pLvl - 1) * 0.14);
         let kind = forcedKind || 'fast';
         if (isBoss) kind = 'boss';
         else if (!forcedKind) {
@@ -1774,13 +1775,13 @@
         }
 
         const cfg = {
-          fast:    { r: 15, hp: 30 * scale,  spd: 175 + this.wave * 3.5, dmg: 11, xp: 14, col: '#fb7185', sides: 3, drop: 0.12 },
-          med:     { r: 21, hp: 70 * scale,  spd: 124 + this.wave * 2.5, dmg: 17, xp: 26, col: '#f59e0b', sides: 4, drop: 0.24 },
-          heavy:   { r: 30, hp: 205 * scale, spd: 86 + this.wave * 2,    dmg: 26, xp: 60, col: '#a855f7', sides: 5, drop: 0.75 },
-          shooter: { r: 19, hp: 56 * scale,  spd: 118 + this.wave * 2,   dmg: 14, xp: 34, col: '#06b6d4', sides: 4, drop: 0.28 },
-          charger: { r: 18, hp: 64 * scale,  spd: 138 + this.wave * 2.5, dmg: 26, xp: 38, col: '#ef4444', sides: 3, drop: 0.30 },
-          bomber:  { r: 20, hp: 48 * scale,  spd: 162 + this.wave * 3,   dmg: 32, xp: 36, col: '#f97316', sides: 6, drop: 0.28 },
-          boss:    { r: 48, hp: 980 * scale, spd: 80,                    dmg: 38, xp: 240, col: '#facc15', sides: 6, drop: 1.0 }
+          fast:    { r: 15, hp: 46 * scale,   spd: 190 + this.wave * 4,   dmg: Math.round(16 + this.wave * 1.5), xp: 10,  col: '#fb7185', sides: 3, drop: 0.12 },
+          med:     { r: 21, hp: 105 * scale,  spd: 135 + this.wave * 3,   dmg: Math.round(24 + this.wave * 2),   xp: 18,  col: '#f59e0b', sides: 4, drop: 0.24 },
+          heavy:   { r: 30, hp: 310 * scale,  spd: 95 + this.wave * 2.5,  dmg: Math.round(36 + this.wave * 2.5), xp: 42,  col: '#a855f7', sides: 5, drop: 0.75 },
+          shooter: { r: 19, hp: 85 * scale,   spd: 128 + this.wave * 2.5, dmg: 20,                               xp: 24,  col: '#06b6d4', sides: 4, drop: 0.28 },
+          charger: { r: 18, hp: 98 * scale,   spd: 150 + this.wave * 3,   dmg: Math.round(36 + this.wave * 2.5), xp: 26,  col: '#ef4444', sides: 3, drop: 0.30 },
+          bomber:  { r: 20, hp: 75 * scale,   spd: 175 + this.wave * 3.5, dmg: Math.round(44 + this.wave * 2.5), xp: 24,  col: '#f97316', sides: 6, drop: 0.28 },
+          boss:    { r: 48, hp: 1450 * scale, spd: 86,                    dmg: 48,                               xp: 160, col: '#facc15', sides: 6, drop: 1.0 }
         }[kind];
 
         this.mobs.push({
@@ -1979,11 +1980,11 @@
         killerTank.score += m.isPvEBoss ? (600 + (m.bossTier || 1) * 250) : (m.isBoss ? 500 : m.xp);
         if (killerTank.isPlayer) {
           GAME.mobKills++;
-          // Cộng Phế Liệu (Scrap) để mua vũ khí trong Cửa Hàng
-          const scrapMap = { fast: 4, med: 7, shooter: 9, charger: 9, bomber: 9, heavy: 16 };
+          // Cộng Phế Liệu (Scrap) vừa phải để kiểm soát tốc độ mua đồ
+          const scrapMap = { fast: 2, med: 3, shooter: 4, charger: 4, bomber: 4, heavy: 7 };
           const scrapGain = m.isPvEBoss
-            ? (95 + (m.bossTier || 1) * 35)
-            : (m.isBoss ? 65 : (scrapMap[m.kind] || 5));
+            ? (45 + (m.bossTier || 1) * 15)
+            : (m.isBoss ? 30 : (scrapMap[m.kind] || 2));
           GAME.scrap += scrapGain;
           if (m.isBoss || m.kind === 'heavy') {
             spawnText(m.x, m.y - 16, `+${scrapGain} 🔩`, '#fde047', m.isBoss ? 17 : 13);
@@ -2042,7 +2043,7 @@
         killerTank.score += (250 + bot.level * 60) * (bot.isNemesis ? 2 : 1);
         if (killerTank.isPlayer) {
           GAME.botKills++;
-          const botScrap = (30 + bot.level * 8) * (bot.isNemesis ? 2 : 1);
+          const botScrap = (16 + bot.level * 4) * (bot.isNemesis ? 2 : 1);
           GAME.scrap += botScrap;
           GAME.shake = Math.max(GAME.shake, bot.isNemesis ? 12 : 9);
           AUDIO.explode();
@@ -2065,9 +2066,9 @@
       while (tank.xp >= tank.xpToNext) {
         tank.xp -= tank.xpToNext;
         tank.level++;
-        tank.xpToNext = Math.floor(40 * Math.pow(1.38, tank.level - 1));
-        tank.maxHp += 24;
-        tank.hp = Math.min(tank.maxHp, tank.hp + tank.maxHp * 0.25);
+        tank.xpToNext = Math.floor(75 * Math.pow(1.52, tank.level - 1));
+        tank.maxHp += 18;
+        tank.hp = Math.min(tank.maxHp, tank.hp + tank.maxHp * 0.2);
         rebuildTankFrame(tank);
 
         if (tank.isPlayer) {
@@ -2175,8 +2176,8 @@
     function applyMutation(id) {
       const p = GAME.player;
       if (id === 'shield') {
-        p.maxHp = Math.round(p.maxHp * 1.25);
-        p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3);
+        p.maxHp = Math.round(p.maxHp * 1.18);
+        p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25);
       } else {
         p.mut[id]++;
         if (id === 'juggernaut') rebuildTankFrame(p);
@@ -2318,7 +2319,7 @@
     function rollShop() {
       if (GAME.scrap < GAME.shopRollCost) return;
       GAME.scrap -= GAME.shopRollCost;
-      GAME.shopRollCost += 5;
+      GAME.shopRollCost += 6;
       GAME.generateShopOffers();
       AUDIO.snap();
       renderInventoryModal();
@@ -2420,8 +2421,8 @@
     }
 
     function updateTankWeapons(tank, dt) {
-      const fireMult = 1 + tank.mut.overclock * 0.2;
-      const sawMult = 1 + tank.mut.spin * 0.35;
+      const fireMult = 1 + tank.mut.overclock * 0.14;
+      const sawMult = 1 + tank.mut.spin * 0.3;
 
       // Xoay khung xe nếu có biến dị Máy Xay Thịt
       if (tank.mut.spin > 0) {
@@ -2720,7 +2721,7 @@
         GAME.shopArenaRollReset -= dt;
         if (GAME.shopArenaRollReset <= 0) {
           GAME.shopArenaRollReset = 30;
-          GAME.shopRollCost = 10;
+          GAME.shopRollCost = 12;
         }
       }
       if (GAME.shake > 0) GAME.shake = Math.max(0, GAME.shake - dt * 28);
@@ -3111,11 +3112,11 @@
           m.vy += (moveDirY * m.spd - m.vy) * Math.min(1, dt * 6);
 
           m.shootCd -= dt;
-          if (m.shootCd <= 0 && d < 560) {
-            const bDmg = Math.round(11 + GAME.wave * 1.6);
-            const bHp = Math.round(14 + GAME.wave * 2);
-            spawnEnemyBullet(m.x + Math.cos(angToTarget) * m.r, m.y + Math.sin(angToTarget) * m.r, angToTarget, 340 + GAME.wave * 6, bDmg, 6.5, bHp, '#fb7185', m, 2.2);
-            m.shootCd = Math.max(1.25, 2.2 - GAME.wave * 0.06);
+          if (m.shootCd <= 0 && d < 580) {
+            const bDmg = Math.round(16 + GAME.wave * 2.2);
+            const bHp = Math.round(20 + GAME.wave * 3);
+            spawnEnemyBullet(m.x + Math.cos(angToTarget) * m.r, m.y + Math.sin(angToTarget) * m.r, angToTarget, 380 + GAME.wave * 8, bDmg, 7, bHp, '#fb7185', m, 2.3);
+            m.shootCd = Math.max(1.0, 1.85 - GAME.wave * 0.06);
           }
         } else if (m.kind === 'charger') {
           // --- QUÁI LAO HÚC: khựng vẽ đường đỏ 0.72s rồi lao cực nhanh ---
