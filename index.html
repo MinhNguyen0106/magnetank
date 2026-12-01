@@ -1969,16 +1969,6 @@
           4: { name: 'Pháo Hủy Diệt (EVO)', dmg: 76, rate: 0.15, range: 640, spd: 1050, r: 14, bulletHp: 120, count: 1, extraPierce: 5, splash: 48 }
         }
       },
-      saw: {
-        id: 'saw', color: '#fb923c',
-        evo: { mutId: 'spin', label: 'Máy Xay Thịt' },
-        tiers: {
-          1: { name: 'Cưa Máy', dmg: 24, rate: 0.18, r: 19, kb: 220, spin: 10 },
-          2: { name: 'Cưa Siêu Tốc', dmg: 44, rate: 0.14, r: 26, kb: 290, spin: 15 },
-          3: { name: 'Cưa Hủy Diệt', dmg: 80, rate: 0.11, r: 34, kb: 360, spin: 21 },
-          4: { name: 'Cưa Huyết Thần (EVO)', dmg: 135, rate: 0.09, r: 44, kb: 420, spin: 28, lifesteal: 3 }
-        }
-      },
       missile: {
         id: 'missile', color: '#e879f9',
         evo: { mutId: 'domino', label: 'Hiệu Ứng Domino' },
@@ -2043,7 +2033,7 @@
 
     const MUTATIONS = [
       { id: 'ricochet', icon: '🎱', name: 'Đạn Nảy', desc: 'Đạn nảy sang mục tiêu khác hoặc tường thêm +1 lần.' },
-      { id: 'spin', icon: '🌀', name: 'Máy Xay Thịt', desc: 'Toàn bộ khung xe tự quay tròn nhanh hơn, sát thương Cưa Máy +35%.' },
+      { id: 'spin', icon: '🪚', name: 'Lưỡi Cưa Hộ Thể', desc: 'Triệu hồi thêm +1 Lưỡi Cưa bay quay xung quanh xe tăng (chọn nhiều lần để tăng số lượng & sức mạnh).' },
       { id: 'domino', icon: '💥', name: 'Hiệu Ứng Domino', desc: 'Quái hoặc đối thủ khi nổ tung sẽ bắn ra 4 viên đạn xung quanh.' },
       { id: 'magnet', icon: '🧲', name: 'Siêu Nam Châm', desc: 'Phạm vi hút XP & vũ khí +60%, tốc độ di chuyển +12%.' },
       { id: 'overclock', icon: '⚡', name: 'Quá Tải Hỏa Lực', desc: 'Tăng tốc độ bắn của toàn bộ vũ khí +14%.' },
@@ -2291,6 +2281,9 @@
         sides: spec.sides,
         twoRings: spec.twoRings,
         frameRot: 0,
+        orbSawRot: 0,
+        orbSawSpin: 0,
+        orbSawCd: 0,
         hitFlash: 0,
         ramCd: 0,
         sockets: new Array(spec.sockets).fill(null),
@@ -2306,7 +2299,7 @@
         aiAngle: Math.random() * 6.28,
         aiTimer: 0
       };
-      t.sockets[0] = createModule(isPlayer ? 'mg' : WEAPON_KEYS[Math.floor(Math.random() * 4)], 1);
+      t.sockets[0] = createModule(isPlayer ? 'mg' : WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)], 1);
       return t;
     }
 
@@ -2675,7 +2668,7 @@
         // Trang bị sẵn 2-4 vũ khí cho Bot
         const extra = (isNemesis ? 2 : 1) + Math.floor(Math.random() * Math.min(3, bot.sockets.length - 1));
         for (let i = 0; i < extra; i++) {
-          const t = WEAPON_KEYS[Math.floor(Math.random() * 4)];
+          const t = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
           const tier = (lvl >= 4 && Math.random() < (isNemesis ? 0.55 : 0.35)) ? 2 : 1;
           attachModule(bot, t, tier);
         }
@@ -3049,7 +3042,7 @@
         GAME.spawnDrop(bot.x + Math.cos(a) * 44, bot.y + Math.sin(a) * 44, mod.type, Math.min(3, mod.tier));
       }
       if (bot.isNemesis) {
-        const bonusType = WEAPON_KEYS[Math.floor(Math.random() * 4)];
+        const bonusType = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
         GAME.spawnDrop(bot.x, bot.y, bonusType, 2);
       }
 
@@ -3528,62 +3521,66 @@
 
     function updateTankWeapons(tank, dt) {
       const fireMult = 1 + tank.mut.overclock * 0.14;
-      const sawMult = 1 + tank.mut.spin * 0.3;
       const techDmgMult = tank.isPlayer ? (1 + (TECH_STATE.levels.dmg || 0) * 0.06) : 1;
 
-      // Xoay khung xe nếu có biến dị Máy Xay Thịt
+      // Kỹ năng Lưỡi Cưa Hộ Thể: triệu hồi 1+ lưỡi cưa bay xoay xung quanh xe tăng
       if (tank.mut.spin > 0) {
-        tank.frameRot += (1.1 + tank.mut.spin * 0.9) * dt;
+        const sawCount = tank.mut.spin;
+        const isEvoSaw = sawCount >= 5;
+        const orbitR = tank.coreR + 54;
+        const orbitSpd = 2.6 + Math.min(2.4, sawCount * 0.25);
+        const sawR = 16 + Math.min(10, sawCount * 1.5);
+        const dmg = (26 + tank.level * 5 + sawCount * 6) * techDmgMult;
+        const kb = 220 + sawCount * 20;
+
+        tank.orbSawRot = (tank.orbSawRot || 0) + orbitSpd * dt;
+        tank.orbSawSpin = (tank.orbSawSpin || 0) + (12 + sawCount * 2) * dt;
+
+        const tanks = getAllTanks();
+        for (let b = 0; b < sawCount; b++) {
+          const a = tank.orbSawRot + (b / sawCount) * Math.PI * 2;
+          const sx = tank.x + Math.cos(a) * orbitR;
+          const sy = tank.y + Math.sin(a) * orbitR;
+
+          for (let j = GAME.mobs.length - 1; j >= 0; j--) {
+            if (j >= GAME.mobs.length) continue;
+            const m = GAME.mobs[j];
+            if (!m || m.orbSawCd > 0) continue;
+            const dx = m.x - sx, dy = m.y - sy;
+            if (dx * dx + dy * dy <= (sawR + m.r) ** 2) {
+              const d = Math.hypot(dx, dy) || 1;
+              m.hp -= dmg; m.hitFlash = 0.09; m.orbSawCd = 0.2;
+              m.vx += (dx / d) * kb; m.vy += (dy / d) * kb;
+              recordDamage(tank, 'saw', dmg);
+              if (isEvoSaw) tank.hp = Math.min(tank.maxHp, tank.hp + 2);
+              if (m.hp <= 0) {
+                const realIdx = GAME.mobs.indexOf(m);
+                if (realIdx !== -1) killMob(realIdx, tank);
+              }
+            }
+          }
+
+          for (let j = tanks.length - 1; j >= 0; j--) {
+            const other = tanks[j];
+            if (other.id === tank.id || other.orbSawCd > 0) continue;
+            const dx = other.x - sx, dy = other.y - sy;
+            if (dx * dx + dy * dy <= (sawR + other.coreR) ** 2) {
+              other.hp -= dmg * 0.7; other.hitFlash = 0.09; other.orbSawCd = 0.22;
+              recordDamage(tank, 'saw', dmg * 0.7);
+              if (isEvoSaw) tank.hp = Math.min(tank.maxHp, tank.hp + 2);
+              if (other.hp <= 0) handleTankDeath(other, tank);
+            }
+          }
+        }
       }
 
       for (let i = 0; i < tank.sockets.length; i++) {
         const mod = tank.sockets[i];
-        if (!mod) continue;
+        if (!mod || !WEAPONS[mod.type]) continue;
         const pos = getSocketWorldPos(tank, i);
         const spec = WEAPONS[mod.type].tiers[mod.tier];
         if (mod.recoil > 0) mod.recoil = Math.max(0, mod.recoil - dt * 36);
         if (mod.cd > 0) mod.cd -= dt;
-
-        if (mod.type === 'saw') {
-          mod.spin += (spec.spin + tank.mut.spin * 5) * dt;
-          if (mod.cd <= 0) {
-            let hit = false;
-            const dmg = spec.dmg * sawMult * techDmgMult;
-            // Chém quái
-            for (let j = GAME.mobs.length - 1; j >= 0; j--) {
-              const m = GAME.mobs[j];
-              const dx = m.x - pos.x, dy = m.y - pos.y;
-              if (dx * dx + dy * dy <= (spec.r + m.r) ** 2) {
-                const d = Math.hypot(dx, dy) || 1;
-                m.hp -= dmg; m.hitFlash = 0.09;
-                m.vx += (dx / d) * spec.kb; m.vy += (dy / d) * spec.kb;
-                recordDamage(tank, 'saw', dmg);
-                if (spec.lifesteal) tank.hp = Math.min(tank.maxHp, tank.hp + spec.lifesteal);
-                hit = true;
-                if (m.hp <= 0) {
-                  const realIdx = GAME.mobs.indexOf(m);
-                  if (realIdx !== -1) killMob(realIdx, tank);
-                }
-              }
-            }
-            // Chém xe tăng khác
-            const tanks = getAllTanks();
-            for (let j = tanks.length - 1; j >= 0; j--) {
-              const other = tanks[j];
-              if (other.id === tank.id) continue;
-              const dx = other.x - pos.x, dy = other.y - pos.y;
-              if (dx * dx + dy * dy <= (spec.r + other.coreR) ** 2) {
-                other.hp -= dmg * 0.7; other.hitFlash = 0.09;
-                recordDamage(tank, 'saw', dmg * 0.7);
-                if (spec.lifesteal) tank.hp = Math.min(tank.maxHp, tank.hp + spec.lifesteal);
-                hit = true;
-                if (other.hp <= 0) handleTankDeath(other, tank);
-              }
-            }
-            if (hit) mod.cd = spec.rate / fireMult;
-          }
-          continue;
-        }
 
         // Các vũ khí tầm xa: Súng Máy, Tên Lửa, Lõi Sét
         let aimAng = null;
@@ -3832,6 +3829,7 @@
       bot.x = Math.max(40, Math.min(CONFIG.ARENA - 40, bot.x + bot.vx * dt));
       bot.y = Math.max(40, Math.min(CONFIG.ARENA - 40, bot.y + bot.vy * dt));
       if (bot.hitFlash > 0) bot.hitFlash -= dt;
+      if (bot.orbSawCd > 0) bot.orbSawCd -= dt;
     }
 
     function updateGame(dt) {
@@ -3854,6 +3852,7 @@
       if (GAME.shake > 0) GAME.shake = Math.max(0, GAME.shake - dt * 28);
       if (p.hitFlash > 0) p.hitFlash -= dt;
       if (p.ramCd > 0) p.ramCd -= dt;
+      if (p.orbSawCd > 0) p.orbSawCd -= dt;
 
       // 1. Di chuyển người chơi (cộng thêm tốc độ từ Cây Công Nghệ)
       INPUT.update();
@@ -3910,7 +3909,7 @@
           GAME.centerDropTimer = 90;
           GAME.centerDropWarning = 0;
           const mid = CONFIG.ARENA / 2;
-          const t3 = WEAPON_KEYS[Math.floor(Math.random() * 4)];
+          const t3 = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
           GAME.spawnDrop(mid, mid, t3, 3);
           spawnParticles(mid, mid, '#fde047', 30, 220, 5);
           spawnText(p.x, p.y - 68, `⭐ ${WEAPONS[t3].tiers[3].name} (3 SAO) ĐÃ RƠI GIỮA MAP!`, '#fde047', 19);
@@ -4207,6 +4206,7 @@
         if (!m) continue;
         if (m.hitFlash > 0) m.hitFlash -= dt;
         if (m.cd > 0) m.cd -= dt;
+        if (m.orbSawCd > 0) m.orbSawCd -= dt;
         if (m.slowTimer > 0) m.slowTimer -= dt;
         m.pulse = (m.pulse || 0) + dt * 6;
 
@@ -4550,7 +4550,30 @@
       c.closePath();
     }
 
+    function drawOrbitSawBlade(c, x, y, r, spin, isEvo) {
+      const col = isEvo ? '#ef4444' : '#fb923c';
+      c.save();
+      c.translate(x, y);
+      c.rotate(spin);
+      c.fillStyle = isEvo ? 'rgba(239, 68, 68, 0.28)' : 'rgba(251, 146, 60, 0.22)';
+      c.beginPath(); c.arc(0, 0, r + 5, 0, Math.PI * 2); c.fill();
+      const teeth = isEvo ? 14 : 10;
+      c.fillStyle = col;
+      c.beginPath();
+      for (let i = 0; i < teeth * 2; i++) {
+        const a = (i / (teeth * 2)) * Math.PI * 2;
+        const rad = i % 2 === 0 ? r : r * 0.66;
+        if (i === 0) c.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      c.closePath(); c.fill();
+      c.fillStyle = isEvo ? '#fef08a' : '#0f172a';
+      c.beginPath(); c.arc(0, 0, r * 0.34, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+
     function drawWeapon(c, x, y, type, tier, ang, spin, recoil = 0) {
+      if (!WEAPONS[type]) return;
       const isEvo = tier === 4;
       const col = isEvo ? '#ef4444' : WEAPONS[type].color;
       c.save();
@@ -4561,24 +4584,7 @@
         c.beginPath(); c.arc(0, 0, 22, 0, Math.PI * 2); c.fill();
       }
 
-      if (type === 'saw') {
-        const r = WEAPONS.saw.tiers[tier].r;
-        c.rotate(spin);
-        c.fillStyle = isEvo ? 'rgba(239, 68, 68, 0.3)' : 'rgba(251, 146, 60, 0.22)';
-        c.beginPath(); c.arc(0, 0, r + 5, 0, Math.PI * 2); c.fill();
-        const teeth = 8 + tier * 2;
-        c.fillStyle = col;
-        c.beginPath();
-        for (let i = 0; i < teeth * 2; i++) {
-          const a = (i / (teeth * 2)) * Math.PI * 2;
-          const rad = i % 2 === 0 ? r : r * 0.68;
-          if (i === 0) c.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
-          else c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
-        }
-        c.closePath(); c.fill();
-        c.fillStyle = isEvo ? '#fef08a' : '#0f172a';
-        c.beginPath(); c.arc(0, 0, r * 0.34, 0, Math.PI * 2); c.fill();
-      } else if (type === 'mg') {
+      if (type === 'mg') {
         c.rotate(ang);
         const rx = -recoil;
         c.fillStyle = isEvo ? '#450a0a' : '#1e293b'; c.strokeStyle = col; c.lineWidth = isEvo ? 2.6 : 2;
@@ -4646,6 +4652,21 @@
       c.lineWidth = 3;
       drawPoly(c, tank.x, tank.y, tank.coreR, tank.sides, tank.frameRot);
       c.fill(); c.stroke();
+
+      // Lưỡi Cưa Hộ Thể bay xoay xung quanh xe tăng
+      if (tank.mut && tank.mut.spin > 0) {
+        const sawCount = tank.mut.spin;
+        const isEvoSaw = sawCount >= 5;
+        const orbitR = tank.coreR + 54;
+        const sawR = 16 + Math.min(10, sawCount * 1.5);
+        c.strokeStyle = isEvoSaw ? 'rgba(239, 68, 68, 0.2)' : 'rgba(251, 146, 60, 0.16)';
+        c.lineWidth = 1.5;
+        c.beginPath(); c.arc(tank.x, tank.y, orbitR, 0, Math.PI * 2); c.stroke();
+        for (let b = 0; b < sawCount; b++) {
+          const a = (tank.orbSawRot || 0) + (b / sawCount) * Math.PI * 2;
+          drawOrbitSawBlade(c, tank.x + Math.cos(a) * orbitR, tank.y + Math.sin(a) * orbitR, sawR, tank.orbSawSpin || 0, isEvoSaw);
+        }
+      }
 
       if (showName) {
         // Thanh máu & Tên
@@ -5103,12 +5124,12 @@
     }
 
     function computeFunnyTitle() {
-      const counts = { mg: 0, saw: 0, missile: 0, tesla: 0 };
-      GAME.player.sockets.forEach((m) => { if (m) counts[m.type] += m.tier; });
+      const counts = { mg: 0, missile: 0, tesla: 0 };
+      GAME.player.sockets.forEach((m) => { if (m && counts[m.type] !== undefined) counts[m.type] += m.tier; });
       if (GAME.botKills >= 4) return '🏴‍☠️ Kẻ Cướp Đồ Chuyên Nghiệp';
+      if (GAME.player.mut.spin >= 3) return '🪚 Cơn Lốc Lưỡi Cưa Hộ Thể';
       const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
       if (!top || top[1] === 0) return '🔩 Lõi Sắt Tập Sự';
-      if (top[0] === 'saw') return '🪚 Cỗ Máy Cưa Liều Mạng';
       if (top[0] === 'missile') return '🚀 Nhím Tên Lửa Hủy Diệt';
       if (top[0] === 'tesla') return '⚡ Thần Sấm Lõi Thép';
       return '🔫 Bão Đạn Không Phanh';
@@ -5195,7 +5216,7 @@
       if (totalDmg > 0) {
         const dmgLabels = [
           { key: 'mg', label: '🔫 Súng Máy', col: '#38bdf8' },
-          { key: 'saw', label: '🪚 Cưa Máy', col: '#fb923c' },
+          { key: 'saw', label: '🪚 Cưa Hộ Thể', col: '#fb923c' },
           { key: 'missile', label: '🚀 Tên Lửa', col: '#e879f9' },
           { key: 'tesla', label: '⚡ Lõi Sét', col: '#facc15' }
         ];
@@ -5319,10 +5340,9 @@
     // Modal Kho Vũ Khí (Weapon Codex) hiển thị 4 nhánh x 3 cấp tiến hóa kèm hình vẽ thật
     const weaponCodexModal = document.getElementById('weaponCodexModal');
     const WEAPON_CODEX_META = {
-      mg: { title: 'Nhánh Súng Máy', role: 'Bắn nhanh, sát thương ổn định, cấp 3 bắn đạn Plasma xuyên mục tiêu' },
-      saw: { title: 'Nhánh Cưa Máy', role: 'Cận chiến xoay liên tục, sát thương lớn & đẩy lùi cực mạnh' },
-      missile: { title: 'Nhánh Tên Lửa', role: 'Tự động đuổi mục tiêu, nổ diện rộng & đạn cực trâu máu khi đấu đạn' },
-      tesla: { title: 'Nhánh Lõi Sét', role: 'Giật sét lan tức thì 2–4 mục tiêu gần nhau, không lo bắn trượt' }
+      mg: { title: 'Nhánh Súng Máy', role: 'Bắn nhanh, sát thương ổn định — Tiến hóa EVO thành Pháo Hủy Diệt' },
+      missile: { title: 'Nhánh Tên Lửa', role: 'Tự động đuổi mục tiêu, nổ diện rộng — Tiến hóa EVO thành Tên Lửa Hạt Nhân' },
+      tesla: { title: 'Nhánh Lõi Sét', role: 'Giật sét lan tức thì nhiều mục tiêu — Tiến hóa EVO thành Lưới Sét Vĩnh Cửu' }
     };
     let codexBuilt = false;
 
@@ -5363,7 +5383,7 @@
           cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           cctx.save();
           cctx.translate(27, 27);
-          const scale = (type === 'saw' && tier >= 3) ? 0.52 : (type === 'saw' && tier === 2 ? 0.78 : (isEvo ? 0.78 : 0.92));
+          const scale = isEvo ? 0.78 : 0.92;
           cctx.scale(scale, scale);
           drawWeapon(cctx, 0, 0, type, tier, -0.45, 0.35, 0);
           cctx.restore();
@@ -5371,8 +5391,6 @@
           let statLines = '';
           if (type === 'mg') {
             statLines = `ST: <strong>${s.dmg}</strong>${s.count > 1 ? ` ×${s.count}` : ''} • Máu đạn: <strong>${s.bulletHp}</strong>${s.extraPierce ? `<br>Xuyên +${s.extraPierce}` : ''}${isEvo ? ` • Nổ lan ${s.splash}` : ''}`;
-          } else if (type === 'saw') {
-            statLines = `ST: <strong>${s.dmg}</strong> • Bán kính: ${s.r}<br>Đẩy lùi: <strong>${s.kb}</strong>${isEvo ? ` • Hút +${s.lifesteal} HP` : ''}`;
           } else if (type === 'missile') {
             statLines = `ST: <strong>${s.dmg}</strong>${s.count > 1 ? ` ×${s.count}` : ''} • Nổ: ${s.splash}<br>Máu đạn: <strong>${s.bulletHp}</strong>${isEvo ? ` • Tách ${s.cluster} đạn` : ''}`;
           } else if (type === 'tesla') {
@@ -5695,8 +5713,8 @@
         const a = Math.random() * Math.PI * 2;
         const bot = createTank(false, CONFIG.BOT_NAMES[Math.floor(Math.random() * CONFIG.BOT_NAMES.length)], c + Math.cos(a) * 420, c + Math.sin(a) * 320, 5);
         bot.color = Math.random() < 0.5 ? '#0ea5e9' : '#f43f5e';
-        attachModule(bot, WEAPON_KEYS[Math.floor(Math.random() * 4)], 2);
-        attachModule(bot, WEAPON_KEYS[Math.floor(Math.random() * 4)], 2);
+        attachModule(bot, WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)], 2);
+        attachModule(bot, WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)], 2);
         GAME.bots.push(bot);
       }
       if (GAME.mobs.length < 10) {
@@ -5793,9 +5811,10 @@
         this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         const t = createTank(true, 'MAGNETANK', 124, 124, 8);
+        t.mut.spin = 3;
         const loadout = [
-          ['mg', 3], ['saw', 3], ['missile', 3], ['tesla', 3],
-          ['mg', 2], ['saw', 2], ['missile', 2], ['tesla', 2]
+          ['mg', 4], ['missile', 3], ['tesla', 3], ['mg', 3],
+          ['missile', 2], ['tesla', 2], ['mg', 2], ['tesla', 2]
         ];
         t.sockets = loadout.map(([type, tier]) => createModule(type, tier));
         this.tank = t;
@@ -5844,15 +5863,15 @@
           c.fill();
         }
 
-        // Xoay xe tăng & các vũ khí
+        // Xoay xe tăng, Lưỡi Cưa Hộ Thể & các vũ khí
         this.tank.frameRot += dt * 0.45;
+        this.tank.orbSawRot = (this.tank.orbSawRot || 0) + dt * 2.2;
+        this.tank.orbSawSpin = (this.tank.orbSawSpin || 0) + dt * 12;
         for (let i = 0; i < this.tank.sockets.length; i++) {
           const mod = this.tank.sockets[i];
           if (!mod) continue;
           const pos = getSocketWorldPos(this.tank, i);
-          if (mod.type === 'saw') {
-            mod.spin += 14 * dt;
-          } else if (this.aimX !== null && this.aimY !== null) {
+          if (this.aimX !== null && this.aimY !== null) {
             mod.ang = Math.atan2(this.aimY - pos.y, this.aimX - pos.x);
           } else {
             mod.ang = pos.baseAng;
@@ -5861,7 +5880,7 @@
 
         c.save();
         c.translate(124, 124);
-        c.scale(1.18, 1.18);
+        c.scale(0.98, 0.98);
         c.translate(-124, -124);
         drawTankEntity(c, this.tank, false);
         c.restore();
