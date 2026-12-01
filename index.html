@@ -5176,6 +5176,132 @@
       c.closePath();
     }
 
+    function drawBossModel(c, x, y, r, bossType, ang, pulse, col, hitFlash, enraged) {
+      const fillCol = hitFlash > 0 ? '#ffffff' : col;
+      const strokeCol = enraged ? '#fca5a5' : '#fde047';
+      c.save();
+      c.translate(x, y);
+
+      if (bossType === 'worm') {
+        // 3 đốt thân uốn lượn phía sau Sâu Khoan Hư Không
+        for (let s = 3; s >= 1; s--) {
+          const backDist = r * (0.62 * s);
+          const sway = Math.sin(pulse * 1.4 + s * 1.1) * (r * 0.18);
+          const sx = -Math.cos(ang) * backDist + Math.cos(ang + Math.PI / 2) * sway;
+          const sy = -Math.sin(ang) * backDist + Math.sin(ang + Math.PI / 2) * sway;
+          const sr = r * (0.76 - s * 0.13);
+          c.fillStyle = hitFlash > 0 ? '#ffffff' : '#7e22ce';
+          c.strokeStyle = '#d8b4fe';
+          c.lineWidth = 2.5;
+          drawPoly(c, sx, sy, sr, 8, ang + s * 0.4);
+          c.fill(); c.stroke();
+        }
+        c.rotate(ang);
+        // Hai hàm khoan xoắn phía trước
+        c.fillStyle = '#e9d5ff';
+        c.strokeStyle = '#3b0764';
+        c.lineWidth = 2;
+        for (const side of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(r * 0.45, side * r * 0.42);
+          c.lineTo(r * 1.32, side * r * 0.14);
+          c.lineTo(r * 0.65, side * r * 0.08);
+          c.closePath();
+          c.fill(); c.stroke();
+        }
+        // Đầu sâu 10 cạnh + mắt lõi tím
+        c.fillStyle = fillCol;
+        c.strokeStyle = strokeCol;
+        c.lineWidth = 3.5;
+        drawPoly(c, 0, 0, r, 10, 0);
+        c.fill(); c.stroke();
+        c.fillStyle = '#f0abfc';
+        c.beginPath(); c.arc(r * 0.2, 0, r * 0.34, 0, Math.PI * 2); c.fill();
+      } else if (bossType === 'manager') {
+        // Vòng ngắm mục tiêu xoay quanh Chỉ Huy Đạn Đạo
+        c.save();
+        c.rotate(pulse * 0.3);
+        c.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+        c.lineWidth = 2.2;
+        c.setLineDash([7, 5]);
+        c.beginPath(); c.arc(0, 0, r * 1.15, 0, Math.PI * 2); c.stroke();
+        c.setLineDash([]);
+        // 4 ụ pháo xoay quanh thân
+        for (let k = 0; k < 4; k++) {
+          const pa = (k / 4) * Math.PI * 2;
+          c.save();
+          c.rotate(pa);
+          c.fillStyle = '#0f172a';
+          c.strokeStyle = '#fbbf24';
+          c.lineWidth = 2;
+          c.fillRect(r * 0.65, -r * 0.14, r * 0.52, r * 0.28);
+          c.strokeRect(r * 0.65, -r * 0.14, r * 0.52, r * 0.28);
+          c.restore();
+        }
+        c.restore();
+        // Thân lục giác bọc thép + tâm ngắm
+        c.rotate(ang);
+        c.fillStyle = fillCol;
+        c.strokeStyle = strokeCol;
+        c.lineWidth = 3.5;
+        drawPoly(c, 0, 0, r * 0.92, 6, 0);
+        c.fill(); c.stroke();
+        c.fillStyle = '#0f172a';
+        c.beginPath(); c.arc(0, 0, r * 0.42, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fde047';
+        c.beginPath(); c.arc(0, 0, r * 0.2, 0, Math.PI * 2); c.fill();
+      } else if (bossType === 'queen') {
+        // 6 túi độc nhấp nhô quanh Nữ Hoàng Độc Tố
+        for (let k = 0; k < 6; k++) {
+          const qa = ang + (k / 6) * Math.PI * 2;
+          const dist = r * 0.92 + Math.sin(pulse * 1.4 + k) * (r * 0.08);
+          c.fillStyle = hitFlash > 0 ? '#ffffff' : '#a3e635';
+          c.strokeStyle = '#365314';
+          c.lineWidth = 2;
+          c.beginPath(); c.arc(Math.cos(qa) * dist, Math.sin(qa) * dist, r * 0.26, 0, Math.PI * 2); c.fill(); c.stroke();
+        }
+        c.rotate(ang);
+        c.fillStyle = fillCol;
+        c.strokeStyle = strokeCol;
+        c.lineWidth = 3.5;
+        drawPoly(c, 0, 0, r * 0.9, 7, 0);
+        c.fill(); c.stroke();
+        // Lõi sinh học 3 cánh phát sáng
+        c.fillStyle = '#1a2e05';
+        c.beginPath(); c.arc(0, 0, r * 0.44, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#bef264';
+        for (let k = 0; k < 3; k++) {
+          const ba = (k / 3) * Math.PI * 2;
+          c.beginPath(); c.arc(Math.cos(ba) * r * 0.2, Math.sin(ba) * r * 0.2, r * 0.14, 0, Math.PI * 2); c.fill();
+        }
+      } else {
+        // Bò Tót Lõi Thép (bull) — Giáp bát giác + 2 cặp sừng thép cong chĩa ra trước
+        c.rotate(ang);
+        c.fillStyle = '#e2e8f0';
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = 2.2;
+        for (const side of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(r * 0.1, side * r * 0.72);
+          c.quadraticCurveTo(r * 0.85, side * r * 1.08, r * 1.42, side * r * 0.44);
+          c.quadraticCurveTo(r * 0.82, side * r * 0.62, r * 0.35, side * r * 0.42);
+          c.closePath();
+          c.fill(); c.stroke();
+        }
+        c.fillStyle = fillCol;
+        c.strokeStyle = strokeCol;
+        c.lineWidth = 3.8;
+        drawPoly(c, 0, 0, r, 8, Math.PI / 8);
+        c.fill(); c.stroke();
+        // Lõi phản ứng đỏ rực ở giữa
+        c.fillStyle = '#0f172a';
+        c.beginPath(); c.arc(0, 0, r * 0.44, 0, Math.PI * 2); c.fill();
+        c.fillStyle = enraged ? '#ef4444' : '#fde047';
+        c.beginPath(); c.arc(r * 0.08, 0, r * 0.24, 0, Math.PI * 2); c.fill();
+      }
+      c.restore();
+    }
+
     function drawOrbitSawBlade(c, x, y, r, spin, isEvo) {
       const col = isEvo ? '#ef4444' : '#fb923c';
       c.save();
@@ -5723,10 +5849,14 @@
           ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 6, 0, Math.PI * 2); ctx.fill();
         }
 
-        ctx.fillStyle = m.hitFlash > 0 ? '#fff' : m.col;
-        ctx.strokeStyle = m.isPvEBoss ? '#fde047' : (m.isElite ? '#e9d5ff' : (m.kind === 'shooter' ? '#bae6fd' : '#0f172a'));
-        ctx.lineWidth = m.isPvEBoss ? 4 : (m.isElite ? 3 : 2.5);
-        drawPoly(ctx, m.x, m.y, m.r, m.sides, m.ang); ctx.fill(); ctx.stroke();
+        if (m.isBoss) {
+          drawBossModel(ctx, m.x, m.y, m.r, m.bossType || 'bull', m.ang, m.pulse || 0, m.col, m.hitFlash, m.enraged);
+        } else {
+          ctx.fillStyle = m.hitFlash > 0 ? '#fff' : m.col;
+          ctx.strokeStyle = m.isElite ? '#e9d5ff' : (m.kind === 'shooter' ? '#bae6fd' : '#0f172a');
+          ctx.lineWidth = m.isElite ? 3 : 2.5;
+          drawPoly(ctx, m.x, m.y, m.r, m.sides, m.ang); ctx.fill(); ctx.stroke();
+        }
 
         // Khiên vòng cung phía trước cho Quái Khiên Phản Đòn
         if (m.kind === 'shielder') {
@@ -6410,9 +6540,24 @@
         desc: 'Sinh vật siêu trâu máu, thưởng nhiều XP & Phế Liệu.'
       },
       {
-        kind: 'boss', name: '4 Trùm Đấu Trường (BOSS)', unlock: 'Mỗi 5 Hiệp',
-        col: '#ef4444', sides: 8, r: 22, hp: '1650+', dmg: '34+', spd: '76+', scrap: '60+', isBoss: true,
-        desc: 'Xoay vòng 4 Boss chuẩn Survivor.io: Bò Tót Lõi Thép (H.5), Chỉ Huy Đạn Đạo (H.10), Sâu Khoan Độn Thổ (H.15), Nữ Hoàng Độc Tố (H.20).'
+        kind: 'boss_bull', bossType: 'bull', name: '🐃 Bò Tót Lõi Thép (BOSS)', unlock: 'Hiệp 5, 25...',
+        col: '#ef4444', sides: 8, r: 17, hp: '1650+', dmg: '34+', spd: '76+', scrap: '60+', isBoss: true,
+        desc: 'Cặp sừng thép khổng lồ! Vẽ đường laser đỏ cảnh báo rồi lao húc cực nhanh và bắn vòng đạn xung kích.'
+      },
+      {
+        kind: 'boss_manager', bossType: 'manager', name: '🎯 Chỉ Huy Đạn Đạo (BOSS)', unlock: 'Hiệp 10, 30...',
+        col: '#f59e0b', sides: 6, r: 17, hp: '2600+', dmg: '42+', spd: '80+', scrap: '75+', isBoss: true,
+        desc: '4 ụ pháo xoay tròn! Xả mưa đạn xoắn ốc 6 hướng và thả chùm cầu năng lượng nảy tường.'
+      },
+      {
+        kind: 'boss_worm', bossType: 'worm', name: '🪱 Sâu Khoan Hư Không (BOSS)', unlock: 'Hiệp 15, 35...',
+        col: '#a855f7', sides: 10, r: 16, hp: '3600+', dmg: '50+', spd: '85+', scrap: '90+', isBoss: true,
+        desc: 'Thân nhiều đốt + hàm khoan! Độn thổ miễn nhiễm sát thương, trồi lên nổ AoE và gọi bầy Bọ Phân Tách.'
+      },
+      {
+        kind: 'boss_queen', bossType: 'queen', name: '☣️ Nữ Hoàng Độc Tố (BOSS)', unlock: 'Hiệp 20, 40...',
+        col: '#84cc16', sides: 7, r: 17, hp: '4800+', dmg: '58+', spd: '88+', scrap: '105+', isBoss: true,
+        desc: '6 túi độc sinh học! Rải thảm vũng axit ăn mòn theo bước chạy và bắn chùm 3 đạn độc.'
       }
     ];
     let mobCodexBuilt = false;
@@ -6451,23 +6596,34 @@
           cctx.beginPath(); cctx.arc(27, 27, m.r + 4, 0, Math.PI * 2); cctx.fill();
         }
 
-        cctx.fillStyle = m.col;
-        cctx.strokeStyle = m.isBoss ? '#fde047' : (m.kind === 'shooter' ? '#bae6fd' : '#0f172a');
-        cctx.lineWidth = m.isBoss ? 2.8 : 2;
-        drawPoly(cctx, 27, 27, m.isBoss ? 17 : m.r, m.sides, -0.3);
-        cctx.fill();
-        cctx.stroke();
+        if (m.isBoss) {
+          drawBossModel(cctx, 27, 27, m.r, m.bossType || 'bull', -0.35, 1.2, m.col, 0, false);
+        } else {
+          cctx.fillStyle = m.col;
+          cctx.strokeStyle = m.kind === 'shooter' ? '#bae6fd' : '#0f172a';
+          cctx.lineWidth = 2;
+          drawPoly(cctx, 27, 27, m.r, m.sides, -0.3);
+          cctx.fill();
+          cctx.stroke();
 
-        if (m.kind === 'shooter') {
-          cctx.save();
-          cctx.translate(27, 27);
-          cctx.rotate(-0.3);
-          cctx.fillStyle = '#0f172a';
-          cctx.strokeStyle = '#67e8f9';
-          cctx.lineWidth = 1.6;
-          cctx.fillRect(5, -3.5, 13, 7);
-          cctx.strokeRect(5, -3.5, 13, 7);
-          cctx.restore();
+          if (m.kind === 'shielder') {
+            cctx.strokeStyle = '#bae6fd';
+            cctx.lineWidth = 4;
+            cctx.beginPath();
+            cctx.arc(27, 27, m.r + 4, -0.3 - 1.0, -0.3 + 1.0);
+            cctx.stroke();
+          }
+          if (m.kind === 'shooter' || m.kind === 'spitter') {
+            cctx.save();
+            cctx.translate(27, 27);
+            cctx.rotate(-0.3);
+            cctx.fillStyle = '#0f172a';
+            cctx.strokeStyle = m.kind === 'spitter' ? '#a3e635' : '#67e8f9';
+            cctx.lineWidth = 1.6;
+            cctx.fillRect(5, -3.5, 13, 7);
+            cctx.strokeRect(5, -3.5, 13, 7);
+            cctx.restore();
+          }
         }
 
         const info = document.createElement('div');
