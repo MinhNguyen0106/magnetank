@@ -2973,6 +2973,7 @@
 
     function killMob(idx, killerTank) {
       const m = GAME.mobs[idx];
+      if (!m) return;
       spawnParticles(m.x, m.y, m.col, m.isBoss ? 40 : 12, m.isBoss ? 300 : 160, m.isBoss ? 6.5 : 3.5);
       spawnXP(m.x, m.y, m.xp, m.isBoss ? 8 : (m.kind === 'heavy' ? 3 : 1), m.isBoss ? '#facc15' : '#38bdf8');
 
@@ -3559,7 +3560,10 @@
                 recordDamage(tank, 'saw', dmg);
                 if (spec.lifesteal) tank.hp = Math.min(tank.maxHp, tank.hp + spec.lifesteal);
                 hit = true;
-                if (m.hp <= 0) killMob(j, tank);
+                if (m.hp <= 0) {
+                  const realIdx = GAME.mobs.indexOf(m);
+                  if (realIdx !== -1) killMob(realIdx, tank);
+                }
               }
             }
             // Chém xe tăng khác
@@ -4052,19 +4056,24 @@
         // Va chạm quái (bỏ qua đạn của quái/Boss với ownerId === -1)
         if (b.ownerId !== -1) {
           for (let j = GAME.mobs.length - 1; j >= 0; j--) {
+            if (j >= GAME.mobs.length) continue;
             const m = GAME.mobs[j];
-            if (b.hitIds.has(m.id)) continue;
+            if (!m || b.hitIds.has(m.id)) continue;
             if ((m.x - b.x) ** 2 + (m.y - b.y) ** 2 <= (m.r + b.r) ** 2) {
               b.hitIds.add(m.id);
               if (b.type === 'missile') {
                 if (owner && owner.isPlayer) AUDIO.explode();
                 spawnParticles(b.x, b.y, b.evo ? '#ef4444' : '#e879f9', b.evo ? 24 : 15, b.evo ? 240 : 190, b.evo ? 5.5 : 4.5);
                 for (let k = GAME.mobs.length - 1; k >= 0; k--) {
+                  if (k >= GAME.mobs.length) continue;
                   const o = GAME.mobs[k];
-                  if ((o.x - b.x) ** 2 + (o.y - b.y) ** 2 <= (b.splash + o.r) ** 2) {
+                  if (o && (o.x - b.x) ** 2 + (o.y - b.y) ** 2 <= (b.splash + o.r) ** 2) {
                     o.hp -= b.dmg; o.hitFlash = 0.09;
                     recordDamage(owner, 'missile', b.dmg);
-                    if (o.hp <= 0) killMob(k, owner);
+                    if (o.hp <= 0) {
+                      const oIdx = GAME.mobs.indexOf(o);
+                      if (oIdx !== -1) killMob(oIdx, owner);
+                    }
                   }
                 }
                 // Tên Lửa Hạt Nhân (EVO) tách thành 4 đầu đạn con tỏa tròn
@@ -4089,21 +4098,28 @@
               } else {
                 m.hp -= b.dmg; m.hitFlash = 0.09;
                 recordDamage(owner, b.srcType || 'mg', b.dmg);
+                if (m.hp <= 0) {
+                  const mIdx = GAME.mobs.indexOf(m);
+                  if (mIdx !== -1) killMob(mIdx, owner);
+                }
                 // Pháo Hủy Diệt (EVO) nổ nhẹ xung quanh khi trúng mục tiêu
                 if (b.splash > 0) {
                   spawnParticles(b.x, b.y, '#ef4444', 8, 150, 3.5);
                   for (let k = GAME.mobs.length - 1; k >= 0; k--) {
+                    if (k >= GAME.mobs.length) continue;
                     const o = GAME.mobs[k];
-                    if (o.id === m.id) continue;
+                    if (!o || o.id === m.id) continue;
                     if ((o.x - b.x) ** 2 + (o.y - b.y) ** 2 <= (b.splash + o.r) ** 2) {
                       const sd = b.dmg * 0.45;
                       o.hp -= sd; o.hitFlash = 0.07;
                       recordDamage(owner, 'mg', sd);
-                      if (o.hp <= 0) killMob(k, owner);
+                      if (o.hp <= 0) {
+                        const oIdx = GAME.mobs.indexOf(o);
+                        if (oIdx !== -1) killMob(oIdx, owner);
+                      }
                     }
                   }
                 }
-                if (m.hp <= 0) killMob(j, owner);
                 if (b.bounces > 0) {
                   b.bounces--;
                   const next = owner ? findTargetsFor(owner, b.x, b.y, 320) : null;
@@ -4186,7 +4202,9 @@
 
       // 5. Cập nhật quái (Shooter, Charger, Bomber), Boss (Nova, Dash, Summon, Enrage) & húc va chạm
       for (let i = GAME.mobs.length - 1; i >= 0; i--) {
+        if (i >= GAME.mobs.length) continue;
         const m = GAME.mobs[i];
+        if (!m) continue;
         if (m.hitFlash > 0) m.hitFlash -= dt;
         if (m.cd > 0) m.cd -= dt;
         if (m.slowTimer > 0) m.slowTimer -= dt;
@@ -5855,17 +5873,21 @@
        ========================================================================= */
     let lastTs = 0;
     function loop(ts) {
+      requestAnimationFrame(loop);
       const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
       lastTs = ts;
-      if (GAME.status === 'menu') {
-        updateMenuDemo(dt);
-        renderGame();
-        HERO_SHOWCASE.render(dt);
-      } else {
-        updateGame(dt);
-        renderGame();
+      try {
+        if (GAME.status === 'menu') {
+          updateMenuDemo(dt);
+          renderGame();
+          HERO_SHOWCASE.render(dt);
+        } else {
+          updateGame(dt);
+          renderGame();
+        }
+      } catch (err) {
+        console.error('Game loop error:', err);
       }
-      requestAnimationFrame(loop);
     }
 
     window.addEventListener('resize', resize);
