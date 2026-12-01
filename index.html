@@ -1671,7 +1671,7 @@
       <!-- Phải: Nút âm thanh / ngắm chuột + Top 5 (Arena) hoặc Thông tin Hiệp (PvE) -->
       <div class="hud-right-col">
         <div class="hud-controls">
-          <button id="btnInventory" class="icon-btn" title="Mở Cửa Hàng Phế Liệu & Bán/Tháo vũ khí (Phím B hoặc E)">🛒 Cửa hàng</button>
+          <button id="btnInventory" class="icon-btn" title="Xem & bán vũ khí dư lấy Phế Liệu (Phím B hoặc E)">🔧 Khớp đồ</button>
           <button id="btnAimMode" class="icon-btn" title="Chuyển chế độ ngắm chuột / tự động">🎯 Tự ngắm</button>
           <button id="btnMute" class="icon-btn" title="Bật / Tắt âm thanh">🔊 Âm thanh</button>
         </div>
@@ -1775,7 +1775,7 @@
           <button id="btnStart" class="btn-play-hero">⚡ VÀO TRẬN NGAY</button>
 
           <div class="deploy-footer">
-            <span>WASD / Cần ảo di chuyển • Phím B/E mở Cửa Hàng</span>
+            <span>WASD / Cần ảo di chuyển • Chạm Bệ Hologram để mua • Phím B/E quản lý khớp</span>
             <button id="btnOpenGuide" type="button" class="guide-link-btn">📖 Xem luật chơi</button>
           </div>
         </div>
@@ -1790,8 +1790,8 @@
       <h2 style="font-size:21px;font-weight:900;margin-top:2px;">Cách làm chủ MAGNETANK.IO</h2>
       <div class="guide-grid">
         <div class="guide-item">
-          <strong>🔩 Phế Liệu & Cửa Hàng (Phím B/E)</strong>
-          Hạ quái kiếm Phế Liệu để mua vũ khí trong Cửa Hàng (tự mở cuối mỗi hiệp PvE). Bán vũ khí cũ hoàn lại 50% Phế Liệu.
+          <strong>🏪 3 Bệ Hologram & 🛰️ Kén Tiếp Tế</strong>
+          Lái xe chạm 1 trong 3 Bệ Hologram mọc trên sân để mua vũ khí bằng Phế Liệu (ô ? giảm 25%). Đứng trong vòng 🛰️ Kén Tiếp Tế 2.5s để nhận vũ khí miễn phí! Phím B/E để bán đồ cũ.
         </div>
         <div class="guide-item">
           <strong>⭐ Ghép 3 Sao & Biến Dị</strong>
@@ -1892,18 +1892,15 @@
     </div>
   </div>
 
-  <!-- ==================== BẢNG CỬA HÀNG PHẾ LIỆU & KHỚP XE ==================== -->
+  <!-- ==================== BẢNG QUẢN LÝ KHỚP XE & DRONE ==================== -->
   <div id="inventoryModal" class="overlay hidden">
     <div class="glass inv-box">
-      <div id="shopSubtitle" style="font-size: 11px; font-weight: 800; color: #fbbf24; letter-spacing: 0.08em;">TRẠM TIẾP TẾ NAM CHÂM (TẠM DỪNG)</div>
-      <h2 id="shopTitle" style="font-size: 20px; font-weight: 900; margin-top: 2px;">🛒 CỬA HÀNG PHẾ LIỆU</h2>
+      <div id="shopSubtitle" style="font-size: 11px; font-weight: 800; color: #38bdf8; letter-spacing: 0.08em;">QUẢN LÝ TRANG BỊ (TẠM DỪNG)</div>
+      <h2 id="shopTitle" style="font-size: 20px; font-weight: 900; margin-top: 2px;">🔧 KHỚP VŨ KHÍ & DRONE</h2>
 
-      <div class="shop-topbar">
+      <div class="shop-topbar" style="justify-content:center;">
         <div class="shop-scrap-badge">🔩 Phế Liệu: <span id="shopScrapVal">15</span></div>
-        <button id="btnShopRoll" type="button" class="shop-roll-btn">🎲 Đổi hàng (10 🔩)</button>
       </div>
-
-      <div id="shopOffers" class="shop-offers"></div>
 
       <div class="shop-divider">🛸 KHAY DRONE BAY RIÊNG (TỐI ĐA 3 — KHÔNG CHIẾM KHỚP XE)</div>
       <div id="droneGrid" class="inv-grid"></div>
@@ -2561,12 +2558,12 @@
       centerDropWarning: 0,     // Đếm ngược cảnh báo 5s trước khi rớt
       playerBounty: false,      // Truy nã Top 1 (chế độ Arena)
       lastKiller: null,         // Lưu thông tin kẻ hạ gục người chơi cho màn hình Phục Thù
-      scrap: 5,                 // Tiền / Phế Liệu để mua vũ khí trong Cửa Hàng
+      scrap: 5,                 // Tiền / Phế Liệu để mua bệ Hologram trên sân
       shopPurchases: 0,         // Số vũ khí đã mua (giá tăng dần theo số lần mua)
-      shopRollCost: 12,         // Phí đổi hàng (Roll)
-      shopOffers: [],           // 3 món đang bày bán trong Cửa Hàng
-      pendingShopOpen: false,   // Tự mở Cửa Hàng sau khi hết hiệp PvE
-      shopArenaRollReset: 30,   // Reset phí Roll mỗi 30s ở Arena
+      multishopPods: [],        // Bộ 3 Bệ Hologram trực tiếp trên sân
+      multishopTimer: 42,       // Đếm ngược gọi Bộ 3 Bệ Hologram ở chế độ ARENA
+      supplyPod: null,          // Kén Tiếp Tế Quỹ Đạo đang chờ chiếm trên sân
+      supplyPodTimer: 22,       // Đếm ngược rơi Kén Tiếp Tế Quỹ Đạo (mỗi 36s)
       pedestals: [],
       pickups: [],              // Vật phẩm đặc biệt trên bản đồ (Siêu Nam Châm, Bom Xung Kích)
       fireZones: [],            // Vùng lửa cháy trên đất (Bom Xăng / Molotov)
@@ -2613,16 +2610,44 @@
         return Math.max(12, Math.round(base * 0.5));
       },
 
-      generateShopOffers() {
-        const offers = [];
-        const pLvl = this.player ? this.player.level : 1;
+      spawnMultishopPods() {
+        const p = this.player;
+        if (!p) return;
+        this.multishopPods = [];
+        const pLvl = p.level || 1;
         const allowTier2 = this.wave >= 4 || pLvl >= 5;
+        const baseAng = Math.random() * Math.PI * 2;
+        const dist = 210;
+
         for (let i = 0; i < 3; i++) {
+          const a = baseAng + (i - 1) * 0.72;
+          const px = Math.max(95, Math.min(CONFIG.ARENA - 95, p.x + Math.cos(a) * dist));
+          const py = Math.max(95, Math.min(CONFIG.ARENA - 95, p.y + Math.sin(a) * dist));
+          const isMystery = i === 2;
           const type = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
-          const tier = (allowTier2 && Math.random() < 0.22) ? 2 : 1;
-          offers.push({ type, tier, sold: false });
+          const tier = (allowTier2 && Math.random() < (isMystery ? 0.3 : 0.2)) ? 2 : 1;
+          const rawCost = this.getWeaponBuyPrice(tier);
+          const cost = isMystery ? Math.max(10, Math.round(rawCost * 0.75)) : rawCost;
+          this.multishopPods.push({
+            x: px, y: py, type, tier, isMystery, cost,
+            life: 32, pulse: i * 1.4, warnCd: 0
+          });
         }
-        this.shopOffers = offers;
+        spawnText(p.x, p.y - p.coreR - 30, '🏪 3 BỆ HOLOGRAM ĐÃ MỌC — LÁI XE CHẠM ĐỂ CHỌN!', '#38bdf8', 16);
+      },
+
+      spawnSupplyPod() {
+        const p = this.player;
+        if (!p) return;
+        const a = Math.random() * Math.PI * 2;
+        const d = 380 + Math.random() * 180;
+        const x = Math.max(120, Math.min(CONFIG.ARENA - 120, p.x + Math.cos(a) * d));
+        const y = Math.max(120, Math.min(CONFIG.ARENA - 120, p.y + Math.sin(a) * d));
+        this.supplyPod = {
+          x, y, r: 84, progress: 0, life: 45, pulse: 0
+        };
+        AUDIO.bossAlert();
+        spawnText(p.x, p.y - p.coreR - 32, '🛰️ KÉN TIẾP TẾ QUỸ ĐẠO ĐANG CHỜ CHIẾM!', '#22d3ee', 17);
       },
 
       advancePvEWave() {
@@ -2642,10 +2667,8 @@
           }
         }
 
-        // Làm mới Cửa Hàng miễn phí & tự mở trạm tiếp tế giữa các hiệp
-        this.shopRollCost = 12;
-        this.generateShopOffers();
-        this.pendingShopOpen = true;
+        // Mọc ngay Bộ 3 Bệ Hologram trực tiếp trên sân (không cần mở popup Cửa Hàng)
+        this.spawnMultishopPods();
 
         const unlockNotice = {
           5: 'Khối Giáp Vuông',
@@ -2660,18 +2683,15 @@
             spawnText(this.player.x, this.player.y - 68, `🔥 HIỆP BOSS ${this.wave} • MỞ KHÓA ${unlockNotice.toUpperCase()}!`, '#facc15', 20);
           } else if (this.wave % 5 === 0) {
             spawnText(this.player.x, this.player.y - 68, `🔥 CHUẨN BỊ HIỆP BOSS ${this.wave}!`, '#facc15', 22);
+          } else if (unlockNotice) {
+            spawnText(this.player.x, this.player.y - 62, `⚠️ HIỆP ${this.wave}: MỞ KHÓA ${unlockNotice.toUpperCase()}!`, '#fb7185', 18);
           } else if (this.waveEvent === 'bullet_rain') {
             spawnText(this.player.x, this.player.y - 62, `⚡ HIỆP ${this.wave}: MƯA ĐẠN XẠ THỦ!`, '#38bdf8', 19);
           } else if (this.waveEvent === 'kamikaze') {
             spawnText(this.player.x, this.player.y - 62, `💣 HIỆP ${this.wave}: BÃO CẢM TỬ & LAO HÚC!`, '#fb923c', 19);
           } else {
-            spawnText(this.player.x, this.player.y - 56, `✅ XONG HIỆP ${clearedWave} → MỞ CỬA HÀNG!`, '#4ade80', 18);
+            spawnText(this.player.x, this.player.y - 56, `✅ XONG HIỆP ${clearedWave} → CHỌN BỆ VŨ KHÍ!`, '#4ade80', 18);
           }
-        }
-
-        if (this.status === 'playing' && this.pendingLevelUps <= 0 && this.pendingChestTier <= 0) {
-          this.pendingShopOpen = false;
-          openInventoryModal(true);
         }
       },
 
@@ -2702,9 +2722,10 @@
         this.lastKiller = null;
         this.scrap = 5;
         this.shopPurchases = 0;
-        this.shopRollCost = 12;
-        this.pendingShopOpen = false;
-        this.shopArenaRollReset = 30;
+        this.multishopPods = [];
+        this.multishopTimer = 42;
+        this.supplyPod = null;
+        this.supplyPodTimer = 22;
         this.pickups = [];
         this.fireZones = [];
         this.dmgStats = { mg: 0, saw: 0, missile: 0, tesla: 0, molotov: 0, drone: 0, ball: 0, boomerang: 0, forcefield: 0, ram: 0 };
@@ -2725,9 +2746,7 @@
         this.cam.x = c;
         this.cam.y = c;
 
-        this.generateShopOffers();
-
-        // Chỉ sinh xe tăng Bot ở chế độ Đấu trường Bot & Quái
+        // Chỉ sinh xe tăng Bot ở chế độ ARENA
         if (this.mode === 'arena') {
           const nemesisName = localStorage.getItem('magnetank_nemesis') || '';
           for (let i = 0; i < CONFIG.BOT_TARGET_COUNT; i++) {
@@ -3201,11 +3220,7 @@
       invGrid: document.getElementById('invGrid'),
       droneGrid: document.getElementById('droneGrid'),
       invSummary: document.getElementById('invSummary'),
-      shopTitle: document.getElementById('shopTitle'),
-      shopSubtitle: document.getElementById('shopSubtitle'),
       shopScrapVal: document.getElementById('shopScrapVal'),
-      shopOffers: document.getElementById('shopOffers'),
-      btnShopRoll: document.getElementById('btnShopRoll'),
       hudScrap: document.getElementById('hudScrap'),
       lockBarWrap: document.getElementById('lockBarWrap'),
       lockBarFill: document.getElementById('lockBarFill'),
@@ -3306,10 +3321,6 @@
           GAME.pendingChestTier = 0;
           GAME.status = 'playing';
           openBossChest(t);
-        } else if (GAME.pendingShopOpen) {
-          GAME.pendingShopOpen = false;
-          GAME.status = 'playing';
-          openInventoryModal(true);
         } else {
           GAME.status = 'playing';
         }
@@ -3384,17 +3395,11 @@
 
     function claimBossChest() {
       ui.bossChestModal.classList.add('hidden');
-      if (GAME.pendingShopOpen) {
-        GAME.pendingShopOpen = false;
-        GAME.status = 'playing';
-        openInventoryModal(true);
-      } else {
-        GAME.status = 'playing';
-      }
+      GAME.status = 'playing';
     }
 
     /* =========================================================================
-       8b. CỬA HÀNG PHẾ LIỆU (MUA / ROLL / BÁN HOÀN 50% PHẾ LIỆU)
+       8b. QUẢN LÝ KHỚP VŨ KHÍ & DRONE (BÁN HOÀN 50% PHẾ LIỆU)
        ========================================================================= */
     const WEAPON_ICONS = {
       mg: '🔫', saw: '🪚', missile: '🚀', tesla: '⚡',
@@ -3407,52 +3412,6 @@
 
       ui.shopScrapVal.textContent = GAME.scrap;
       ui.hudScrap.textContent = GAME.scrap;
-
-      // Nút Roll (đổi danh sách 3 món)
-      ui.btnShopRoll.textContent = `🎲 Đổi hàng (${GAME.shopRollCost} 🔩)`;
-      ui.btnShopRoll.disabled = GAME.scrap < GAME.shopRollCost;
-
-      // Render 3 món đang bày bán trong Cửa Hàng
-      ui.shopOffers.innerHTML = '';
-      GAME.shopOffers.forEach((offer, idx) => {
-        const w = WEAPONS[offer.type];
-        const spec = w.tiers[offer.tier];
-        const price = GAME.getWeaponBuyPrice(offer.tier);
-        const canFit = canMagnetize(p, offer.type, offer.tier);
-        const canAfford = GAME.scrap >= price;
-
-        // Kiểm tra xem mua món này có kích hoạt Ghép 3 Sao ngay không (tính cả khay Drone riêng)
-        const targetList = offer.type === 'drone' ? p.droneSlots : p.sockets;
-        let sameCount = 0;
-        for (let i = 0; i < targetList.length; i++) {
-          const sm = targetList[i];
-          if (sm && sm.type === offer.type && sm.tier === offer.tier) sameCount++;
-        }
-        const willMerge = offer.tier < 3 && sameCount >= 2;
-
-        const card = document.createElement('div');
-        card.className = `shop-card ${offer.sold ? 'sold' : ''}`;
-        if (!offer.sold) card.style.borderColor = willMerge ? '#fde047' : w.color;
-
-        if (offer.sold) {
-          card.innerHTML = `
-            <div style="font-size:22px;opacity:0.5;">✅</div>
-            <div class="inv-slot-name" style="color:#94a3b8;">Đã mua</div>
-            <div class="inv-slot-idx">Bấm Đổi hàng để làm mới</div>
-          `;
-        } else {
-          const btnLabel = !canFit ? (offer.type === 'drone' ? 'Đầy khay Drone' : 'Đầy khớp (Bán bớt)') : `Mua • ${price} 🔩`;
-          card.innerHTML = `
-            ${willMerge ? '<div class="shop-card-tag">✨ GHÉP SAO NGAY!</div>' : ''}
-            <div style="font-size:24px;line-height:1;">${WEAPON_ICONS[offer.type]}</div>
-            <div class="inv-slot-name" style="color:${w.color};">${spec.name}</div>
-            <div class="inv-slot-stars">${'⭐'.repeat(offer.tier)}</div>
-            <button type="button" class="shop-buy-btn" ${(!canFit || !canAfford) ? 'disabled' : ''}>${btnLabel}</button>
-          `;
-          card.querySelector('.shop-buy-btn').addEventListener('click', () => buyShopItem(idx));
-        }
-        ui.shopOffers.appendChild(card);
-      });
 
       // Thống kê số lượng từng loại + cấp để người chơi dễ canh ghép 3 sao
       const counts = {};
@@ -3523,32 +3482,6 @@
       });
     }
 
-    function buyShopItem(idx) {
-      const p = GAME.player;
-      const offer = GAME.shopOffers[idx];
-      if (!p || !offer || offer.sold) return;
-      const price = GAME.getWeaponBuyPrice(offer.tier);
-      if (GAME.scrap < price || !canMagnetize(p, offer.type, offer.tier)) return;
-
-      GAME.scrap -= price;
-      GAME.shopPurchases++;
-      offer.sold = true;
-      attachModule(p, offer.type, offer.tier);
-
-      ui.hudSockets.textContent = `${p.sockets.filter(Boolean).length}/${p.sockets.length}`;
-      ui.hudDrones.textContent = `${p.droneSlots.filter(Boolean).length}/${p.droneSlots.length}`;
-      renderInventoryModal();
-    }
-
-    function rollShop() {
-      if (GAME.scrap < GAME.shopRollCost) return;
-      GAME.scrap -= GAME.shopRollCost;
-      GAME.shopRollCost += 6;
-      GAME.generateShopOffers();
-      AUDIO.snap();
-      renderInventoryModal();
-    }
-
     function sellPlayerModule(idx, isDrone = false) {
       const p = GAME.player;
       const list = isDrone ? p.droneSlots : p.sockets;
@@ -3569,21 +3502,11 @@
       renderInventoryModal();
     }
 
-    function openInventoryModal(isBetweenWave = false) {
+    function openInventoryModal() {
       if (GAME.status !== 'playing') return;
       GAME.status = 'inventory';
       INPUT.resetJoy();
       INPUT.keys = {};
-      if (isBetweenWave) {
-        const isBossNext = GAME.wave % 5 === 0;
-        ui.shopSubtitle.textContent = isBossNext
-          ? `🔥 CHUẨN BỊ ĐỐI ĐẦU BOSS HIỆP ${GAME.wave}!`
-          : `✅ HOÀN THÀNH HIỆP ${GAME.wave - 1} — TRẠM TIẾP TẾ ĐÃ LÀM MỚI`;
-        ui.shopTitle.textContent = isBossNext ? '🛒 TRANG BỊ TRƯỚC KHI ĐÁNH BOSS' : '🛒 CỬA HÀNG GIỮA HIỆP';
-      } else {
-        ui.shopSubtitle.textContent = 'TRẠM TIẾP TẾ NAM CHÂM (TẠM DỪNG)';
-        ui.shopTitle.textContent = '🛒 CỬA HÀNG PHẾ LIỆU';
-      }
       renderInventoryModal();
       ui.invModal.classList.remove('hidden');
     }
@@ -4301,6 +4224,103 @@
         const a = Math.random() * Math.PI * 2;
         const d = 320 + Math.random() * 240;
         GAME.spawnPickup(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, Math.random() < 0.55 ? 'magnet_all' : 'bomb');
+      }
+
+      // 2d. Bộ 3 Bệ Hologram & Kén Tiếp Tế Quỹ Đạo (mua & nhận vũ khí trực tiếp trên sân)
+      if (GAME.mode === 'arena' && GAME.multishopPods.length === 0) {
+        GAME.multishopTimer -= dt;
+        if (GAME.multishopTimer <= 0) {
+          GAME.multishopTimer = 42;
+          GAME.spawnMultishopPods();
+        }
+      }
+      if (GAME.multishopPods.length > 0) {
+        let podsExpired = false;
+        for (let i = 0; i < GAME.multishopPods.length; i++) {
+          const pod = GAME.multishopPods[i];
+          pod.life -= dt;
+          pod.pulse += dt * 4;
+          if (pod.warnCd > 0) pod.warnCd -= dt;
+          if (pod.life <= 0) {
+            podsExpired = true;
+            break;
+          }
+          if (Math.hypot(p.x - pod.x, p.y - pod.y) < p.coreR + 28) {
+            if (GAME.scrap < pod.cost) {
+              if (pod.warnCd <= 0) {
+                spawnText(pod.x, pod.y - 34, `Thiếu ${pod.cost - GAME.scrap} 🔩!`, '#f87171', 14);
+                pod.warnCd = 1.4;
+              }
+            } else if (!canMagnetize(p, pod.type, pod.tier)) {
+              if (pod.warnCd <= 0) {
+                spawnText(pod.x, pod.y - 34, pod.type === 'drone' ? 'Đầy khay Drone!' : 'Đầy khớp (Bán bớt B/E)!', '#fbbf24', 14);
+                pod.warnCd = 1.4;
+              }
+            } else {
+              GAME.scrap -= pod.cost;
+              GAME.shopPurchases++;
+              attachModule(p, pod.type, pod.tier);
+              spawnParticles(pod.x, pod.y, WEAPONS[pod.type].color, 22, 220, 4.2);
+              if (pod.isMystery) {
+                spawnText(p.x, p.y - p.coreR - 28, `❓ MỞ HỘP BÍ ẨN: ${WEAPONS[pod.type].tiers[pod.tier].name}!`, '#fde047', 17);
+              }
+              GAME.multishopPods = [];
+              break;
+            }
+          }
+        }
+        if (podsExpired) {
+          GAME.multishopPods = [];
+        }
+      }
+
+      if (!GAME.supplyPod) {
+        GAME.supplyPodTimer -= dt;
+        if (GAME.supplyPodTimer <= 0) {
+          GAME.supplyPodTimer = 36;
+          GAME.spawnSupplyPod();
+        }
+      } else {
+        const sp = GAME.supplyPod;
+        sp.pulse += dt * 4.5;
+        const d = Math.hypot(p.x - sp.x, p.y - sp.y);
+        if (d <= sp.r + p.coreR * 0.4) {
+          sp.progress = Math.min(1, sp.progress + dt / 2.5);
+          if (sp.progress >= 1) {
+            const shockR = 260;
+            const shockDmg = Math.max(90, 70 + p.level * 18);
+            for (let m = GAME.mobs.length - 1; m >= 0; m--) {
+              const mob = GAME.mobs[m];
+              const mdx = mob.x - sp.x;
+              const mdy = mob.y - sp.y;
+              const md = Math.hypot(mdx, mdy) || 1;
+              if (md <= shockR + mob.r) {
+                mob.hp -= shockDmg;
+                mob.flash = 0.14;
+                mob.vx += (mdx / md) * 420;
+                mob.vy += (mdy / md) * 420;
+                if (mob.hp <= 0) killMob(m, p);
+              }
+            }
+            const dropType = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
+            const dropTier = (GAME.wave >= 6 || p.level >= 6) && Math.random() < 0.35 ? 2 : 1;
+            GAME.spawnDrop(sp.x, sp.y, dropType, dropTier);
+            const bonusScrap = 12 + Math.floor(p.level * 1.5);
+            GAME.scrap += bonusScrap;
+            GAME.shake = Math.max(GAME.shake, 11);
+            AUDIO.explode();
+            spawnParticles(sp.x, sp.y, '#22d3ee', 34, 300, 5);
+            spawnText(sp.x, sp.y - 36, `🛰️ KÉN TIẾP TẾ HẠ CÁNH (+${bonusScrap} 🔩)!`, '#22d3ee', 19);
+            GAME.supplyPod = null;
+          }
+        } else {
+          sp.progress = Math.max(0, sp.progress - dt * 0.25);
+          sp.life -= dt;
+          if (sp.life <= 0) {
+            spawnText(sp.x, sp.y - 20, 'Kén tiếp tế hết hạn!', '#94a3b8', 14);
+            GAME.supplyPod = null;
+          }
+        }
       }
 
       // 3. Cập nhật vũ khí cho người chơi & Bot
@@ -5268,6 +5288,99 @@
         ctx.fillText(ped.hasOrb ? 'HỒI MÁU' : 'BỤC HỒI MÁU', ped.x, ped.y + pr + 14);
       }
 
+      // Kén Tiếp Tế Quỹ Đạo (Orbital Supply Pod)
+      if (GAME.supplyPod) {
+        const sp = GAME.supplyPod;
+        const pulseR = sp.r + Math.sin(sp.pulse) * 4;
+        ctx.save();
+        ctx.fillStyle = sp.progress > 0 ? 'rgba(34, 211, 238, 0.18)' : 'rgba(34, 211, 238, 0.08)';
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.setLineDash([8, 6]);
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.65)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, pulseR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (sp.progress > 0) {
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.r - 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * sp.progress);
+          ctx.stroke();
+        }
+
+        ctx.textAlign = 'center';
+        ctx.font = '900 13px "Segoe UI", sans-serif';
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillText('🛰️ KÉN TIẾP TẾ', sp.x, sp.y - 6);
+        ctx.font = '800 12px "Segoe UI", sans-serif';
+        ctx.fillStyle = sp.progress > 0 ? '#fde047' : '#cbd5e1';
+        ctx.fillText(
+          sp.progress > 0 ? `ĐANG CHIẾM ${Math.floor(sp.progress * 100)}%` : `ĐỨNG VÀO 2.5s (${Math.ceil(sp.life)}s)`,
+          sp.x,
+          sp.y + 12
+        );
+        ctx.restore();
+      }
+
+      // Bộ 3 Bệ Hologram chọn vũ khí trực tiếp trên sân
+      if (GAME.multishopPods.length > 0) {
+        const p = GAME.player;
+        for (let i = 0; i < GAME.multishopPods.length; i++) {
+          const pod = GAME.multishopPods[i];
+          const w = WEAPONS[pod.type];
+          const canAfford = GAME.scrap >= pod.cost;
+          let willMerge = false;
+          if (!pod.isMystery && p && pod.tier < 3) {
+            const targetList = pod.type === 'drone' ? p.droneSlots : p.sockets;
+            let sameCount = 0;
+            for (let k = 0; k < targetList.length; k++) {
+              const sm = targetList[k];
+              if (sm && sm.type === pod.type && sm.tier === pod.tier) sameCount++;
+            }
+            willMerge = sameCount >= 2;
+          }
+
+          const borderCol = pod.isMystery ? '#fde047' : (willMerge ? '#fde047' : w.color);
+          ctx.save();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+          ctx.strokeStyle = borderCol;
+          ctx.lineWidth = willMerge || pod.isMystery ? 3 : 2.2;
+          drawPoly(ctx, pod.x, pod.y, 28 + Math.sin(pod.pulse) * 1.8, 6, pod.pulse * 0.15);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          if (pod.isMystery) {
+            ctx.font = '900 22px "Segoe UI", sans-serif';
+            ctx.fillStyle = '#fde047';
+            ctx.fillText('?', pod.x, pod.y + 7);
+            ctx.font = '800 10px "Segoe UI", sans-serif';
+            ctx.fillStyle = '#fef08a';
+            ctx.fillText('BÍ ẨN -25%', pod.x, pod.y - 34);
+          } else {
+            drawWeapon(ctx, pod.x, pod.y - 1, pod.type, pod.tier, -Math.PI / 4, pod.pulse * 0.4, 0);
+            ctx.font = '800 10px "Segoe UI", sans-serif';
+            ctx.fillStyle = willMerge ? '#fde047' : '#e2e8f0';
+            ctx.fillText(
+              willMerge ? '✨ GHÉP SAO!' : `${w.tiers[pod.tier].name} ${'⭐'.repeat(pod.tier)}`,
+              pod.x,
+              pod.y - 34
+            );
+          }
+
+          ctx.font = '900 12px "Segoe UI", sans-serif';
+          ctx.fillStyle = canAfford ? '#4ade80' : '#f87171';
+          ctx.fillText(`${pod.cost} 🔩`, pod.x, pod.y + 42);
+          ctx.restore();
+        }
+      }
+
       // Ngọc XP
       for (let i = 0; i < POOLS.xp.active.length; i++) {
         const g = POOLS.xp.active[i];
@@ -5486,6 +5599,47 @@
 
       ctx.restore();
 
+      // Mũi tên chỉ hướng Kén Tiếp Tế Quỹ Đạo khi nằm ngoài màn hình
+      if (GAME.supplyPod && GAME.player) {
+        const sp = GAME.supplyPod;
+        const dx = sp.x - GAME.player.x;
+        const dy = sp.y - GAME.player.y;
+        const dist = Math.hypot(dx, dy);
+        const halfW = W / 2 - 44;
+        const halfH = H / 2 - 44;
+        const sx = W / 2 + dx;
+        const sy = H / 2 + dy;
+        if (sx < 24 || sx > W - 24 || sy < 24 || sy > H - 24) {
+          const ang = Math.atan2(dy, dx);
+          const scale = Math.min(
+            Math.abs(halfW / (Math.cos(ang) || 0.0001)),
+            Math.abs(halfH / (Math.sin(ang) || 0.0001))
+          );
+          const ix = W / 2 + Math.cos(ang) * scale;
+          const iy = H / 2 + Math.sin(ang) * scale;
+          ctx.save();
+          ctx.translate(ix, iy);
+          ctx.rotate(ang);
+          ctx.fillStyle = '#22d3ee';
+          ctx.strokeStyle = '#070b14';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(14, 0);
+          ctx.lineTo(-10, -9);
+          ctx.lineTo(-5, 0);
+          ctx.lineTo(-10, 9);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.rotate(-ang);
+          ctx.font = '800 11px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#22d3ee';
+          ctx.fillText(`🛰️ ${Math.round(dist / 10)}m`, 0, -14);
+          ctx.restore();
+        }
+      }
+
       // Cần ảo nổi Mobile
       if (INPUT.joyActive && GAME.status === 'playing') {
         ctx.save();
@@ -5533,6 +5687,18 @@
         miniCtx.strokeStyle = '#fde047';
         miniCtx.lineWidth = 2;
         miniCtx.beginPath(); miniCtx.arc(w / 2, h / 2, 6, 0, Math.PI * 2); miniCtx.stroke();
+      }
+      // Bộ 3 Bệ Hologram trên Minimap
+      for (let i = 0; i < GAME.multishopPods.length; i++) {
+        const pod = GAME.multishopPods[i];
+        miniCtx.fillStyle = pod.isMystery ? '#fde047' : '#38bdf8';
+        miniCtx.beginPath(); miniCtx.arc(pod.x * sc, pod.y * sc, 2.5, 0, Math.PI * 2); miniCtx.fill();
+      }
+      // Kén Tiếp Tế Quỹ Đạo trên Minimap
+      if (GAME.supplyPod) {
+        miniCtx.strokeStyle = '#22d3ee';
+        miniCtx.lineWidth = 2;
+        miniCtx.beginPath(); miniCtx.arc(GAME.supplyPod.x * sc, GAME.supplyPod.y * sc, 4.8, 0, Math.PI * 2); miniCtx.stroke();
       }
       // Bot (chấm đỏ; Nemesis chấm cam nổi bật)
       for (let i = 0; i < GAME.bots.length; i++) {
@@ -5785,8 +5951,8 @@
       ui.hudBossKillsPill.classList.toggle('hidden', !isPvE);
       ui.bossHudBar.classList.add('hidden');
       ui.desktopHintText.textContent = isPvE
-        ? 'WASD / Mũi tên di chuyển • Phím B/E hoặc 🛒 Cửa hàng để mua & bán vũ khí bằng Phế Liệu • Mỗi 5 hiệp ra Boss • 4 góc map rơi hồi máu mỗi 2 phút!'
-        : 'WASD / Mũi tên di chuyển • Phím B/E hoặc 🛒 Cửa hàng để mua vũ khí bằng Phế Liệu • Hạ đối thủ cướp đồ & đua Top Lv!';
+        ? 'WASD / Mũi tên di chuyển • Lái chạm 3 Bệ Hologram để mua vũ khí • Chiếm 🛰️ Kén Tiếp Tế nhận đồ miễn phí • Phím B/E bán đồ thừa'
+        : 'WASD / Mũi tên di chuyển • Lái chạm Bệ Hologram / chiếm 🛰️ Kén Tiếp Tế • Phím B/E quản lý khớp • Hạ đối thủ đua Top Lv!';
     }
 
     // Sự kiện nút bấm
@@ -6195,12 +6361,8 @@
 
     document.getElementById('btnInventory').addEventListener('click', () => {
       AUDIO.init();
-      if (GAME.status === 'playing') openInventoryModal(false);
+      if (GAME.status === 'playing') openInventoryModal();
       else if (GAME.status === 'inventory') closeInventoryModal();
-    });
-    document.getElementById('btnShopRoll').addEventListener('click', () => {
-      AUDIO.init();
-      rollShop();
     });
     document.getElementById('btnCloseInventory').addEventListener('click', closeInventoryModal);
     ui.invModal.addEventListener('click', (e) => {
@@ -6210,7 +6372,7 @@
     window.addEventListener('keydown', (e) => {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       if (e.code === 'KeyB' || e.code === 'KeyE') {
-        if (GAME.status === 'playing') openInventoryModal(false);
+        if (GAME.status === 'playing') openInventoryModal();
         else if (GAME.status === 'inventory') closeInventoryModal();
       } else if (e.code === 'Escape') {
         if (!ui.techModal.classList.contains('hidden')) closeTechModal();
