@@ -2395,8 +2395,8 @@
         if (d2 < bestD2) { bestD2 = d2; best = { type: 'mob', ref: m, idx: i }; }
       }
 
-      // Nếu không có xe tăng địch xung quanh -> tự động phát hiện & bắn chặn đạn địch đang bay tiến lại gần
-      if (allowBullets && !hasNearbyTank) {
+      // Chỉ khi trong tầm bắn KHÔNG có tank địch và KHÔNG có quái nào mới nhắm bắn chặn đạn đang bay tiến lại gần
+      if (allowBullets && !best) {
         let bestBullet = null;
         let bestBD2 = range * range;
         for (let i = 0; i < POOLS.bullets.active.length; i++) {
@@ -2412,7 +2412,7 @@
             bestBullet = b;
           }
         }
-        if (bestBullet && (!best || bestBD2 < bestD2)) {
+        if (bestBullet) {
           best = { type: 'bullet', ref: bestBullet };
         }
       }
