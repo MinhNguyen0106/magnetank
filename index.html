@@ -5505,107 +5505,226 @@
 
       if (isEvo) {
         c.fillStyle = 'rgba(239, 68, 68, 0.24)';
-        c.beginPath(); c.arc(0, 0, 22, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(0, 0, 23, 0, Math.PI * 2); c.fill();
       }
 
       if (type === 'mg') {
         c.rotate(ang);
         const rx = -recoil;
-        c.fillStyle = isEvo ? '#450a0a' : '#1e293b'; c.strokeStyle = col; c.lineWidth = isEvo ? 2.6 : 2;
+        c.fillStyle = isEvo ? '#450a0a' : '#1e293b';
+        c.strokeStyle = col;
+        c.lineWidth = isEvo ? 2.4 : 1.9;
         if (tier === 2) {
-          c.fillRect(rx + 4, -7, 18, 5); c.strokeRect(rx + 4, -7, 18, 5);
-          c.fillRect(rx + 4, 2, 18, 5); c.strokeRect(rx + 4, 2, 18, 5);
+          c.fillRect(rx + 3, -7.5, 19, 5); c.strokeRect(rx + 3, -7.5, 19, 5);
+          c.fillRect(rx + 3, 2.5, 19, 5); c.strokeRect(rx + 3, 2.5, 19, 5);
+          c.fillStyle = col;
+          c.fillRect(rx + 18, -8, 4, 6); c.fillRect(rx + 18, 2, 4, 6);
+        } else if (tier >= 3) {
+          // Nòng xoay 3 tia / Pháo Hủy Diệt EVO
+          const len = isEvo ? 28 : 24;
+          c.fillRect(rx + 2, -8, len, 16); c.strokeRect(rx + 2, -8, len, 16);
+          c.strokeStyle = isEvo ? '#fde047' : '#bae6fd';
+          c.lineWidth = 1.4;
+          c.beginPath();
+          c.moveTo(rx + 7, -3); c.lineTo(rx + len, -3);
+          c.moveTo(rx + 7, 3); c.lineTo(rx + len, 3);
+          c.stroke();
+          c.fillStyle = isEvo ? '#fde047' : col;
+          c.fillRect(rx + len - 3, -7, 4, 14);
         } else {
-          const w = isEvo ? 28 : (tier === 3 ? 24 : 18), h = isEvo ? 12 : (tier === 3 ? 10 : 7);
-          c.fillRect(rx + 4, -h / 2, w, h); c.strokeRect(rx + 4, -h / 2, w, h);
+          c.fillRect(rx + 3, -3.8, 19, 7.6); c.strokeRect(rx + 3, -3.8, 19, 7.6);
+          c.fillStyle = col;
+          c.fillRect(rx + 18, -4.5, 4, 9);
         }
+        // Thân tháp pháo súng máy
+        c.fillStyle = '#0f172a';
+        c.strokeStyle = col;
+        c.lineWidth = 2.2;
+        c.beginPath(); c.arc(rx, 0, 9.5 + tier * 0.8, 0, Math.PI * 2); c.fill(); c.stroke();
         c.fillStyle = col;
-        c.beginPath(); c.arc(rx, 0, 9 + tier, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(rx, 0, 4.5 + tier * 0.4, 0, Math.PI * 2); c.fill();
       } else if (type === 'missile') {
         c.rotate(ang);
         const rx = -recoil;
-        c.fillStyle = isEvo ? '#450a0a' : '#3b0764'; c.strokeStyle = col; c.lineWidth = 2.4;
-        c.fillRect(rx - 9, -9 - tier, 18 + tier * 2, 18 + tier * 2);
-        c.strokeRect(rx - 9, -9 - tier, 18 + tier * 2, 18 + tier * 2);
-        c.fillStyle = isEvo ? '#fde047' : '#f5d0fe';
-        c.beginPath(); c.arc(rx + 4, 0, 3.5 + tier * 0.6, 0, Math.PI * 2); c.fill();
+        const bw = 18 + tier * 2, bh = 18 + tier * 2;
+        c.fillStyle = isEvo ? '#450a0a' : '#2e1065';
+        c.strokeStyle = col;
+        c.lineWidth = 2.3;
+        c.fillRect(rx - bw / 2, -bh / 2, bw, bh);
+        c.strokeRect(rx - bw / 2, -bh / 2, bw, bh);
+        // Đầu tên lửa thò ra ở mặt trước
+        const tubes = Math.min(4, tier + 1);
+        c.fillStyle = isEvo ? '#fde047' : '#f472b6';
+        for (let t = 0; t < tubes; t++) {
+          const ty = ((t - (tubes - 1) / 2) * (bh - 6)) / Math.max(1, tubes);
+          c.beginPath();
+          c.moveTo(rx + bw / 2 + 5, ty);
+          c.lineTo(rx + bw / 2 - 2, ty - 2.6);
+          c.lineTo(rx + bw / 2 - 2, ty + 2.6);
+          c.closePath();
+          c.fill();
+        }
+        c.fillStyle = '#0f172a';
+        c.fillRect(rx - bw / 2 + 2, -bh / 2 + 4, 5, bh - 8);
       } else if (type === 'tesla') {
         c.fillStyle = isEvo ? 'rgba(239, 68, 68, 0.28)' : 'rgba(250, 204, 21, 0.24)';
-        c.beginPath(); c.arc(0, 0, 14 + tier * 2, 0, Math.PI * 2); c.fill();
-        c.fillStyle = isEvo ? '#450a0a' : '#1e293b'; c.strokeStyle = col; c.lineWidth = 2.4;
-        c.beginPath(); c.arc(0, 0, 9 + tier * 1.4, 0, Math.PI * 2); c.fill(); c.stroke();
-        c.fillStyle = isEvo ? '#fde047' : '#fef08a';
-        c.beginPath(); c.arc(0, 0, 4 + tier * 0.7, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(0, 0, 15 + tier * 2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = isEvo ? '#450a0a' : '#1e293b';
+        c.strokeStyle = col;
+        c.lineWidth = 2.2;
+        drawPoly(c, 0, 0, 10 + tier * 1.4, 6, spin * 0.3);
+        c.fill(); c.stroke();
+        // Vòng cuộn đồng & tia hồ quang xoay quanh
+        c.strokeStyle = isEvo ? '#fca5a5' : '#fef08a';
+        c.lineWidth = 1.6;
+        c.beginPath(); c.arc(0, 0, 7 + tier * 0.8, spin, spin + Math.PI * 1.2); c.stroke();
+        c.fillStyle = isEvo ? '#fde047' : '#fef9c3';
+        c.beginPath(); c.arc(0, 0, 4.2 + tier * 0.6, 0, Math.PI * 2); c.fill();
       } else if (type === 'molotov') {
         c.rotate(ang);
         const rx = -recoil;
-        c.fillStyle = isEvo ? '#0c4a6e' : '#431407'; c.strokeStyle = isEvo ? '#38bdf8' : col; c.lineWidth = 2.2;
-        c.beginPath(); c.arc(rx, 0, 10 + tier * 1.2, 0, Math.PI * 2); c.fill(); c.stroke();
+        // Vòi phun lửa loe rộng phía trước
+        c.fillStyle = '#0f172a';
+        c.strokeStyle = isEvo ? '#38bdf8' : '#fb923c';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(rx + 4, -4);
+        c.lineTo(rx + 17, -7);
+        c.lineTo(rx + 17, 7);
+        c.lineTo(rx + 4, 4);
+        c.closePath();
+        c.fill(); c.stroke();
+        // Bình nhiên liệu phát sáng
+        c.fillStyle = isEvo ? '#0c4a6e' : '#431407';
+        c.strokeStyle = isEvo ? '#38bdf8' : col;
+        c.lineWidth = 2.2;
+        c.beginPath(); c.arc(rx - 1, 0, 10 + tier * 1.1, 0, Math.PI * 2); c.fill(); c.stroke();
         c.fillStyle = isEvo ? '#7dd3fc' : '#fdba74';
-        c.fillRect(rx + 6, -4, 9, 8);
+        c.beginPath(); c.arc(rx - 1, 0, 5.2 + tier * 0.5, 0, Math.PI * 2); c.fill();
       } else if (type === 'drone') {
         c.rotate(ang);
         const rx = -recoil;
-        c.fillStyle = isEvo ? '#450a0a' : '#134e4a'; c.strokeStyle = col; c.lineWidth = 2;
-        drawPoly(c, rx, 0, 10 + tier * 1.1, 4, Math.PI / 4); c.fill(); c.stroke();
+        const dr = 10 + tier * 1.1;
+        // 4 cánh tay & 4 cánh quạt xoay tốc độ cao
+        c.strokeStyle = '#94a3b8';
+        c.lineWidth = 2.2;
+        for (const sx of [-1, 1]) {
+          for (const sy of [-1, 1]) {
+            const px = rx + sx * dr * 0.72, py = sy * dr * 0.72;
+            c.beginPath(); c.moveTo(rx, 0); c.lineTo(px, py); c.stroke();
+            c.strokeStyle = isEvo ? 'rgba(252, 165, 165, 0.85)' : 'rgba(94, 234, 212, 0.85)';
+            c.lineWidth = 1.6;
+            c.beginPath(); c.arc(px, py, 5.2, spin * 2.5, spin * 2.5 + Math.PI * 1.4); c.stroke();
+            c.strokeStyle = '#94a3b8';
+            c.lineWidth = 2.2;
+          }
+        }
+        // Thân UAV kim cương + mắt ngắm
+        c.fillStyle = isEvo ? '#450a0a' : '#134e4a';
+        c.strokeStyle = col;
+        c.lineWidth = 2.2;
+        drawPoly(c, rx, 0, dr * 0.82, 4, 0);
+        c.fill(); c.stroke();
         c.fillStyle = isEvo ? '#fde047' : '#5eead4';
-        c.beginPath(); c.arc(rx, -9, 3.2, 0, Math.PI * 2); c.arc(rx, 9, 3.2, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(rx + 2, 0, 3.6, 0, Math.PI * 2); c.fill();
       } else if (type === 'ball') {
         c.fillStyle = isEvo ? 'rgba(239, 68, 68, 0.25)' : 'rgba(163, 230, 53, 0.22)';
-        c.beginPath(); c.arc(0, 0, 13 + tier * 1.5, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#1e293b'; c.strokeStyle = col; c.lineWidth = 2.4;
-        c.beginPath(); c.arc(0, 0, 9 + tier * 1.2, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.beginPath(); c.arc(0, 0, 14 + tier * 1.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#0f172a';
+        c.strokeStyle = col;
+        c.lineWidth = 2.4;
+        c.beginPath(); c.arc(0, 0, 9.5 + tier * 1.2, 0, Math.PI * 2); c.fill(); c.stroke();
         c.fillStyle = col;
-        drawPoly(c, 0, 0, 5 + tier * 0.5, 5, spin); c.fill();
+        drawPoly(c, 0, 0, 5.5 + tier * 0.5, 5, spin); c.fill();
+        c.strokeStyle = '#ecfccb';
+        c.lineWidth = 1.4;
+        c.beginPath(); c.arc(0, 0, 11.5 + tier * 1.2, spin, spin + Math.PI); c.stroke();
       } else if (type === 'boomerang') {
         c.rotate(ang);
         const rx = -recoil;
-        c.strokeStyle = col; c.lineWidth = 3.2;
-        c.beginPath();
-        c.arc(rx, 0, 10 + tier * 1.2, -Math.PI * 0.65, Math.PI * 0.65);
-        c.stroke();
-        c.fillStyle = isEvo ? '#fde047' : '#fbcfe8';
-        c.beginPath(); c.arc(rx, 0, 4, 0, Math.PI * 2); c.fill();
+        const br = 11 + tier * 1.2;
+        c.strokeStyle = col;
+        c.lineWidth = 4;
+        c.beginPath(); c.arc(rx, 0, br, -Math.PI * 0.68, Math.PI * 0.68); c.stroke();
+        c.strokeStyle = isEvo ? '#fde047' : '#fbcfe8';
+        c.lineWidth = 1.8;
+        c.beginPath(); c.arc(rx, 0, br - 1.5, -Math.PI * 0.55, Math.PI * 0.55); c.stroke();
+        c.fillStyle = '#0f172a';
+        c.strokeStyle = col;
+        c.lineWidth = 1.8;
+        c.beginPath(); c.arc(rx, 0, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
       }
 
       if (tier >= 2) {
-        c.rotate(0);
         c.fillStyle = isEvo ? '#fca5a5' : '#fde047';
         for (let s = 0; s < Math.min(4, tier); s++) {
-          c.beginPath(); c.arc(-5 + s * 3.5, 0, 1.8, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.arc(-5 + s * 3.5, 0, 1.7, 0, Math.PI * 2); c.fill();
         }
       }
       c.restore();
     }
 
     function drawTankEntity(c, tank, showName = true) {
-      // Khớp nối & Vũ khí
+      // Khớp nối cơ khí 2 lớp & Vũ khí
       for (let i = 0; i < tank.sockets.length; i++) {
         const pos = getSocketWorldPos(tank, i);
-        c.strokeStyle = 'rgba(148, 163, 184, 0.42)';
-        c.lineWidth = 3.5;
+        c.strokeStyle = 'rgba(30, 41, 59, 0.9)';
+        c.lineWidth = 6.5;
+        c.beginPath(); c.moveTo(tank.x, tank.y); c.lineTo(pos.x, pos.y); c.stroke();
+        c.strokeStyle = tank.isPlayer ? 'rgba(56, 189, 248, 0.55)' : 'rgba(244, 63, 94, 0.45)';
+        c.lineWidth = 2.4;
         c.beginPath(); c.moveTo(tank.x, tank.y); c.lineTo(pos.x, pos.y); c.stroke();
 
         const mod = tank.sockets[i];
         if (mod) {
           drawWeapon(c, pos.x, pos.y, mod.type, mod.tier, mod.ang, mod.spin, mod.recoil);
         } else {
-          c.fillStyle = 'rgba(15, 23, 42, 0.85)';
-          c.strokeStyle = tank.isPlayer ? 'rgba(56, 189, 248, 0.5)' : 'rgba(244, 63, 94, 0.35)';
-          c.lineWidth = 1.8;
+          c.fillStyle = 'rgba(15, 23, 42, 0.9)';
+          c.strokeStyle = tank.isPlayer ? 'rgba(56, 189, 248, 0.65)' : 'rgba(244, 63, 94, 0.45)';
+          c.lineWidth = 2;
           c.beginPath(); c.arc(pos.x, pos.y, 8, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = tank.isPlayer ? 'rgba(56, 189, 248, 0.35)' : 'rgba(244, 63, 94, 0.25)';
+          c.beginPath(); c.arc(pos.x, pos.y, 3, 0, Math.PI * 2); c.fill();
         }
       }
 
-      // Lõi xe tăng
+      // Lõi xe tăng nâng cấp: Bánh xích thép 2 bên + Thân giáp đa tầng + Lõi Nam Châm phát sáng
       c.fillStyle = tank.isPlayer ? 'rgba(56, 189, 248, 0.22)' : 'rgba(244, 63, 94, 0.2)';
-      c.beginPath(); c.arc(tank.x, tank.y, tank.coreR + 8, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(tank.x, tank.y, tank.coreR + 10, 0, Math.PI * 2); c.fill();
 
+      c.save();
+      c.translate(tank.x, tank.y);
+      c.rotate(tank.frameRot);
+      // Hai dải bánh xích bọc thép 2 bên hông xe
+      const trW = tank.coreR * 1.45, trH = tank.coreR * 0.44;
+      c.fillStyle = '#0f172a';
+      c.strokeStyle = tank.isPlayer ? '#38bdf8' : '#fb7185';
+      c.lineWidth = 1.8;
+      for (const side of [-1, 1]) {
+        const ty = side * (tank.coreR * 0.82) - trH / 2;
+        c.fillRect(-trW / 2, ty, trW, trH);
+        c.strokeRect(-trW / 2, ty, trW, trH);
+      }
+      c.restore();
+
+      // Thân giáp chính
       c.fillStyle = tank.hitFlash > 0 ? '#ffffff' : tank.color;
       c.strokeStyle = tank.isPlayer ? '#e0f2fe' : '#fecdd3';
       c.lineWidth = 3;
       drawPoly(c, tank.x, tank.y, tank.coreR, tank.sides, tank.frameRot);
       c.fill(); c.stroke();
+
+      // Vòng giáp trong & Lõi Nam Châm trung tâm
+      c.fillStyle = '#0f172a';
+      c.strokeStyle = tank.isPlayer ? '#7dd3fc' : '#fda4af';
+      c.lineWidth = 1.8;
+      drawPoly(c, tank.x, tank.y, tank.coreR * 0.58, tank.sides, tank.frameRot + Math.PI / tank.sides);
+      c.fill(); c.stroke();
+
+      c.fillStyle = tank.isPlayer ? '#38bdf8' : '#f43f5e';
+      c.beginPath(); c.arc(tank.x, tank.y, tank.coreR * 0.28, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffffff';
+      c.beginPath(); c.arc(tank.x, tank.y, tank.coreR * 0.12, 0, Math.PI * 2); c.fill();
 
       // Vòng Bức Xạ (Forcefield) bao quanh xe tăng
       if (tank.mut && tank.mut.forcefield > 0) {
