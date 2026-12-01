@@ -948,6 +948,66 @@
       .codex-tiers {
         grid-template-columns: 1fr;
       }
+      .mob-codex-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Sổ Tay Quái Vật (Monster Codex) */
+    .mob-codex-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0 16px;
+    }
+
+    .mob-card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mob-card.boss-card {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, rgba(127, 29, 29, 0.35), rgba(15, 23, 42, 0.92));
+      border-color: rgba(250, 204, 21, 0.55);
+    }
+
+    .mob-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 3px;
+    }
+
+    .mob-unlock-tag {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+
+    .mob-card.boss-card .mob-unlock-tag {
+      background: rgba(250, 204, 21, 0.18);
+      border-color: rgba(250, 204, 21, 0.5);
+      color: #fde047;
+    }
+
+    .mob-skill-desc {
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.35;
+      margin-top: 3px;
     }
 
     @media (max-width: 760px) {
@@ -1503,6 +1563,7 @@
         <div class="lobby-top-actions">
           <div class="lobby-pill">🏆 Kỷ lục: <strong id="lobbyBestScore">0</strong></div>
           <button id="btnOpenCodex" type="button" class="icon-btn" title="Xem danh sách các dạng vũ khí trong game">🔫 Kho vũ khí</button>
+          <button id="btnOpenMobCodex" type="button" class="icon-btn" title="Xem Sổ Tay Quái Vật theo thứ tự từ yếu đến mạnh">👾 Sổ tay quái</button>
           <button id="btnLobbyMute" type="button" class="icon-btn" title="Bật / Tắt âm thanh">🔊 Âm thanh</button>
           <button id="btnOpenGuideTop" type="button" class="icon-btn" title="Xem nhanh cách chơi">❓ Cách chơi</button>
         </div>
@@ -1597,6 +1658,19 @@
       </p>
       <div id="codexList" class="codex-list"></div>
       <button id="btnCloseCodex" type="button" class="btn-primary">ĐÓNG KHO VŨ KHÍ</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL SỔ TAY QUÁI VẬT (MONSTER CODEX) ==================== -->
+  <div id="mobCodexModal" class="overlay hidden">
+    <div class="glass codex-box">
+      <div style="font-size:12px;font-weight:800;color:#fb7185;letter-spacing:0.06em;">HỒ SƠ SINH VẬT ĐẤU TRƯỜNG</div>
+      <h2 style="font-size:21px;font-weight:900;margin-top:2px;">👾 Sổ Tay Quái Vật</h2>
+      <p style="font-size:12px;color:#94a3b8;margin-top:4px;">
+        Quái vật xuất hiện lần lượt từng chủng loại từ yếu đến mạnh theo từng hiệp — máu & sát thương tiếp tục tăng theo hiệp và cấp của xe tăng!
+      </p>
+      <div id="mobCodexGrid" class="mob-codex-grid"></div>
+      <button id="btnCloseMobCodex" type="button" class="btn-primary">ĐÓNG SỔ TAY QUÁI VẬT</button>
     </div>
   </div>
 
@@ -2196,8 +2270,12 @@
         this.waveActiveBoss = null;
         this.waveEvent = null;
 
-        if (this.wave % 5 !== 0 && this.wave >= 3 && Math.random() < 0.45) {
-          this.waveEvent = Math.random() < 0.5 ? 'bullet_rain' : 'kamikaze';
+        if (this.wave % 5 !== 0 && Math.random() < 0.42) {
+          if (this.wave >= 7) {
+            this.waveEvent = Math.random() < 0.5 ? 'bullet_rain' : 'kamikaze';
+          } else if (this.wave >= 4) {
+            this.waveEvent = 'bullet_rain';
+          }
         }
 
         // Làm mới Cửa Hàng miễn phí & tự mở trạm tiếp tế giữa các hiệp
@@ -2205,9 +2283,19 @@
         this.generateShopOffers();
         this.pendingShopOpen = true;
 
+        const unlockNotice = {
+          2: 'Khối Giáp Vuông',
+          3: 'Xạ Thủ Laze',
+          4: 'Mũi Tên Lao Húc',
+          6: 'Bom Cảm Tử',
+          7: 'Kẻ Khổng Lồ Tím'
+        }[this.wave];
+
         if (this.player) {
           if (this.wave % 5 === 0) {
             spawnText(this.player.x, this.player.y - 68, `🔥 CHUẨN BỊ HIỆP BOSS ${this.wave}!`, '#facc15', 22);
+          } else if (unlockNotice) {
+            spawnText(this.player.x, this.player.y - 62, `⚠️ HIỆP ${this.wave}: MỞ KHÓA ${unlockNotice.toUpperCase()}!`, '#fb7185', 18);
           } else if (this.waveEvent === 'bullet_rain') {
             spawnText(this.player.x, this.player.y - 62, `⚡ HIỆP ${this.wave}: MƯA ĐẠN XẠ THỦ!`, '#38bdf8', 19);
           } else if (this.waveEvent === 'kamikaze') {
@@ -2331,21 +2419,28 @@
         else if (!forcedKind) {
           const r = Math.random();
           if (this.waveEvent === 'bullet_rain') {
-            if (r < 0.52) kind = 'shooter';
+            if (r < 0.54) kind = 'shooter';
             else if (r < 0.78) kind = 'fast';
             else kind = 'med';
           } else if (this.waveEvent === 'kamikaze') {
-            if (r < 0.42) kind = 'bomber';
-            else if (r < 0.76) kind = 'charger';
+            if (r < 0.44) kind = 'bomber';
+            else if (r < 0.78) kind = 'charger';
             else kind = 'fast';
           } else {
-            // Mở khóa dần các chủng loại quái khó từ Hiệp 2 và 3
-            if (this.wave >= 3 && r < 0.16) kind = 'bomber';
-            else if (this.wave >= 2 && r < 0.34) kind = 'shooter';
-            else if (this.wave >= 2 && r < 0.48) kind = 'charger';
-            else if (r < 0.72) kind = 'fast';
-            else if (r < 0.90) kind = 'med';
-            else kind = 'heavy';
+            // Mở khóa lần lượt từng loại quái một từ yếu nhất đến mạnh nhất theo từng Hiệp
+            const pool = [{ k: 'fast', w: 34 }];
+            if (this.wave >= 2) pool.push({ k: 'med', w: 26 });
+            if (this.wave >= 3) pool.push({ k: 'shooter', w: 20 });
+            if (this.wave >= 4) pool.push({ k: 'charger', w: 18 });
+            if (this.wave >= 6) pool.push({ k: 'bomber', w: 17 });
+            if (this.wave >= 7) pool.push({ k: 'heavy', w: 14 });
+            const totalW = pool.reduce((s, item) => s + item.w, 0);
+            let roll = r * totalW;
+            kind = pool[pool.length - 1].k;
+            for (let pi = 0; pi < pool.length; pi++) {
+              roll -= pool[pi].w;
+              if (roll <= 0) { kind = pool[pi].k; break; }
+            }
           }
         }
 
@@ -3184,8 +3279,8 @@
             };
           } else {
             const mobNames = {
-              fast: 'Quái Nhanh', med: 'Quái Giáp', heavy: 'Quái Khổng Lồ',
-              shooter: 'Quái Xạ Thủ', charger: 'Quái Lao Húc', bomber: 'Quái Cảm Tử'
+              fast: 'Bọ Lưỡi Cắt', med: 'Khối Giáp Vuông', heavy: 'Kẻ Khổng Lồ Tím',
+              shooter: 'Xạ Thủ Laze', charger: 'Mũi Tên Lao Húc', bomber: 'Bom Cảm Tử'
             };
             GAME.lastKiller = {
               kind: 'mob',
@@ -4638,6 +4733,131 @@
     document.getElementById('btnCloseCodex').addEventListener('click', closeWeaponCodex);
     weaponCodexModal.addEventListener('click', (e) => { if (e.target === weaponCodexModal) closeWeaponCodex(); });
 
+    // Modal Sổ Tay Quái Vật (Monster Codex) sắp xếp từ yếu đến mạnh kèm hình vẽ thật
+    const mobCodexModal = document.getElementById('mobCodexModal');
+    const MOB_CODEX_DATA = [
+      {
+        kind: 'fast', name: 'Bọ Lưỡi Cắt', unlock: 'Từ Hiệp 1',
+        col: '#fb7185', sides: 3, r: 15, hp: 46, dmg: 16, spd: 190, scrap: 2,
+        desc: 'Tốc độ cao, áp sát liên tục theo bầy đàn.'
+      },
+      {
+        kind: 'med', name: 'Khối Giáp Vuông', unlock: 'Từ Hiệp 2',
+        col: '#f59e0b', sides: 4, r: 18, hp: 105, dmg: 24, spd: 135, scrap: 3,
+        desc: 'Lớp vỏ cứng cáp, chịu đòn tốt và húc đau hơn.'
+      },
+      {
+        kind: 'shooter', name: 'Xạ Thủ Laze', unlock: 'Từ Hiệp 3',
+        col: '#06b6d4', sides: 4, r: 16, hp: 85, dmg: 16, spd: 128, scrap: 4,
+        desc: 'Giữ khoảng cách, lượn ngang và bắn đạn đỏ có máu riêng.'
+      },
+      {
+        kind: 'charger', name: 'Mũi Tên Lao Húc', unlock: 'Từ Hiệp 4',
+        col: '#ef4444', sides: 3, r: 17, hp: 98, dmg: 36, spd: 150, scrap: 4,
+        desc: 'Khựng lại vẽ đường laser đỏ cảnh báo rồi lao xuyên cực nhanh.'
+      },
+      {
+        kind: 'bomber', name: 'Bom Cảm Tử', unlock: 'Từ Hiệp 6',
+        col: '#f97316', sides: 6, r: 18, hp: 75, dmg: 44, spd: 175, scrap: 4,
+        desc: 'Chạm vào hoặc bị hạ đều phát nổ diện rộng & văng 6 viên đạn.'
+      },
+      {
+        kind: 'heavy', name: 'Kẻ Khổng Lồ Tím', unlock: 'Từ Hiệp 7',
+        col: '#a855f7', sides: 5, r: 21, hp: 310, dmg: 36, spd: 95, scrap: 7,
+        desc: 'Sinh vật tinh anh siêu trâu máu, thưởng nhiều XP & Phế Liệu.'
+      },
+      {
+        kind: 'boss', name: 'Trùm Đấu Trường (BOSS)', unlock: 'Mỗi 5 Hiệp',
+        col: '#ef4444', sides: 8, r: 22, hp: '1650+', dmg: '34+', spd: '76+', scrap: '60+', isBoss: true,
+        desc: 'Khỏe mạnh dần theo cấp tank! Sở hữu 3 chiêu: Bắn Vòng Đạn, Lao Húc Cảnh Báo, Gọi Đệ và hóa Cuồng Nộ khi dưới 40% máu.'
+      }
+    ];
+    let mobCodexBuilt = false;
+
+    function buildMobCodex() {
+      if (mobCodexBuilt) return;
+      mobCodexBuilt = true;
+      const grid = document.getElementById('mobCodexGrid');
+      grid.innerHTML = '';
+
+      MOB_CODEX_DATA.forEach((m) => {
+        const card = document.createElement('div');
+        card.className = `mob-card ${m.isBoss ? 'boss-card' : ''}`;
+        if (!m.isBoss) card.style.borderColor = `${m.col}55`;
+
+        const cv = document.createElement('canvas');
+        cv.className = 'codex-icon-canvas';
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cv.width = 54 * dpr;
+        cv.height = 54 * dpr;
+        const cctx = cv.getContext('2d');
+        cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Vẽ hình quái thật giống trong trận
+        if (m.isBoss) {
+          cctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+          cctx.beginPath(); cctx.arc(27, 27, 24, 0, Math.PI * 2); cctx.fill();
+          cctx.strokeStyle = '#facc15';
+          cctx.lineWidth = 2;
+          cctx.beginPath(); cctx.arc(27, 27, 21, 0, Math.PI * 2); cctx.stroke();
+        } else if (m.kind === 'bomber') {
+          cctx.fillStyle = 'rgba(249, 115, 22, 0.32)';
+          cctx.beginPath(); cctx.arc(27, 27, 22, 0, Math.PI * 2); cctx.fill();
+        } else {
+          cctx.fillStyle = `${m.col}28`;
+          cctx.beginPath(); cctx.arc(27, 27, m.r + 4, 0, Math.PI * 2); cctx.fill();
+        }
+
+        cctx.fillStyle = m.col;
+        cctx.strokeStyle = m.isBoss ? '#fde047' : (m.kind === 'shooter' ? '#bae6fd' : '#0f172a');
+        cctx.lineWidth = m.isBoss ? 2.8 : 2;
+        drawPoly(cctx, 27, 27, m.isBoss ? 17 : m.r, m.sides, -0.3);
+        cctx.fill();
+        cctx.stroke();
+
+        if (m.kind === 'shooter') {
+          cctx.save();
+          cctx.translate(27, 27);
+          cctx.rotate(-0.3);
+          cctx.fillStyle = '#0f172a';
+          cctx.strokeStyle = '#67e8f9';
+          cctx.lineWidth = 1.6;
+          cctx.fillRect(5, -3.5, 13, 7);
+          cctx.strokeRect(5, -3.5, 13, 7);
+          cctx.restore();
+        }
+
+        const info = document.createElement('div');
+        info.className = 'codex-tier-info';
+        info.style.flex = '1';
+        info.innerHTML = `
+          <div class="mob-head-row">
+            <span class="codex-tier-name" style="color:${m.isBoss ? '#fde047' : m.col};">${m.name}</span>
+            <span class="mob-unlock-tag">${m.unlock}</span>
+          </div>
+          <div class="codex-tier-stats">
+            Máu gốc: <strong>${m.hp}</strong> • ST: <strong>${m.dmg}</strong> • Phế liệu: <strong>+${m.scrap} 🔩</strong>
+          </div>
+          <div class="mob-skill-desc">${m.desc}</div>
+        `;
+
+        card.appendChild(cv);
+        card.appendChild(info);
+        grid.appendChild(card);
+      });
+    }
+
+    function openMobCodex() {
+      buildMobCodex();
+      mobCodexModal.classList.remove('hidden');
+    }
+    function closeMobCodex() {
+      mobCodexModal.classList.add('hidden');
+    }
+    document.getElementById('btnOpenMobCodex').addEventListener('click', openMobCodex);
+    document.getElementById('btnCloseMobCodex').addEventListener('click', closeMobCodex);
+    mobCodexModal.addEventListener('click', (e) => { if (e.target === mobCodexModal) closeMobCodex(); });
+
     document.getElementById('playerNameInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && GAME.status === 'menu') startMatch();
     });
@@ -4674,7 +4894,8 @@
         if (GAME.status === 'playing') openInventoryModal(false);
         else if (GAME.status === 'inventory') closeInventoryModal();
       } else if (e.code === 'Escape') {
-        if (!weaponCodexModal.classList.contains('hidden')) closeWeaponCodex();
+        if (!mobCodexModal.classList.contains('hidden')) closeMobCodex();
+        else if (!weaponCodexModal.classList.contains('hidden')) closeWeaponCodex();
         else if (!guideModal.classList.contains('hidden')) closeGuideModal();
         else if (GAME.status === 'inventory') closeInventoryModal();
       }
