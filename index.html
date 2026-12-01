@@ -836,6 +836,120 @@
       margin-bottom: 4px;
     }
 
+    /* Modal Kho Vũ Khí (Weapon Codex) */
+    .codex-box {
+      width: 100%;
+      max-width: 780px;
+      padding: 20px 22px;
+      border-radius: 22px;
+      text-align: left;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .codex-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 14px 0 16px;
+    }
+
+    .codex-branch {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid rgba(56, 189, 248, 0.25);
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+
+    .codex-branch-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .codex-branch-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .codex-branch-role {
+      font-size: 11.5px;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    .codex-tiers {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+
+    .codex-tier-card {
+      background: rgba(7, 11, 20, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .codex-icon-canvas {
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      background: radial-gradient(circle, rgba(30, 41, 59, 0.85) 0%, rgba(7, 11, 20, 0.95) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      display: block;
+    }
+
+    .codex-tier-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .codex-tier-name {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .codex-tier-stars {
+      font-size: 10.5px;
+      color: #fde047;
+    }
+
+    .codex-tier-stats {
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+
+    .w-tag {
+      cursor: pointer;
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    .w-tag:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.18);
+    }
+
+    @media (max-width: 700px) {
+      .codex-tiers {
+        grid-template-columns: 1fr;
+      }
+    }
+
     @media (max-width: 760px) {
       .lobby-main-grid {
         grid-template-columns: 1fr;
@@ -1332,7 +1446,7 @@
           <span class="glass pill">Khớp: <strong id="hudSockets">1/4</strong></span>
           <span class="glass pill amber" title="Phế Liệu dùng để mua vũ khí trong Cửa Hàng">🔩 <strong id="hudScrap">15</strong></span>
           <span class="glass pill amber">⏱ <strong id="hudTime">00:00</strong></span>
-          <span id="hudBotKillsPill" class="glass pill rose">Bot hạ: <strong id="hudBotKills">0</strong></span>
+          <span id="hudBotKillsPill" class="glass pill rose">Hạ gục: <strong id="hudBotKills">0</strong></span>
           <span id="hudBossKillsPill" class="glass pill violet hidden">Boss hạ: <strong id="hudBossKills">0</strong></span>
           <span class="glass pill emerald" title="Thời gian hồi cục máu ở 4 bục góc map">💚 <strong id="hudHealTimer">02:00</strong></span>
         </div>
@@ -1388,6 +1502,7 @@
         </div>
         <div class="lobby-top-actions">
           <div class="lobby-pill">🏆 Kỷ lục: <strong id="lobbyBestScore">0</strong></div>
+          <button id="btnOpenCodex" type="button" class="icon-btn" title="Xem danh sách các dạng vũ khí trong game">🔫 Kho vũ khí</button>
           <button id="btnLobbyMute" type="button" class="icon-btn" title="Bật / Tắt âm thanh">🔊 Âm thanh</button>
           <button id="btnOpenGuideTop" type="button" class="icon-btn" title="Xem nhanh cách chơi">❓ Cách chơi</button>
         </div>
@@ -1430,13 +1545,13 @@
             <div class="mode-selector">
               <button type="button" class="mode-btn selected" data-mode="pve">
                 <span class="mode-badge">Mỗi 5 hiệp 1 Boss</span>
-                <div class="mode-title">🛡️ Chỉ Quái & Boss</div>
+                <div class="mode-title">🛡️ PVE</div>
                 <div class="mode-desc">Sống sót qua các đợt quái xạ thủ, lao húc, cảm tử và đối đầu Boss cuồng nộ khỏe theo cấp tank.</div>
               </button>
               <button type="button" class="mode-btn" data-mode="arena">
-                <span class="mode-badge">Đua Top Lv .io</span>
-                <div class="mode-title">⚔️ Bot & Quái</div>
-                <div class="mode-desc">Hỗn chiến cùng Bot thông minh, tranh hòm 3 sao giữa map, cướp đồ và leo bảng xếp hạng cấp độ.</div>
+                <span class="mode-badge">Đấu trường .io</span>
+                <div class="mode-title">⚔️ ARENA</div>
+                <div class="mode-desc">Hỗn chiến cùng các tăng thủ khác, tranh hòm 3 sao giữa map, cướp vũ khí và leo bảng xếp hạng cấp độ.</div>
               </button>
             </div>
           </div>
@@ -1476,6 +1591,19 @@
         </div>
       </div>
       <button id="btnCloseGuide" type="button" class="btn-primary">ĐÃ HIỂU — QUAY LẠI SẢNH</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DANH SÁCH KHO VŨ KHÍ ==================== -->
+  <div id="weaponCodexModal" class="overlay hidden">
+    <div class="glass codex-box">
+      <div style="font-size:12px;font-weight:800;color:#fde047;letter-spacing:0.06em;">BÁCH KHOA TRANG BỊ</div>
+      <h2 style="font-size:21px;font-weight:900;margin-top:2px;">🔫 Danh Sách Vũ Khí Trong Game</h2>
+      <p style="font-size:12px;color:#94a3b8;margin-top:4px;">
+        Gom đủ 3 món giống nhau cùng cấp sẽ tự động ghép lên bậc cao hơn — đạn to hơn, trâu máu hơn và uy lực vượt trội!
+      </p>
+      <div id="codexList" class="codex-list"></div>
+      <button id="btnCloseCodex" type="button" class="btn-primary">ĐÓNG KHO VŨ KHÍ</button>
     </div>
   </div>
 
@@ -1523,11 +1651,11 @@
       <div class="stats-grid">
         <div class="stat-cell"><div class="stat-label">Thời gian sống</div><div id="statTime" class="stat-val">00:00</div></div>
         <div class="stat-cell"><div class="stat-label">Cấp Lõi</div><div id="statLevel" class="stat-val">1</div></div>
-        <div class="stat-cell"><div id="statKillsLabel" class="stat-label">Bot đã hạ</div><div id="statBots" class="stat-val" style="color:#fb7185;">0</div></div>
+        <div class="stat-cell"><div id="statKillsLabel" class="stat-label">Đối thủ đã hạ</div><div id="statBots" class="stat-val" style="color:#fb7185;">0</div></div>
         <div class="stat-cell"><div class="stat-label">Lần ghép sao</div><div id="statMerges" class="stat-val" style="color:#fbbf24;">0</div></div>
       </div>
       <div style="font-size: 13px; color: #cbd5e1; margin-bottom: 14px;">
-        <span id="statModeInfo">Chế độ: Chỉ Quái & Boss</span> • Điểm: <strong id="statScore" style="color:#fff;">0</strong> • Kỷ lục: <strong id="statBest" style="color:#38bdf8;">0</strong>
+        <span id="statModeInfo">Chế độ: PVE</span> • Điểm: <strong id="statScore" style="color:#fff;">0</strong> • Kỷ lục: <strong id="statBest" style="color:#38bdf8;">0</strong>
       </div>
 
       <div class="action-row">
@@ -1565,7 +1693,8 @@
       HEAL_PERCENT: 0.6,         // Hồi 60% máu tối đa (tối thiểu +70 HP)
       BOT_NAMES: [
         'SátThủCưa', 'ProTankVN', 'MèoBéo99', 'VuaNamChâm',
-        'BãoTênLửa', 'TăngLiều', 'CyberFox', 'HảiTặcThép', 'KẻHủyDiệt'
+        'BãoTênLửa', 'TăngLiều', 'CyberFox', 'HảiTặcThép', 'KẻHủyDiệt',
+        'HuyGaming', 'NamPro2k', 'LinhCute', 'DucAnh_VN', 'MinhTăng', 'SniperVN'
       ]
     };
 
@@ -1608,7 +1737,7 @@
     const MUTATIONS = [
       { id: 'ricochet', icon: '🎱', name: 'Đạn Nảy', desc: 'Đạn nảy sang mục tiêu khác hoặc tường thêm +1 lần.' },
       { id: 'spin', icon: '🌀', name: 'Máy Xay Thịt', desc: 'Toàn bộ khung xe tự quay tròn nhanh hơn, sát thương Cưa Máy +35%.' },
-      { id: 'domino', icon: '💥', name: 'Hiệu Ứng Domino', desc: 'Quái hoặc Bot khi nổ tung sẽ bắn ra 4 viên đạn xung quanh.' },
+      { id: 'domino', icon: '💥', name: 'Hiệu Ứng Domino', desc: 'Quái hoặc đối thủ khi nổ tung sẽ bắn ra 4 viên đạn xung quanh.' },
       { id: 'magnet', icon: '🧲', name: 'Siêu Nam Châm', desc: 'Phạm vi hút XP & vũ khí +60%, tốc độ di chuyển +12%.' },
       { id: 'overclock', icon: '⚡', name: 'Quá Tải Hỏa Lực', desc: 'Tăng tốc độ bắn của toàn bộ vũ khí +14%.' },
       { id: 'shield', icon: '🛡️', name: 'Giáp Phản Đòn', desc: 'Hồi ngay 25% máu tối đa và tăng máu tối đa +18%.' },
@@ -4327,11 +4456,11 @@
       if (GAME.mode === 'pve') {
         document.getElementById('statKillsLabel').textContent = 'Boss đã hạ';
         document.getElementById('statBots').textContent = GAME.bossKills;
-        document.getElementById('statModeInfo').textContent = `Chỉ Quái & Boss (Hiệp ${GAME.wave})`;
+        document.getElementById('statModeInfo').textContent = `PVE (Hiệp ${GAME.wave})`;
       } else {
-        document.getElementById('statKillsLabel').textContent = 'Bot đã hạ';
+        document.getElementById('statKillsLabel').textContent = 'Đối thủ đã hạ';
         document.getElementById('statBots').textContent = GAME.botKills;
-        document.getElementById('statModeInfo').textContent = 'Đấu Trường Bot & Quái';
+        document.getElementById('statModeInfo').textContent = 'ARENA';
       }
       document.getElementById('statMerges').textContent = p.merges;
       document.getElementById('statScore').textContent = score;
@@ -4340,8 +4469,8 @@
       renderFinalTankPreview();
 
       const modeSummary = GAME.mode === 'pve'
-        ? `🛡️ Chỉ Quái & Boss (Hiệp ${GAME.wave}) | 👑 Boss hạ: ${GAME.bossKills}`
-        : `⚔️ Bot & Quái | 💥 Bot hạ: ${GAME.botKills}`;
+        ? `🛡️ PVE (Hiệp ${GAME.wave}) | 👑 Boss hạ: ${GAME.bossKills}`
+        : `⚔️ ARENA | 💥 Đối thủ hạ: ${GAME.botKills}`;
       lastShareText = `🧲 MAGNETANK.IO | ${title}\n${modeSummary}\n⏱ Sống sót: ${formatTime(GAME.time)} | Cấp Lõi: Lv.${p.level}\n⭐ Ghép sao: ${p.merges} lần | 🏆 Điểm: ${score}\nThử lắp con tăng mạnh hơn mình xem!`;
 
       ui.gameOver.classList.remove('hidden');
@@ -4372,7 +4501,7 @@
       ui.bossHudBar.classList.add('hidden');
       ui.desktopHintText.textContent = isPvE
         ? 'WASD / Mũi tên di chuyển • Phím B/E hoặc 🛒 Cửa hàng để mua & bán vũ khí bằng Phế Liệu • Mỗi 5 hiệp ra Boss • 4 góc map rơi hồi máu mỗi 2 phút!'
-        : 'WASD / Mũi tên di chuyển • Phím B/E hoặc 🛒 Cửa hàng để mua vũ khí bằng Phế Liệu • Hạ Bot cướp đồ & đua Top Lv!';
+        : 'WASD / Mũi tên di chuyển • Phím B/E hoặc 🛒 Cửa hàng để mua vũ khí bằng Phế Liệu • Hạ đối thủ cướp đồ & đua Top Lv!';
     }
 
     // Sự kiện nút bấm
@@ -4425,6 +4554,99 @@
     document.getElementById('btnCloseGuide').addEventListener('click', closeGuideModal);
     guideModal.addEventListener('click', (e) => { if (e.target === guideModal) closeGuideModal(); });
 
+    // Modal Kho Vũ Khí (Weapon Codex) hiển thị 4 nhánh x 3 cấp tiến hóa kèm hình vẽ thật
+    const weaponCodexModal = document.getElementById('weaponCodexModal');
+    const WEAPON_CODEX_META = {
+      mg: { title: 'Nhánh Súng Máy', role: 'Bắn nhanh, sát thương ổn định, cấp 3 bắn đạn Plasma xuyên mục tiêu' },
+      saw: { title: 'Nhánh Cưa Máy', role: 'Cận chiến xoay liên tục, sát thương lớn & đẩy lùi cực mạnh' },
+      missile: { title: 'Nhánh Tên Lửa', role: 'Tự động đuổi mục tiêu, nổ diện rộng & đạn cực trâu máu khi đấu đạn' },
+      tesla: { title: 'Nhánh Lõi Sét', role: 'Giật sét lan tức thì 2–4 mục tiêu gần nhau, không lo bắn trượt' }
+    };
+    let codexBuilt = false;
+
+    function buildWeaponCodex() {
+      if (codexBuilt) return;
+      codexBuilt = true;
+      const list = document.getElementById('codexList');
+      list.innerHTML = '';
+
+      WEAPON_KEYS.forEach((type) => {
+        const w = WEAPONS[type];
+        const meta = WEAPON_CODEX_META[type];
+        const branch = document.createElement('div');
+        branch.className = 'codex-branch';
+        branch.style.borderColor = `${w.color}55`;
+
+        branch.innerHTML = `
+          <div class="codex-branch-head">
+            <div class="codex-branch-title" style="color:${w.color};">${WEAPON_ICONS[type]} ${meta.title}</div>
+            <div class="codex-branch-role">${meta.role}</div>
+          </div>
+          <div class="codex-tiers"></div>
+        `;
+        const tiersWrap = branch.querySelector('.codex-tiers');
+
+        [1, 2, 3].forEach((tier) => {
+          const s = w.tiers[tier];
+          const card = document.createElement('div');
+          card.className = 'codex-tier-card';
+
+          const cv = document.createElement('canvas');
+          cv.className = 'codex-icon-canvas';
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          cv.width = 54 * dpr;
+          cv.height = 54 * dpr;
+          const cctx = cv.getContext('2d');
+          cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          cctx.save();
+          cctx.translate(27, 27);
+          const scale = (type === 'saw' && tier === 3) ? 0.62 : (type === 'saw' && tier === 2 ? 0.78 : 0.92);
+          cctx.scale(scale, scale);
+          drawWeapon(cctx, 0, 0, type, tier, -0.45, 0.35, 0);
+          cctx.restore();
+
+          let statLines = '';
+          if (type === 'mg') {
+            statLines = `ST: <strong>${s.dmg}</strong>${s.count > 1 ? ` ×${s.count}` : ''} • Tốc: ${(1 / s.rate).toFixed(1)}/s<br>Máu đạn: <strong>${s.bulletHp}</strong>${s.extraPierce ? ` • Xuyên +${s.extraPierce}` : ''}`;
+          } else if (type === 'saw') {
+            statLines = `ST: <strong>${s.dmg}</strong> • Bán kính: ${s.r}<br>Đẩy lùi: <strong>${s.kb}</strong>`;
+          } else if (type === 'missile') {
+            statLines = `ST: <strong>${s.dmg}</strong>${s.count > 1 ? ` ×${s.count}` : ''} • Nổ: ${s.splash}<br>Máu đạn: <strong>${s.bulletHp}</strong> • Tầm: ${s.range}`;
+          } else if (type === 'tesla') {
+            statLines = `ST: <strong>${s.dmg}</strong> • Giật lan: <strong>${s.chains} mục tiêu</strong><br>Tầm sét: ${s.range} • Hồi: ${s.rate}s`;
+          }
+
+          const info = document.createElement('div');
+          info.className = 'codex-tier-info';
+          info.innerHTML = `
+            <div class="codex-tier-name" style="color:${w.color};">${s.name}</div>
+            <div class="codex-tier-stars">${'⭐'.repeat(tier)}</div>
+            <div class="codex-tier-stats">${statLines}</div>
+          `;
+
+          card.appendChild(cv);
+          card.appendChild(info);
+          tiersWrap.appendChild(card);
+        });
+
+        list.appendChild(branch);
+      });
+    }
+
+    function openWeaponCodex() {
+      buildWeaponCodex();
+      weaponCodexModal.classList.remove('hidden');
+    }
+    function closeWeaponCodex() {
+      weaponCodexModal.classList.add('hidden');
+    }
+    document.getElementById('btnOpenCodex').addEventListener('click', openWeaponCodex);
+    document.getElementById('btnCloseCodex').addEventListener('click', closeWeaponCodex);
+    weaponCodexModal.addEventListener('click', (e) => { if (e.target === weaponCodexModal) closeWeaponCodex(); });
+    document.querySelectorAll('.showcase-weapons .w-tag').forEach((tag) => {
+      tag.addEventListener('click', openWeaponCodex);
+    });
+
     document.getElementById('playerNameInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && GAME.status === 'menu') startMatch();
     });
@@ -4461,7 +4683,8 @@
         if (GAME.status === 'playing') openInventoryModal(false);
         else if (GAME.status === 'inventory') closeInventoryModal();
       } else if (e.code === 'Escape') {
-        if (!guideModal.classList.contains('hidden')) closeGuideModal();
+        if (!weaponCodexModal.classList.contains('hidden')) closeWeaponCodex();
+        else if (!guideModal.classList.contains('hidden')) closeGuideModal();
         else if (GAME.status === 'inventory') closeInventoryModal();
       }
     });
