@@ -2578,7 +2578,7 @@
           }
         }
 
-        if (this.status === 'playing' && this.pendingLevelUps <= 0) {
+        if (this.status === 'playing' && this.pendingLevelUps <= 0 && this.pendingChestTier <= 0) {
           this.pendingShopOpen = false;
           openInventoryModal(true);
         }
@@ -3016,6 +3016,7 @@
           GAME.shake = Math.max(GAME.shake, 12);
           AUDIO.explode();
           spawnText(m.x, m.y - 34, `🏆 HẠ BOSS HIỆP ${GAME.wave}!`, '#fde047', 21);
+          GAME.pendingChestTier = bossTierVal;
           GAME.advancePvEWave();
           if (GAME.status !== 'gameover') openBossChest(bossTierVal);
         } else if (GAME.wave % 5 !== 0) {
@@ -3233,6 +3234,7 @@
         GAME.pendingChestTier = bossTier;
         return;
       }
+      GAME.pendingChestTier = 0;
       GAME.status = 'chest';
       INPUT.resetJoy();
       INPUT.keys = {};
@@ -3461,9 +3463,14 @@
     }
 
     function closeInventoryModal() {
-      if (GAME.status !== 'inventory') return;
       ui.invModal.classList.add('hidden');
-      GAME.status = 'playing';
+      if (GAME.status === 'inventory' || GAME.status === 'playing') {
+        if (GAME.pendingLevelUps > 0) {
+          openMutationModal();
+        } else {
+          GAME.status = 'playing';
+        }
+      }
     }
 
     /* =========================================================================
