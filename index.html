@@ -1659,6 +1659,7 @@
         </div>
         <div class="mini-pills">
           <span class="glass pill">Khớp: <strong id="hudSockets">1/4</strong></span>
+          <span class="glass pill" title="Khay Drone bay riêng quanh xe">🛸 Drone: <strong id="hudDrones">0/3</strong></span>
           <span class="glass pill amber" title="Phế Liệu dùng để mua vũ khí trong Cửa Hàng">🔩 <strong id="hudScrap">15</strong></span>
           <span class="glass pill amber">⏱ <strong id="hudTime">00:00</strong></span>
           <span id="hudBotKillsPill" class="glass pill rose">Hạ gục: <strong id="hudBotKills">0</strong></span>
@@ -1903,6 +1904,9 @@
       </div>
 
       <div id="shopOffers" class="shop-offers"></div>
+
+      <div class="shop-divider">🛸 KHAY DRONE BAY RIÊNG (TỐI ĐA 3 — KHÔNG CHIẾM KHỚP XE)</div>
+      <div id="droneGrid" class="inv-grid"></div>
 
       <div class="shop-divider">KHỚP VŨ KHÍ ĐANG GẮN — BÁN LẠI ĐỂ HOÀN 50% PHẾ LIỆU</div>
       <div id="invSummary" class="inv-summary"></div>
@@ -2322,7 +2326,10 @@
     }
 
     function createModule(type, tier = 1) {
-      return { type, tier, ang: 0, cd: Math.random() * 0.2, recoil: 0, spin: Math.random() * 6.28 };
+      return {
+        type, tier, ang: 0, cd: Math.random() * 0.2, recoil: 0, spin: Math.random() * 6.28,
+        hx: 0, hy: 0, hoverInit: false
+      };
     }
 
     function createTank(isPlayer, name, x, y, startLevel = 1) {
@@ -2346,9 +2353,11 @@
         orbSawRot: 0,
         orbSawSpin: 0,
         orbSawCd: 0,
+        droneOrbit: Math.random() * 6.28,
         hitFlash: 0,
         ramCd: 0,
         sockets: new Array(spec.sockets).fill(null),
+        droneSlots: new Array(3).fill(null),
         color: isPlayer ? '#0ea5e9' : '#f43f5e',
         score: 0,
         merges: 0,
@@ -2400,11 +2409,12 @@
     }
 
     function canMagnetize(tank, type, tier) {
-      if (tank.sockets.some((s) => s === null)) return true;
+      const list = type === 'drone' ? tank.droneSlots : tank.sockets;
+      if (list.some((s) => s === null)) return true;
       if (tier < 3) {
         let c = 0;
-        for (let i = 0; i < tank.sockets.length; i++) {
-          const m = tank.sockets[i];
+        for (let i = 0; i < list.length; i++) {
+          const m = list[i];
           if (m && m.type === type && m.tier === tier) c++;
         }
         if (c >= 2) return true;
@@ -2412,22 +2422,22 @@
       return false;
     }
 
-    function checkAutoMerge(tank) {
+    function mergeSlotList(tank, list) {
       let merged = true;
       while (merged) {
         merged = false;
         for (const type of WEAPON_KEYS) {
           for (let tier = 1; tier <= 2; tier++) {
             const idxs = [];
-            for (let i = 0; i < tank.sockets.length; i++) {
-              const m = tank.sockets[i];
+            for (let i = 0; i < list.length; i++) {
+              const m = list[i];
               if (m && m.type === type && m.tier === tier) idxs.push(i);
             }
             if (idxs.length >= 3) {
               const newTier = tier + 1;
-              tank.sockets[idxs[0]] = createModule(type, newTier);
-              tank.sockets[idxs[1]] = null;
-              tank.sockets[idxs[2]] = null;
+              list[idxs[0]] = createModule(type, newTier);
+              list[idxs[1]] = null;
+              list[idxs[2]] = null;
               tank.merges++;
               tank.score += newTier * 150;
               if (tank.isPlayer) {
@@ -2443,36 +2453,52 @@
           if (merged) break;
         }
       }
+    }
+
+    function checkAutoMerge(tank) {
+      mergeSlotList(tank, tank.sockets);
+      if (tank.droneSlots) mergeSlotList(tank, tank.droneSlots);
       checkWeaponEvolutions(tank);
     }
 
     function checkWeaponEvolutions(tank) {
-      if (!tank || !tank.sockets) return;
-      for (let i = 0; i < tank.sockets.length; i++) {
-        const m = tank.sockets[i];
-        if (!m || m.tier !== 3) continue;
-        const w = WEAPONS[m.type];
-        if (w.evo && tank.mut[w.evo.mutId] > 0) {
-          m.tier = 4;
-          tank.merges++;
-          tank.score += 500;
-          if (tank.isPlayer) {
-            GAME.shake = Math.max(GAME.shake, 13);
-            spawnParticles(tank.x, tank.y, '#ef4444', 34, 280, 6);
-            spawnText(tank.x, tank.y - tank.coreR - 34, `🔴 TIẾN HÓA EVO: ${w.tiers[4].name.replace(' (EVO)', '')}!`, '#fca5a5', 20);
-            AUDIO.merge(3);
+      if (!tank) return;
+      const lists = [tank.sockets, tank.droneSlots].filter(Boolean);
+      for (const list of lists) {
+        for (let i = 0; i < list.length; i++) {
+          const m = list[i];
+          if (!m || m.tier !== 3) continue;
+          const w = WEAPONS[m.type];
+          if (w && w.evo && tank.mut[w.evo.mutId] > 0) {
+            m.tier = 4;
+            tank.merges++;
+            tank.score += 500;
+            if (tank.isPlayer) {
+              GAME.shake = Math.max(GAME.shake, 13);
+              spawnParticles(tank.x, tank.y, '#ef4444', 34, 280, 6);
+              spawnText(tank.x, tank.y - tank.coreR - 34, `🔴 TIẾN HÓA EVO: ${w.tiers[4].name.replace(' (EVO)', '')}!`, '#fca5a5', 20);
+              AUDIO.merge(3);
+            }
           }
         }
       }
     }
 
     function attachModule(tank, type, tier) {
-      const empty = tank.sockets.findIndex((s) => s === null);
+      const isDrone = type === 'drone';
+      const list = isDrone ? tank.droneSlots : tank.sockets;
+      const empty = list.findIndex((s) => s === null);
       if (empty !== -1) {
-        tank.sockets[empty] = createModule(type, tier);
+        const mod = createModule(type, tier);
+        if (isDrone) {
+          mod.hx = tank.x;
+          mod.hy = tank.y;
+          mod.hoverInit = true;
+        }
+        list[empty] = mod;
         tank.score += tier * 50;
         if (tank.isPlayer) {
-          const pos = getSocketWorldPos(tank, empty);
+          const pos = isDrone ? { x: tank.x, y: tank.y - tank.coreR - 20 } : getSocketWorldPos(tank, empty);
           spawnParticles(pos.x, pos.y, '#fef08a', 10, 150, 3);
           spawnText(pos.x, pos.y - 16, `+${WEAPONS[type].tiers[tier].name}`, WEAPONS[type].color, 13);
           AUDIO.snap();
@@ -2480,17 +2506,23 @@
         checkAutoMerge(tank);
         return true;
       }
-      // Smart Merge khi đầy khớp
+      // Smart Merge khi đầy khớp / đầy khay Drone
       if (tier < 3) {
         const idxs = [];
-        for (let i = 0; i < tank.sockets.length; i++) {
-          const m = tank.sockets[i];
+        for (let i = 0; i < list.length; i++) {
+          const m = list[i];
           if (m && m.type === type && m.tier === tier) idxs.push(i);
         }
         if (idxs.length >= 2) {
           const newTier = tier + 1;
-          tank.sockets[idxs[0]] = createModule(type, newTier);
-          tank.sockets[idxs[1]] = null;
+          const mod = createModule(type, newTier);
+          if (isDrone) {
+            mod.hx = tank.x;
+            mod.hy = tank.y;
+            mod.hoverInit = true;
+          }
+          list[idxs[0]] = mod;
+          list[idxs[1]] = null;
           tank.merges++;
           tank.score += newTier * 160;
           if (tank.isPlayer) {
@@ -3100,8 +3132,8 @@
       const botScrap = (16 + bot.level * 4) * (bot.isNemesis ? 2 : 1);
       spawnScrap(bot.x, bot.y, botScrap, 4);
 
-      // CƠ CHẾ CƯỚP ĐỒ: Rụng 2-4 mô-đun đang gắn trên Bot ra đất!
-      const equipped = bot.sockets.filter(Boolean);
+      // CƠ CHẾ CƯỚP ĐỒ: Rụng 2-4 mô-đun đang gắn trên đối thủ (gồm cả Drone) ra đất!
+      const equipped = [...bot.sockets.filter(Boolean), ...(bot.droneSlots ? bot.droneSlots.filter(Boolean) : [])];
       const lootCount = Math.min(equipped.length, 2 + Math.floor(Math.random() * 3));
       for (let i = 0; i < lootCount; i++) {
         const mod = equipped[i];
@@ -3167,6 +3199,7 @@
       mutGrid: document.getElementById('mutationGrid'),
       invModal: document.getElementById('inventoryModal'),
       invGrid: document.getElementById('invGrid'),
+      droneGrid: document.getElementById('droneGrid'),
       invSummary: document.getElementById('invSummary'),
       shopTitle: document.getElementById('shopTitle'),
       shopSubtitle: document.getElementById('shopSubtitle'),
@@ -3183,6 +3216,7 @@
       hudHpBar: document.getElementById('hudHpBar'),
       hudHpText: document.getElementById('hudHpText'),
       hudSockets: document.getElementById('hudSockets'),
+      hudDrones: document.getElementById('hudDrones'),
       hudTime: document.getElementById('hudTime'),
       hudBotKills: document.getElementById('hudBotKills'),
       hudBotKillsPill: document.getElementById('hudBotKillsPill'),
@@ -3387,10 +3421,11 @@
         const canFit = canMagnetize(p, offer.type, offer.tier);
         const canAfford = GAME.scrap >= price;
 
-        // Kiểm tra xem mua món này có kích hoạt Ghép 3 Sao ngay không
+        // Kiểm tra xem mua món này có kích hoạt Ghép 3 Sao ngay không (tính cả khay Drone riêng)
+        const targetList = offer.type === 'drone' ? p.droneSlots : p.sockets;
         let sameCount = 0;
-        for (let i = 0; i < p.sockets.length; i++) {
-          const sm = p.sockets[i];
+        for (let i = 0; i < targetList.length; i++) {
+          const sm = targetList[i];
           if (sm && sm.type === offer.type && sm.tier === offer.tier) sameCount++;
         }
         const willMerge = offer.tier < 3 && sameCount >= 2;
@@ -3406,7 +3441,7 @@
             <div class="inv-slot-idx">Bấm Đổi hàng để làm mới</div>
           `;
         } else {
-          const btnLabel = !canFit ? 'Đầy khớp (Bán bớt)' : `Mua • ${price} 🔩`;
+          const btnLabel = !canFit ? (offer.type === 'drone' ? 'Đầy khay Drone' : 'Đầy khớp (Bán bớt)') : `Mua • ${price} 🔩`;
           card.innerHTML = `
             ${willMerge ? '<div class="shop-card-tag">✨ GHÉP SAO NGAY!</div>' : ''}
             <div style="font-size:24px;line-height:1;">${WEAPON_ICONS[offer.type]}</div>
@@ -3421,13 +3456,12 @@
 
       // Thống kê số lượng từng loại + cấp để người chơi dễ canh ghép 3 sao
       const counts = {};
-      for (let i = 0; i < p.sockets.length; i++) {
-        const m = p.sockets[i];
-        if (!m) continue;
+      [...p.sockets, ...(p.droneSlots || [])].forEach((m) => {
+        if (!m) return;
         const key = `${m.type}_${m.tier}`;
         if (!counts[key]) counts[key] = { type: m.type, tier: m.tier, n: 0 };
         counts[key].n++;
-      }
+      });
 
       const entries = Object.values(counts).sort((a, b) => (b.n - a.n) || (b.tier - a.tier));
       ui.invSummary.innerHTML = entries.length
@@ -3437,6 +3471,31 @@
             return `<span class="inv-chip ${almost ? 'almost' : ''}">${WEAPON_ICONS[e.type]} ${spec.name} ${'⭐'.repeat(e.tier)} ×${e.n}${almost ? ' (thiếu 1 ghép sao!)' : ''}</span>`;
           }).join('')
         : '<span class="inv-chip">Chưa gắn vũ khí nào — hãy mua vũ khí ở trên!</span>';
+
+      // Khay Drone bay riêng (3 ô)
+      ui.droneGrid.innerHTML = '';
+      p.droneSlots.forEach((mod, idx) => {
+        const cell = document.createElement('div');
+        if (!mod) {
+          cell.className = 'inv-slot empty';
+          cell.innerHTML = `<div class="inv-slot-idx">DRONE #${idx + 1}</div><div>Trống</div>`;
+        } else {
+          const w = WEAPONS[mod.type];
+          const spec = w.tiers[mod.tier];
+          const sellVal = GAME.getWeaponSellPrice(mod.tier);
+          cell.className = 'inv-slot';
+          cell.style.borderColor = mod.tier === 4 ? '#ef4444' : w.color;
+          cell.innerHTML = `
+            <div class="inv-slot-idx">DRONE #${idx + 1}</div>
+            <div style="font-size:20px;line-height:1;">${WEAPON_ICONS[mod.type]}</div>
+            <div class="inv-slot-name" style="color:${mod.tier === 4 ? '#fca5a5' : w.color};">${spec.name}</div>
+            <div class="inv-slot-stars">${mod.tier === 4 ? '🔴 EVO' : '⭐'.repeat(mod.tier)}</div>
+            <button type="button" class="inv-detach-btn">Bán (+${sellVal} 🔩)</button>
+          `;
+          cell.querySelector('.inv-detach-btn').addEventListener('click', () => sellPlayerModule(idx, true));
+        }
+        ui.droneGrid.appendChild(cell);
+      });
 
       // Danh sách toàn bộ khớp trên khung xe (nút Bán lấy lại 50% Phế Liệu)
       ui.invGrid.innerHTML = '';
@@ -3450,15 +3509,15 @@
           const spec = w.tiers[mod.tier];
           const sellVal = GAME.getWeaponSellPrice(mod.tier);
           cell.className = 'inv-slot';
-          cell.style.borderColor = w.color;
+          cell.style.borderColor = mod.tier === 4 ? '#ef4444' : w.color;
           cell.innerHTML = `
             <div class="inv-slot-idx">KHỚP #${idx + 1}</div>
             <div style="font-size:20px;line-height:1;">${WEAPON_ICONS[mod.type]}</div>
-            <div class="inv-slot-name" style="color:${w.color};">${spec.name}</div>
-            <div class="inv-slot-stars">${'⭐'.repeat(mod.tier)}</div>
+            <div class="inv-slot-name" style="color:${mod.tier === 4 ? '#fca5a5' : w.color};">${spec.name}</div>
+            <div class="inv-slot-stars">${mod.tier === 4 ? '🔴 EVO' : '⭐'.repeat(mod.tier)}</div>
             <button type="button" class="inv-detach-btn">Bán (+${sellVal} 🔩)</button>
           `;
-          cell.querySelector('.inv-detach-btn').addEventListener('click', () => sellPlayerModule(idx));
+          cell.querySelector('.inv-detach-btn').addEventListener('click', () => sellPlayerModule(idx, false));
         }
         ui.invGrid.appendChild(cell);
       });
@@ -3477,6 +3536,7 @@
       attachModule(p, offer.type, offer.tier);
 
       ui.hudSockets.textContent = `${p.sockets.filter(Boolean).length}/${p.sockets.length}`;
+      ui.hudDrones.textContent = `${p.droneSlots.filter(Boolean).length}/${p.droneSlots.length}`;
       renderInventoryModal();
     }
 
@@ -3489,21 +3549,23 @@
       renderInventoryModal();
     }
 
-    function sellPlayerModule(idx) {
+    function sellPlayerModule(idx, isDrone = false) {
       const p = GAME.player;
-      if (!p || !p.sockets[idx]) return;
+      const list = isDrone ? p.droneSlots : p.sockets;
+      if (!p || !list || !list[idx]) return;
 
-      const mod = p.sockets[idx];
+      const mod = list[idx];
       const sellVal = GAME.getWeaponSellPrice(mod.tier);
-      const pos = getSocketWorldPos(p, idx);
+      const pos = isDrone ? { x: mod.hx || p.x, y: mod.hy || p.y } : getSocketWorldPos(p, idx);
 
-      p.sockets[idx] = null;
+      list[idx] = null;
       GAME.scrap += sellVal;
       spawnParticles(pos.x, pos.y, '#fde047', 12, 160, 3.2);
       spawnText(p.x, p.y - p.coreR - 22, `Bán +${sellVal} 🔩`, '#fde047', 15);
       AUDIO.detach();
 
       ui.hudSockets.textContent = `${p.sockets.filter(Boolean).length}/${p.sockets.length}`;
+      ui.hudDrones.textContent = `${p.droneSlots.filter(Boolean).length}/${p.droneSlots.length}`;
       renderInventoryModal();
     }
 
@@ -3716,33 +3778,64 @@
         const mod = tank.sockets[i];
         if (!mod || !WEAPONS[mod.type]) continue;
         const pos = getSocketWorldPos(tank, i);
-        const spec = WEAPONS[mod.type].tiers[mod.tier];
-        if (mod.recoil > 0) mod.recoil = Math.max(0, mod.recoil - dt * 36);
-        if (mod.cd > 0) mod.cd -= dt;
+        fireWeaponModule(tank, mod, pos, dt, fireMult, techDmgMult, heMult);
+      }
 
-        // Các vũ khí tầm xa (được khuếch đại tầm bắn bởi Lõi Khuếch Đại)
-        let aimAng = null;
-        const effRange = spec.range * heMult;
-        const target = findTargetsFor(tank, pos.x, pos.y, effRange, true);
-
-        if (tank.isPlayer && INPUT.mouseAim && (mod.type === 'mg' || mod.type === 'missile')) {
-          const wx = GAME.cam.x + (INPUT.mouseX - viewW / 2) / GAME.cam.zoom;
-          const wy = GAME.cam.y + (INPUT.mouseY - viewH / 2) / GAME.cam.zoom;
-          aimAng = Math.atan2(wy - pos.y, wx - pos.x);
-        } else if (target) {
-          if (target.type === 'bullet' && (mod.type === 'mg' || mod.type === 'missile')) {
-            // Ngắm đón đầu nhẹ để tăng tỷ lệ bắn chặn đạn địch đang bay tới
-            const dist = Math.hypot(target.ref.x - pos.x, target.ref.y - pos.y);
-            const tLead = Math.min(0.25, dist / (spec.spd || 700));
-            aimAng = Math.atan2(target.ref.y + target.ref.vy * tLead - pos.y, target.ref.x + target.ref.vx * tLead - pos.x);
-          } else {
-            aimAng = Math.atan2(target.ref.y - pos.y, target.ref.x - pos.x);
-          }
+      // Khay Drone bay lơ lửng độc lập xung quanh xe tăng
+      if (tank.droneSlots) {
+        tank.droneOrbit = (tank.droneOrbit || 0) + 1.15 * dt;
+        const activeDrones = [];
+        for (let i = 0; i < tank.droneSlots.length; i++) {
+          if (tank.droneSlots[i]) activeDrones.push({ mod: tank.droneSlots[i], idx: i });
         }
+        const nDrones = activeDrones.length;
+        for (let k = 0; k < nDrones; k++) {
+          const { mod } = activeDrones[k];
+          const a = tank.droneOrbit + (k / nDrones) * Math.PI * 2;
+          const hoverR = tank.coreR + 68;
+          const targetX = tank.x + Math.cos(a) * hoverR;
+          const targetY = tank.y + Math.sin(a) * hoverR + Math.sin(GAME.time * 4 + k * 2) * 5;
+          if (!mod.hoverInit) {
+            mod.hx = targetX;
+            mod.hy = targetY;
+            mod.hoverInit = true;
+          } else {
+            mod.hx += (targetX - mod.hx) * Math.min(1, dt * 7);
+            mod.hy += (targetY - mod.hy) * Math.min(1, dt * 7);
+          }
+          mod.spin += 18 * dt;
+          fireWeaponModule(tank, mod, { x: mod.hx, y: mod.hy, baseAng: a }, dt, fireMult, techDmgMult, heMult);
+        }
+      }
+    }
 
-        if (aimAng !== null) {
-          mod.ang = aimAng;
-          if (mod.cd <= 0 && (target || (tank.isPlayer && INPUT.mouseAim))) {
+    function fireWeaponModule(tank, mod, pos, dt, fireMult, techDmgMult, heMult) {
+      const spec = WEAPONS[mod.type].tiers[mod.tier];
+      if (mod.recoil > 0) mod.recoil = Math.max(0, mod.recoil - dt * 36);
+      if (mod.cd > 0) mod.cd -= dt;
+
+      // Các vũ khí tầm xa (được khuếch đại tầm bắn bởi Lõi Khuếch Đại)
+      let aimAng = null;
+      const effRange = spec.range * heMult;
+      const target = findTargetsFor(tank, pos.x, pos.y, effRange, true);
+
+      if (tank.isPlayer && INPUT.mouseAim && (mod.type === 'mg' || mod.type === 'missile')) {
+        const wx = GAME.cam.x + (INPUT.mouseX - viewW / 2) / GAME.cam.zoom;
+        const wy = GAME.cam.y + (INPUT.mouseY - viewH / 2) / GAME.cam.zoom;
+        aimAng = Math.atan2(wy - pos.y, wx - pos.x);
+      } else if (target) {
+        if (target.type === 'bullet' && (mod.type === 'mg' || mod.type === 'missile')) {
+          const dist = Math.hypot(target.ref.x - pos.x, target.ref.y - pos.y);
+          const tLead = Math.min(0.25, dist / (spec.spd || 700));
+          aimAng = Math.atan2(target.ref.y + target.ref.vy * tLead - pos.y, target.ref.x + target.ref.vx * tLead - pos.x);
+        } else {
+          aimAng = Math.atan2(target.ref.y - pos.y, target.ref.x - pos.x);
+        }
+      }
+
+      if (aimAng !== null) {
+        mod.ang = aimAng;
+        if (mod.cd <= 0 && (target || (tank.isPlayer && INPUT.mouseAim))) {
             mod.cd = spec.rate / fireMult;
             mod.recoil = 6;
 
@@ -3860,7 +3953,7 @@
                   tb.r = Math.max(tb.baseR * 0.65, tb.baseR * (0.65 + 0.35 * (tb.hp / tb.maxHp)));
                 }
                 POOLS.bolts.spawn((bt) => { bt.pts = pts; bt.col = boltCol; bt.maxLife = 0.16; bt.life = 0.16; });
-                continue;
+                return;
               }
               const hitSet = new Set();
               let curX = pos.x, curY = pos.y;
@@ -3905,7 +3998,6 @@
         } else {
           mod.ang = pos.baseAng;
         }
-      }
     }
 
     function handleTankDeath(victim, killer) {
@@ -5020,6 +5112,28 @@
         }
       }
 
+      // Khay Drone bay lơ lửng độc lập xung quanh xe tăng
+      if (tank.droneSlots) {
+        for (let i = 0; i < tank.droneSlots.length; i++) {
+          const dMod = tank.droneSlots[i];
+          if (!dMod) continue;
+          const dx = dMod.hoverInit ? dMod.hx : (tank.x + Math.cos(i * 2.1) * (tank.coreR + 68));
+          const dy = dMod.hoverInit ? dMod.hy : (tank.y + Math.sin(i * 2.1) * (tank.coreR + 68));
+          const isEvo = dMod.tier === 4;
+          c.save();
+          c.strokeStyle = isEvo ? 'rgba(239, 68, 68, 0.25)' : 'rgba(45, 212, 191, 0.22)';
+          c.lineWidth = 1.5;
+          c.setLineDash([4, 4]);
+          c.beginPath(); c.moveTo(tank.x, tank.y); c.lineTo(dx, dy); c.stroke();
+          c.setLineDash([]);
+          // Bóng nhẹ dưới drone
+          c.fillStyle = 'rgba(0, 0, 0, 0.32)';
+          c.beginPath(); c.arc(dx, dy + 8, 9, 0, Math.PI * 2); c.fill();
+          c.restore();
+          drawWeapon(c, dx, dy, 'drone', dMod.tier, dMod.ang, dMod.spin, dMod.recoil);
+        }
+      }
+
       if (showName) {
         // Thanh máu & Tên
         const bw = 54;
@@ -5450,6 +5564,7 @@
       ui.hudHpText.textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`;
 
       ui.hudSockets.textContent = `${p.sockets.filter(Boolean).length}/${p.sockets.length}`;
+      ui.hudDrones.textContent = `${p.droneSlots.filter(Boolean).length}/${p.droneSlots.length}`;
       ui.hudScrap.textContent = GAME.scrap;
       ui.hudTime.textContent = formatTime(GAME.time);
       ui.hudBotKills.textContent = GAME.botKills;
@@ -5507,7 +5622,7 @@
 
     function computeFunnyTitle() {
       const counts = { mg: 0, missile: 0, tesla: 0, molotov: 0, drone: 0, ball: 0, boomerang: 0 };
-      GAME.player.sockets.forEach((m) => { if (m && counts[m.type] !== undefined) counts[m.type] += m.tier; });
+      [...GAME.player.sockets, ...(GAME.player.droneSlots || [])].forEach((m) => { if (m && counts[m.type] !== undefined) counts[m.type] += m.tier; });
       if (GAME.botKills >= 4) return '🏴‍☠️ Kẻ Cướp Đồ Chuyên Nghiệp';
       if (GAME.player.mut.spin >= 3) return '🪚 Cơn Lốc Lưỡi Cưa Hộ Thể';
       const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
@@ -6278,10 +6393,12 @@
         const t = createTank(true, 'MAGNETANK', 124, 124, 8);
         t.mut.spin = 3;
         const loadout = [
-          ['mg', 4], ['missile', 3], ['tesla', 3], ['mg', 3],
-          ['missile', 2], ['tesla', 2], ['mg', 2], ['tesla', 2]
+          ['mg', 4], ['missile', 3], ['tesla', 3], ['molotov', 3],
+          ['ball', 2], ['boomerang', 2], ['mg', 2], ['tesla', 2]
         ];
         t.sockets = loadout.map(([type, tier]) => createModule(type, tier));
+        t.droneSlots[0] = createModule('drone', 3);
+        t.droneSlots[1] = createModule('drone', 4);
         this.tank = t;
 
         this.orbiters = Array.from({ length: 10 }, (_, i) => ({
@@ -6328,10 +6445,21 @@
           c.fill();
         }
 
-        // Xoay xe tăng, Lưỡi Cưa Hộ Thể & các vũ khí
+        // Xoay xe tăng, Lưỡi Cưa Hộ Thể, Drone bay & các vũ khí
         this.tank.frameRot += dt * 0.45;
         this.tank.orbSawRot = (this.tank.orbSawRot || 0) + dt * 2.2;
         this.tank.orbSawSpin = (this.tank.orbSawSpin || 0) + dt * 12;
+        this.tank.droneOrbit = (this.tank.droneOrbit || 0) + dt * 1.1;
+        this.tank.droneSlots.forEach((dMod, idx) => {
+          if (!dMod) return;
+          const a = this.tank.droneOrbit + idx * Math.PI;
+          dMod.hx = 124 + Math.cos(a) * (this.tank.coreR + 68);
+          dMod.hy = 124 + Math.sin(a) * (this.tank.coreR + 68) + Math.sin(this.t * 4 + idx * 2) * 4;
+          dMod.hoverInit = true;
+          dMod.ang = (this.aimX !== null && this.aimY !== null)
+            ? Math.atan2(this.aimY - dMod.hy, this.aimX - dMod.hx)
+            : a;
+        });
         for (let i = 0; i < this.tank.sockets.length; i++) {
           const mod = this.tank.sockets[i];
           if (!mod) continue;
