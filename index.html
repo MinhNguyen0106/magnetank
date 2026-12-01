@@ -3953,7 +3953,7 @@
                   tb.r = Math.max(tb.baseR * 0.65, tb.baseR * (0.65 + 0.35 * (tb.hp / tb.maxHp)));
                 }
                 POOLS.bolts.spawn((bt) => { bt.pts = pts; bt.col = boltCol; bt.maxLife = 0.16; bt.life = 0.16; });
-                continue;
+                return;
               }
               const hitSet = new Set();
               let curX = pos.x, curY = pos.y;
