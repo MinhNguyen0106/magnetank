@@ -886,8 +886,13 @@
 
     .codex-tiers {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 9px;
+    }
+
+    .codex-tier-card.evo-card {
+      background: linear-gradient(145deg, rgba(127, 29, 29, 0.45), rgba(15, 23, 42, 0.92));
+      border-color: rgba(239, 68, 68, 0.65);
     }
 
     .codex-tier-card {
@@ -944,13 +949,163 @@
       filter: brightness(1.18);
     }
 
-    @media (max-width: 700px) {
+    @media (max-width: 760px) {
       .codex-tiers {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, 1fr);
       }
       .mob-codex-grid {
         grid-template-columns: 1fr;
       }
+    }
+    @media (max-width: 500px) {
+      .codex-tiers {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Cảnh báo Boss toàn màn hình (Survivor.io style) */
+    .boss-alert-banner {
+      position: fixed;
+      top: 74px;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent 0%, rgba(220, 38, 38, 0.88) 18%, rgba(185, 28, 28, 0.95) 50%, rgba(220, 38, 38, 0.88) 82%, transparent 100%);
+      border-top: 2px solid #fde047;
+      border-bottom: 2px solid #fde047;
+      padding: 10px 16px;
+      text-align: center;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: clamp(14px, 3vw, 20px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #fef08a;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      animation: bossPulse 0.45s ease-in-out infinite alternate;
+    }
+    @keyframes bossPulse {
+      from { opacity: 0.78; transform: scaleY(0.98); }
+      to { opacity: 1; transform: scaleY(1.02); }
+    }
+
+    /* Modal Rương Báu Boss (Lucky Chest) */
+    .chest-box {
+      width: 100%;
+      max-width: 560px;
+      padding: 22px;
+      border-radius: 22px;
+      text-align: center;
+      border: 2px solid rgba(250, 204, 21, 0.65);
+      box-shadow: 0 0 40px rgba(250, 204, 21, 0.22);
+    }
+
+    .chest-rewards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0 18px;
+    }
+
+    .chest-slot {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid rgba(250, 204, 21, 0.45);
+      border-radius: 14px;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Cây Công Nghệ Vĩnh Viễn (Tech Tree) */
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0 16px;
+    }
+
+    .tech-card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tech-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tech-lvl-tag {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fde047;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      border-radius: 99px;
+      padding: 2px 8px;
+    }
+
+    .tech-up-btn {
+      width: 100%;
+      padding: 7px 10px;
+      border: none;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .tech-up-btn:disabled {
+      background: rgba(51, 65, 85, 0.8);
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    /* Bảng thống kê sát thương vũ khí ở Game Over */
+    .dmg-breakdown {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .dmg-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      margin-top: 5px;
+    }
+
+    .dmg-bar-bg {
+      flex: 1;
+      height: 7px;
+      background: rgba(30, 41, 59, 0.9);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .dmg-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+    }
+
+    @media (max-width: 600px) {
+      .chest-rewards-grid, .tech-grid { grid-template-columns: 1fr; }
     }
 
     /* Sổ Tay Quái Vật (Monster Codex) */
@@ -1540,6 +1695,9 @@
       </div>
     </div>
 
+    <!-- Dải băng cảnh báo Boss toàn màn hình -->
+    <div id="bossAlertBanner" class="boss-alert-banner hidden">⚠️ CẢNH BÁO: BOSS ĐANG TIẾN VÀO ĐẤU TRƯỜNG ⚠️</div>
+
     <div class="hud-bottom">
       <div id="desktopHintText" class="glass desktop-hint">WASD / Mũi tên di chuyển • Lướt gần bộ phận rơi để hít & tự ghép 3 sao • 4 góc map có bục rơi cục hồi máu mỗi 2 phút!</div>
       <div class="glass minimap-wrap">
@@ -1562,6 +1720,8 @@
         </div>
         <div class="lobby-top-actions">
           <div class="lobby-pill">🏆 Kỷ lục: <strong id="lobbyBestScore">0</strong></div>
+          <div class="lobby-pill">⚙️ Công nghệ: <strong id="lobbyTechPoints">0</strong></div>
+          <button id="btnOpenTech" type="button" class="icon-btn" title="Nâng cấp chỉ số vĩnh viễn bằng Điểm Công Nghệ">🛠️ Công nghệ</button>
           <button id="btnOpenCodex" type="button" class="icon-btn" title="Xem danh sách các dạng vũ khí trong game">🔫 Kho vũ khí</button>
           <button id="btnOpenMobCodex" type="button" class="icon-btn" title="Xem Sổ Tay Quái Vật theo thứ tự từ yếu đến mạnh">👾 Sổ tay quái</button>
           <button id="btnLobbyMute" type="button" class="icon-btn" title="Bật / Tắt âm thanh">🔊 Âm thanh</button>
@@ -1674,6 +1834,37 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL CÂY CÔNG NGHỆ VĨNH VIỄN (TECH TREE) ==================== -->
+  <div id="techModal" class="overlay hidden">
+    <div class="glass codex-box" style="max-width: 640px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:12px;font-weight:800;color:#38bdf8;letter-spacing:0.06em;">NÂNG CẤP VĨNH VIỄN NGOÀI SẢNH</div>
+          <h2 style="font-size:21px;font-weight:900;margin-top:2px;">🛠️ Cây Công Nghệ Lõi</h2>
+        </div>
+        <div class="shop-scrap-badge">⚙️ Điểm Công Nghệ: <span id="techModalPoints">0</span></div>
+      </div>
+      <p style="font-size:12px;color:#94a3b8;margin-top:4px;">
+        Mỗi trận đấu đều thưởng Điểm Công Nghệ (⚙️) để nâng cấp sức mạnh gốc vĩnh viễn cho mọi ván chơi sau!
+      </p>
+      <div id="techGrid" class="tech-grid"></div>
+      <button id="btnCloseTech" type="button" class="btn-primary">QUAY LẠI SẢNH</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL RƯƠNG BÁU BOSS (LUCKY CHEST) ==================== -->
+  <div id="bossChestModal" class="overlay hidden">
+    <div class="glass chest-box">
+      <div style="font-size:12px;font-weight:800;color:#fde047;letter-spacing:0.08em;">CHIẾN LỢI PHẨM ĐẶC BIỆT</div>
+      <h2 style="font-size:22px;font-weight:900;margin-top:2px;">🎁 RƯƠNG BÁU BOSS</h2>
+      <p style="font-size:12.5px;color:#cbd5e1;margin-top:4px;">
+        Chúc mừng bạn đã hạ gục Boss! Toàn bộ phần thưởng dưới đây đã được mở khóa:
+      </p>
+      <div id="chestRewardsGrid" class="chest-rewards-grid"></div>
+      <button id="btnClaimChest" type="button" class="btn-primary">NHẬN THƯỞNG & TIẾP TỤC</button>
+    </div>
+  </div>
+
   <!-- ==================== BẢNG CHỌN 3 THẺ BIẾN DỊ ==================== -->
   <div id="mutationModal" class="overlay hidden">
     <div class="glass mutation-box">
@@ -1721,9 +1912,11 @@
         <div class="stat-cell"><div id="statKillsLabel" class="stat-label">Đối thủ đã hạ</div><div id="statBots" class="stat-val" style="color:#fb7185;">0</div></div>
         <div class="stat-cell"><div class="stat-label">Lần ghép sao</div><div id="statMerges" class="stat-val" style="color:#fbbf24;">0</div></div>
       </div>
-      <div style="font-size: 13px; color: #cbd5e1; margin-bottom: 14px;">
-        <span id="statModeInfo">Chế độ: PVE</span> • Điểm: <strong id="statScore" style="color:#fff;">0</strong> • Kỷ lục: <strong id="statBest" style="color:#38bdf8;">0</strong>
+      <div style="font-size: 13px; color: #cbd5e1; margin-bottom: 10px;">
+        <span id="statModeInfo">Chế độ: PVE</span> • Điểm: <strong id="statScore" style="color:#fff;">0</strong> • Kỷ lục: <strong id="statBest" style="color:#38bdf8;">0</strong><br>
+        <span style="color:#fde047;font-weight:700;">⚙️ Nhận được: +<span id="statTechEarned">0</span> Điểm Công Nghệ</span>
       </div>
+      <div id="dmgBreakdown" class="dmg-breakdown hidden"></div>
 
       <div class="action-row">
         <button id="btnShare" class="btn-secondary">📋 Sao chép thành tích khoe bạn bè</button>
@@ -1768,38 +1961,85 @@
     const WEAPONS = {
       mg: {
         id: 'mg', color: '#38bdf8',
+        evo: { mutId: 'overclock', label: 'Quá Tải Hỏa Lực' },
         tiers: {
           1: { name: 'Súng Máy', dmg: 14, rate: 0.28, range: 430, spd: 720, r: 5.5, bulletHp: 16, count: 1 },
           2: { name: 'Gatling', dmg: 21, rate: 0.17, range: 480, spd: 800, r: 7.5, bulletHp: 28, count: 2 },
-          3: { name: 'Pháo Plasma', dmg: 42, rate: 0.19, range: 560, spd: 940, r: 10, bulletHp: 56, count: 1, extraPierce: 2 }
+          3: { name: 'Pháo Plasma', dmg: 42, rate: 0.19, range: 560, spd: 940, r: 10, bulletHp: 56, count: 1, extraPierce: 2 },
+          4: { name: 'Pháo Hủy Diệt (EVO)', dmg: 76, rate: 0.15, range: 640, spd: 1050, r: 14, bulletHp: 120, count: 1, extraPierce: 5, splash: 48 }
         }
       },
       saw: {
         id: 'saw', color: '#fb923c',
+        evo: { mutId: 'spin', label: 'Máy Xay Thịt' },
         tiers: {
           1: { name: 'Cưa Máy', dmg: 24, rate: 0.18, r: 19, kb: 220, spin: 10 },
           2: { name: 'Cưa Siêu Tốc', dmg: 44, rate: 0.14, r: 26, kb: 290, spin: 15 },
-          3: { name: 'Cưa Hủy Diệt', dmg: 80, rate: 0.11, r: 34, kb: 360, spin: 21 }
+          3: { name: 'Cưa Hủy Diệt', dmg: 80, rate: 0.11, r: 34, kb: 360, spin: 21 },
+          4: { name: 'Cưa Huyết Thần (EVO)', dmg: 135, rate: 0.09, r: 44, kb: 420, spin: 28, lifesteal: 3 }
         }
       },
       missile: {
         id: 'missile', color: '#e879f9',
+        evo: { mutId: 'domino', label: 'Hiệu Ứng Domino' },
         tiers: {
           1: { name: 'Ụ Tên Lửa', dmg: 40, rate: 1.6, range: 520, spd: 370, r: 7, bulletHp: 42, splash: 78, count: 1, turn: 4.5 },
           2: { name: 'Tên Lửa Chùm', dmg: 54, rate: 1.4, range: 580, spd: 410, r: 9.5, bulletHp: 64, splash: 98, count: 2, turn: 5.2 },
-          3: { name: 'Bão Tên Lửa', dmg: 82, rate: 1.2, range: 640, spd: 460, r: 12.5, bulletHp: 100, splash: 122, count: 3, turn: 6.0 }
+          3: { name: 'Bão Tên Lửa', dmg: 82, rate: 1.2, range: 640, spd: 460, r: 12.5, bulletHp: 100, splash: 122, count: 3, turn: 6.0 },
+          4: { name: 'Tên Lửa Hạt Nhân (EVO)', dmg: 145, rate: 1.0, range: 720, spd: 520, r: 15, bulletHp: 180, splash: 175, count: 3, turn: 6.8, cluster: 4 }
         }
       },
       tesla: {
         id: 'tesla', color: '#facc15',
+        evo: { mutId: 'magnet', label: 'Siêu Nam Châm' },
         tiers: {
           1: { name: 'Lõi Sét', dmg: 22, rate: 0.95, range: 310, chains: 2 },
           2: { name: 'Tháp Sấm', dmg: 38, rate: 0.78, range: 360, chains: 3 },
-          3: { name: 'Thần Sấm', dmg: 68, rate: 0.62, range: 420, chains: 4 }
+          3: { name: 'Thần Sấm', dmg: 68, rate: 0.62, range: 420, chains: 4 },
+          4: { name: 'Lưới Sét Vĩnh Cửu (EVO)', dmg: 112, rate: 0.48, range: 500, chains: 7, slow: 1.5 }
         }
       }
     };
     const WEAPON_KEYS = Object.keys(WEAPONS);
+
+    // Hệ thống Cây Công Nghệ Vĩnh Viễn ngoài sảnh
+    const TECH_UPGRADES = [
+      { id: 'hp', icon: '🛡️', name: 'Giáp Lõi Titan', desc: '+15 Máu tối đa gốc mỗi cấp', max: 5, baseCost: 12, stepCost: 10 },
+      { id: 'dmg', icon: '🔥', name: 'Lõi Phản Ứng', desc: '+6% Sát thương mọi vũ khí mỗi cấp', max: 5, baseCost: 15, stepCost: 12 },
+      { id: 'spd', icon: '🚀', name: 'Động Cơ Từ Trường', desc: '+5% Tốc độ di chuyển mỗi cấp', max: 5, baseCost: 12, stepCost: 10 },
+      { id: 'mag', icon: '🧲', name: 'Cuộn Cảm Siêu Dẫn', desc: '+12% Tầm hút XP & Phế Liệu mỗi cấp', max: 5, baseCost: 10, stepCost: 8 }
+    ];
+
+    const TECH_STATE = {
+      points: 0,
+      levels: { hp: 0, dmg: 0, spd: 0, mag: 0 },
+      load() {
+        try {
+          const raw = localStorage.getItem('magnetank_tech_v1');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            this.points = Number(parsed.points || 0);
+            if (parsed.levels) {
+              this.levels = {
+                hp: Math.min(5, Number(parsed.levels.hp || 0)),
+                dmg: Math.min(5, Number(parsed.levels.dmg || 0)),
+                spd: Math.min(5, Number(parsed.levels.spd || 0)),
+                mag: Math.min(5, Number(parsed.levels.mag || 0))
+              };
+            }
+          }
+        } catch (_) {}
+      },
+      save() {
+        try {
+          localStorage.setItem('magnetank_tech_v1', JSON.stringify({ points: this.points, levels: this.levels }));
+        } catch (_) {}
+      },
+      getCost(u) {
+        return u.baseCost + (this.levels[u.id] || 0) * u.stepCost;
+      }
+    };
+    TECH_STATE.load();
 
     const MUTATIONS = [
       { id: 'ricochet', icon: '🎱', name: 'Đạn Nảy', desc: 'Đạn nảy sang mục tiêu khác hoặc tường thêm +1 lần.' },
@@ -1909,7 +2149,7 @@
     const POOLS = {
       bullets: new Pool(() => ({
         id: 0, x: 0, y: 0, vx: 0, vy: 0, ang: 0, dmg: 0, hp: 16, maxHp: 16, r: 5.5, baseR: 5.5, col: '#fff',
-        life: 0, hitFlash: 0, type: 'mg', ownerId: 0, sourceRef: null, pierce: 1, bounces: 0, splash: 0, turn: 0, hitIds: new Set()
+        life: 0, hitFlash: 0, type: 'mg', srcType: 'mg', evo: false, ownerId: 0, sourceRef: null, pierce: 1, bounces: 0, splash: 0, cluster: 0, turn: 0, hitIds: new Set()
       }), 240),
       particles: new Pool(() => ({
         x: 0, y: 0, vx: 0, vy: 0, r: 3, col: '#fff', life: 0, maxLife: 0.4, drag: 0.92
@@ -1917,6 +2157,9 @@
       xp: new Pool(() => ({
         x: 0, y: 0, vx: 0, vy: 0, val: 10, col: '#38bdf8', magTo: null
       }), 180),
+      scraps: new Pool(() => ({
+        x: 0, y: 0, vx: 0, vy: 0, val: 2, magTo: null
+      }), 140),
       texts: new Pool(() => ({
         x: 0, y: 0, vy: -48, txt: '', col: '#fff', life: 0, maxLife: 0.85, size: 14
       }), 50),
@@ -2032,6 +2275,8 @@
 
     function createTank(isPlayer, name, x, y, startLevel = 1) {
       const spec = getFrameSpec(startLevel);
+      const techHp = isPlayer ? (TECH_STATE.levels.hp || 0) * 15 : 0;
+      const baseHp = CONFIG.BASE_HP + techHp + (startLevel - 1) * 20;
       const t = {
         id: nextId++,
         isPlayer,
@@ -2040,8 +2285,8 @@
         level: startLevel,
         xp: 0,
         xpToNext: Math.floor(75 * Math.pow(1.52, startLevel - 1)),
-        hp: CONFIG.BASE_HP + (startLevel - 1) * 20,
-        maxHp: CONFIG.BASE_HP + (startLevel - 1) * 20,
+        hp: baseHp,
+        maxHp: baseHp,
         coreR: spec.baseR,
         sides: spec.sides,
         twoRings: spec.twoRings,
@@ -2140,6 +2385,27 @@
           if (merged) break;
         }
       }
+      checkWeaponEvolutions(tank);
+    }
+
+    function checkWeaponEvolutions(tank) {
+      if (!tank || !tank.sockets) return;
+      for (let i = 0; i < tank.sockets.length; i++) {
+        const m = tank.sockets[i];
+        if (!m || m.tier !== 3) continue;
+        const w = WEAPONS[m.type];
+        if (w.evo && tank.mut[w.evo.mutId] > 0) {
+          m.tier = 4;
+          tank.merges++;
+          tank.score += 500;
+          if (tank.isPlayer) {
+            GAME.shake = Math.max(GAME.shake, 13);
+            spawnParticles(tank.x, tank.y, '#ef4444', 34, 280, 6);
+            spawnText(tank.x, tank.y - tank.coreR - 34, `🔴 TIẾN HÓA EVO: ${w.tiers[4].name.replace(' (EVO)', '')}!`, '#fca5a5', 20);
+            AUDIO.merge(3);
+          }
+        }
+      }
     }
 
     function attachModule(tank, type, tier) {
@@ -2212,6 +2478,12 @@
       pendingShopOpen: false,   // Tự mở Cửa Hàng sau khi hết hiệp PvE
       shopArenaRollReset: 30,   // Reset phí Roll mỗi 30s ở Arena
       pedestals: [],
+      pickups: [],              // Vật phẩm đặc biệt trên bản đồ (Siêu Nam Châm, Bom Xung Kích)
+      dmgStats: { mg: 0, saw: 0, missile: 0, tesla: 0, ram: 0 },
+      swarmTimer: 48,           // Đếm ngược đợt vây quái (Swarm Ring / Stampede)
+      pickupTimer: 65,          // Đếm ngược rơi vật phẩm đặc biệt
+      bossAlertTimer: 0,        // Thời gian hiện dải băng cảnh báo Boss
+      pendingChestTier: 0,      // Đang mở Rương Boss hay không
       shake: 0,
       cam: { x: 1400, y: 1400, zoom: 1 },
       player: null,
@@ -2244,6 +2516,7 @@
 
       getWeaponSellPrice(tier = 1) {
         const base = Math.round(28 * Math.pow(1.32, Math.max(0, this.shopPurchases - 1)));
+        if (tier >= 4) return Math.max(150, Math.round(base * 4.2));
         if (tier === 3) return Math.max(70, Math.round(base * 2.1));
         if (tier === 2) return Math.max(30, Math.round(base * 1.1));
         return Math.max(12, Math.round(base * 0.5));
@@ -2315,6 +2588,7 @@
         POOLS.bullets.clear();
         POOLS.particles.clear();
         POOLS.xp.clear();
+        POOLS.scraps.clear();
         POOLS.texts.clear();
         POOLS.bolts.clear();
 
@@ -2340,6 +2614,12 @@
         this.shopRollCost = 12;
         this.pendingShopOpen = false;
         this.shopArenaRollReset = 30;
+        this.pickups = [];
+        this.dmgStats = { mg: 0, saw: 0, missile: 0, tesla: 0, ram: 0 };
+        this.swarmTimer = 48;
+        this.pickupTimer = 60;
+        this.bossAlertTimer = 0;
+        this.pendingChestTier = 0;
         this.shake = 0;
         this.bots = [];
         this.mobs = [];
@@ -2474,6 +2754,7 @@
 
         if (isBoss) {
           AUDIO.bossAlert();
+          showBossAlert('⚠️ CẢNH BÁO: MINI-BOSS ĐANG TIẾN VÀO ĐẤU TRƯỜNG ⚠️');
           spawnText(p.x, p.y - 70, '⚠️ MINI-BOSS XUẤT HIỆN!', '#facc15', 20);
         }
       },
@@ -2525,8 +2806,48 @@
         this.waveActiveBoss = boss;
         this.shake = Math.max(this.shake, 11);
         AUDIO.bossAlert();
+        showBossAlert(`🔥 CẢNH BÁO: ${boss.name} ĐANG XUẤT HIỆN 🔥`);
         spawnParticles(x, y, '#facc15', 36, 260, 6);
         spawnText(p.x, p.y - 78, `🔥 ${boss.name} XUẤT HIỆN!`, '#facc15', 22);
+      },
+
+      spawnPickup(x, y, kind) {
+        this.pickups.push({
+          x: Math.max(60, Math.min(CONFIG.ARENA - 60, x)),
+          y: Math.max(60, Math.min(CONFIG.ARENA - 60, y)),
+          kind,
+          pulse: Math.random() * 6.28,
+          life: 45
+        });
+      },
+
+      spawnSwarmFormation() {
+        const p = this.player;
+        if (!p) return;
+        const useRing = Math.random() < 0.6;
+        if (useRing) {
+          const count = Math.min(20, 12 + Math.floor(this.wave * 0.6));
+          const rad = 430;
+          const kind = this.wave >= 5 && Math.random() < 0.35 ? 'med' : 'fast';
+          for (let i = 0; i < count; i++) {
+            const a = (i / count) * Math.PI * 2;
+            const sx = Math.max(70, Math.min(CONFIG.ARENA - 70, p.x + Math.cos(a) * rad));
+            const sy = Math.max(70, Math.min(CONFIG.ARENA - 70, p.y + Math.sin(a) * rad));
+            this.spawnMob(false, kind, sx, sy);
+          }
+          spawnText(p.x, p.y - 68, '⚠️ VÒNG VÂY QUÁI ĐANG KHÉP LẠI!', '#fb7185', 19);
+        } else {
+          const ang = Math.random() * Math.PI * 2;
+          const perp = ang + Math.PI / 2;
+          const baseX = p.x + Math.cos(ang) * 520;
+          const baseY = p.y + Math.sin(ang) * 520;
+          for (let i = -5; i <= 5; i++) {
+            const sx = Math.max(70, Math.min(CONFIG.ARENA - 70, baseX + Math.cos(perp) * i * 44));
+            const sy = Math.max(70, Math.min(CONFIG.ARENA - 70, baseY + Math.sin(perp) * i * 44));
+            this.spawnMob(false, 'fast', sx, sy);
+          }
+          spawnText(p.x, p.y - 68, '⚡ ĐÀN BỌ LƯỠI CẮT ĐANG LAO TỚI!', '#fbbf24', 18);
+        }
       }
     };
 
@@ -2631,39 +2952,55 @@
       }
     }
 
+    function spawnScrap(x, y, totalVal, count = 1) {
+      for (let i = 0; i < count; i++) {
+        POOLS.scraps.spawn((s) => {
+          s.x = x + (Math.random() - 0.5) * 34;
+          s.y = y + (Math.random() - 0.5) * 34;
+          s.vx = (Math.random() - 0.5) * 110;
+          s.vy = (Math.random() - 0.5) * 110;
+          s.val = Math.max(1, Math.ceil(totalVal / count));
+          s.magTo = null;
+        });
+      }
+    }
+
+    function recordDamage(tank, srcType, amount) {
+      if (tank && tank.isPlayer && amount > 0 && GAME.dmgStats[srcType] !== undefined) {
+        GAME.dmgStats[srcType] += amount;
+      }
+    }
+
     function killMob(idx, killerTank) {
       const m = GAME.mobs[idx];
       spawnParticles(m.x, m.y, m.col, m.isBoss ? 40 : 12, m.isBoss ? 300 : 160, m.isBoss ? 6.5 : 3.5);
       spawnXP(m.x, m.y, m.xp, m.isBoss ? 8 : (m.kind === 'heavy' ? 3 : 1), m.isBoss ? '#facc15' : '#38bdf8');
 
-      // Quái thường KHÔNG rơi vũ khí nữa — chỉ Boss mới rơi vũ khí thưởng!
-      if (m.isBoss) {
-        const dropCount = m.isPvEBoss ? 2 : 1;
-        const dropTier = m.isPvEBoss ? (m.bossTier >= 3 ? 3 : 2) : 2;
-        for (let i = 0; i < dropCount; i++) {
-          const t = WEAPON_KEYS[Math.floor(Math.random() * 4)];
-          GAME.spawnDrop(m.x + (Math.random() - 0.5) * 60, m.y + (Math.random() - 0.5) * 60, t, dropTier);
-        }
+      // Rớt Phế Liệu vật lý trên đất (chạy lại gần để hít như vàng trong Survivor.io)
+      const scrapMap = { fast: 2, med: 3, shooter: 4, charger: 4, bomber: 4, heavy: 7 };
+      const scrapTotal = m.isPvEBoss
+        ? (45 + (m.bossTier || 1) * 15)
+        : (m.isBoss ? 30 : (scrapMap[m.kind] || 2));
+      spawnScrap(m.x, m.y, scrapTotal, m.isBoss ? 6 : (m.kind === 'heavy' ? 3 : 1));
+
+      // Tỉ lệ rơi Vật Phẩm Đặc Biệt (Siêu Nam Châm / Bom Xung Kích) từ quái Khổng Lồ & Boss
+      if (m.kind === 'heavy' && Math.random() < 0.28) {
+        GAME.spawnPickup(m.x, m.y, Math.random() < 0.55 ? 'magnet_all' : 'bomb');
+      } else if (m.isBoss) {
+        GAME.spawnPickup(m.x, m.y, 'magnet_all');
       }
 
       if (killerTank) {
         killerTank.score += m.isPvEBoss ? (600 + (m.bossTier || 1) * 250) : (m.isBoss ? 500 : m.xp);
         if (killerTank.isPlayer) {
           GAME.mobKills++;
-          // Cộng Phế Liệu (Scrap) vừa phải để kiểm soát tốc độ mua đồ
-          const scrapMap = { fast: 2, med: 3, shooter: 4, charger: 4, bomber: 4, heavy: 7 };
-          const scrapGain = m.isPvEBoss
-            ? (45 + (m.bossTier || 1) * 15)
-            : (m.isBoss ? 30 : (scrapMap[m.kind] || 2));
-          GAME.scrap += scrapGain;
-          if (m.isBoss || m.kind === 'heavy') {
-            spawnText(m.x, m.y - 16, `+${scrapGain} 🔩`, '#fde047', m.isBoss ? 17 : 13);
-          }
         }
         if (killerTank.mut.domino > 0) spawnDominoBullets(m.x, m.y, killerTank);
       }
 
       const wasPvEBoss = m.isPvEBoss;
+      const wasBoss = m.isBoss;
+      const bossTierVal = m.bossTier || 1;
       const wasBomber = m.kind === 'bomber';
       const last = GAME.mobs.pop();
       if (idx < GAME.mobs.length) GAME.mobs[idx] = last;
@@ -2671,7 +3008,7 @@
       // Quái Cảm Tử phát nổ văng đạn khi bị tiêu diệt
       if (wasBomber) explodeBomber(m);
 
-      // Tiến độ hiệp ở chế độ Chỉ Quái & Boss
+      // Tiến độ hiệp ở chế độ PVE & mở Rương Báu Boss
       if (GAME.mode === 'pve') {
         if (wasPvEBoss) {
           GAME.bossKills++;
@@ -2680,12 +3017,15 @@
           AUDIO.explode();
           spawnText(m.x, m.y - 34, `🏆 HẠ BOSS HIỆP ${GAME.wave}!`, '#fde047', 21);
           GAME.advancePvEWave();
+          if (GAME.status !== 'gameover') openBossChest(bossTierVal);
         } else if (GAME.wave % 5 !== 0) {
           GAME.waveKills++;
           if (GAME.waveKills >= GAME.waveTarget) {
             GAME.advancePvEWave();
           }
         }
+      } else if (wasBoss && killerTank && killerTank.isPlayer && GAME.status === 'playing') {
+        openBossChest(1);
       }
     }
 
@@ -2695,16 +3035,18 @@
       const xpReward = (65 + bot.level * 22) * (bot.isNemesis ? 2 : 1);
       spawnXP(bot.x, bot.y, xpReward, bot.isNemesis ? 8 : 5, bot.isNemesis ? '#fde047' : '#f0abfc');
 
+      const botScrap = (16 + bot.level * 4) * (bot.isNemesis ? 2 : 1);
+      spawnScrap(bot.x, bot.y, botScrap, 4);
+
       // CƠ CHẾ CƯỚP ĐỒ: Rụng 2-4 mô-đun đang gắn trên Bot ra đất!
       const equipped = bot.sockets.filter(Boolean);
       const lootCount = Math.min(equipped.length, 2 + Math.floor(Math.random() * 3));
       for (let i = 0; i < lootCount; i++) {
         const mod = equipped[i];
         const a = (i / Math.max(1, lootCount)) * Math.PI * 2 + Math.random() * 0.5;
-        GAME.spawnDrop(bot.x + Math.cos(a) * 44, bot.y + Math.sin(a) * 44, mod.type, mod.tier);
+        GAME.spawnDrop(bot.x + Math.cos(a) * 44, bot.y + Math.sin(a) * 44, mod.type, Math.min(3, mod.tier));
       }
       if (bot.isNemesis) {
-        // Thưởng thêm vũ khí cấp 2 khi phục thù thành công
         const bonusType = WEAPON_KEYS[Math.floor(Math.random() * 4)];
         GAME.spawnDrop(bot.x, bot.y, bonusType, 2);
       }
@@ -2713,15 +3055,13 @@
         killerTank.score += (250 + bot.level * 60) * (bot.isNemesis ? 2 : 1);
         if (killerTank.isPlayer) {
           GAME.botKills++;
-          const botScrap = (16 + bot.level * 4) * (bot.isNemesis ? 2 : 1);
-          GAME.scrap += botScrap;
           GAME.shake = Math.max(GAME.shake, bot.isNemesis ? 12 : 9);
           AUDIO.explode();
           if (bot.isNemesis) {
             localStorage.removeItem('magnetank_nemesis');
-            spawnText(bot.x, bot.y - 36, `🔥 PHỤC THÙ ${bot.name}! +${botScrap} 🔩`, '#fde047', 19);
+            spawnText(bot.x, bot.y - 36, `🔥 PHỤC THÙ ${bot.name}!`, '#fde047', 19);
           } else {
-            spawnText(bot.x, bot.y - 30, `HẠ ${bot.name}! +${botScrap} 🔩`, '#f0abfc', 17);
+            spawnText(bot.x, bot.y - 30, `HẠ ${bot.name}! CƯỚP ĐỒ!`, '#f0abfc', 17);
           }
         }
         if (killerTank.mut.domino > 0) spawnDominoBullets(bot.x, bot.y, killerTank);
@@ -2796,6 +3136,12 @@
       bossHudTitle: document.getElementById('bossHudTitle'),
       bossHudFill: document.getElementById('bossHudFill'),
       bossHudHpText: document.getElementById('bossHudHpText'),
+      bossAlertBanner: document.getElementById('bossAlertBanner'),
+      bossChestModal: document.getElementById('bossChestModal'),
+      chestRewardsGrid: document.getElementById('chestRewardsGrid'),
+      techModal: document.getElementById('techModal'),
+      techGrid: document.getElementById('techGrid'),
+      techModalPoints: document.getElementById('techModalPoints'),
       desktopHintText: document.getElementById('desktopHintText'),
       lbList: document.getElementById('lbList'),
       toast: document.getElementById('toast')
@@ -2852,19 +3198,101 @@
         p.mut[id]++;
         if (id === 'juggernaut') rebuildTankFrame(p);
       }
+      checkWeaponEvolutions(p);
       AUDIO.snap();
       GAME.pendingLevelUps--;
       if (GAME.pendingLevelUps > 0) {
         openMutationModal();
       } else {
         ui.mutModal.classList.add('hidden');
-        if (GAME.pendingShopOpen) {
+        if (GAME.pendingChestTier > 0) {
+          const t = GAME.pendingChestTier;
+          GAME.pendingChestTier = 0;
+          GAME.status = 'playing';
+          openBossChest(t);
+        } else if (GAME.pendingShopOpen) {
           GAME.pendingShopOpen = false;
           GAME.status = 'playing';
           openInventoryModal(true);
         } else {
           GAME.status = 'playing';
         }
+      }
+    }
+
+    function showBossAlert(msg) {
+      ui.bossAlertBanner.textContent = msg;
+      ui.bossAlertBanner.classList.remove('hidden');
+      GAME.bossAlertTimer = 2.4;
+    }
+
+    function openBossChest(bossTier = 1) {
+      const p = GAME.player;
+      if (!p) return;
+      if (GAME.status === 'mutation') {
+        GAME.pendingChestTier = bossTier;
+        return;
+      }
+      GAME.status = 'chest';
+      INPUT.resetJoy();
+      INPUT.keys = {};
+
+      // Phần thưởng 1: 1 Thẻ Biến Dị ngẫu nhiên miễn phí
+      const mutPick = MUTATIONS[Math.floor(Math.random() * MUTATIONS.length)];
+      if (mutPick.id === 'shield') {
+        p.maxHp = Math.round(p.maxHp * 1.18);
+        p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25);
+      } else {
+        p.mut[mutPick.id]++;
+        if (mutPick.id === 'juggernaut') rebuildTankFrame(p);
+      }
+
+      // Phần thưởng 2: 1 Vũ khí ngẫu nhiên Tier 2 (hoặc Tier 3 nếu Hiệp >= 15)
+      const wType = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
+      const wTier = GAME.wave >= 15 ? 3 : 2;
+      const attached = attachModule(p, wType, wTier);
+      if (!attached) {
+        GAME.spawnDrop(p.x + 70, p.y, wType, wTier);
+      }
+
+      // Phần thưởng 3: Túi Phế Liệu lớn + Hồi 40% máu
+      const bonusScrap = 25 + bossTier * 15;
+      GAME.scrap += bonusScrap;
+      const healHp = Math.round(p.maxHp * 0.4);
+      p.hp = Math.min(p.maxHp, p.hp + healHp);
+
+      checkWeaponEvolutions(p);
+      AUDIO.merge(3);
+
+      const wSpec = WEAPONS[wType].tiers[wTier];
+      ui.chestRewardsGrid.innerHTML = `
+        <div class="chest-slot">
+          <div style="font-size:26px;">${mutPick.icon}</div>
+          <div style="font-size:12.5px;font-weight:800;color:#7dd3fc;">${mutPick.name}</div>
+          <div style="font-size:11px;color:#94a3b8;">Thẻ Biến Dị miễn phí</div>
+        </div>
+        <div class="chest-slot">
+          <div style="font-size:26px;">${WEAPON_ICONS[wType]}</div>
+          <div style="font-size:12.5px;font-weight:800;color:${WEAPONS[wType].color};">${wSpec.name}</div>
+          <div style="font-size:11px;color:#fde047;">${'⭐'.repeat(wTier)} ${attached ? 'Đã lắp!' : 'Rơi cạnh xe'}</div>
+        </div>
+        <div class="chest-slot">
+          <div style="font-size:26px;">🔩</div>
+          <div style="font-size:12.5px;font-weight:800;color:#4ade80;">+${bonusScrap} Phế Liệu</div>
+          <div style="font-size:11px;color:#86efac;">& Hồi +${healHp} HP</div>
+        </div>
+      `;
+      ui.bossChestModal.classList.remove('hidden');
+    }
+
+    function claimBossChest() {
+      ui.bossChestModal.classList.add('hidden');
+      if (GAME.pendingShopOpen) {
+        GAME.pendingShopOpen = false;
+        GAME.status = 'playing';
+        openInventoryModal(true);
+      } else {
+        GAME.status = 'playing';
       }
     }
 
@@ -3093,6 +3521,7 @@
     function updateTankWeapons(tank, dt) {
       const fireMult = 1 + tank.mut.overclock * 0.14;
       const sawMult = 1 + tank.mut.spin * 0.3;
+      const techDmgMult = tank.isPlayer ? (1 + (TECH_STATE.levels.dmg || 0) * 0.06) : 1;
 
       // Xoay khung xe nếu có biến dị Máy Xay Thịt
       if (tank.mut.spin > 0) {
@@ -3111,7 +3540,7 @@
           mod.spin += (spec.spin + tank.mut.spin * 5) * dt;
           if (mod.cd <= 0) {
             let hit = false;
-            const dmg = spec.dmg * sawMult;
+            const dmg = spec.dmg * sawMult * techDmgMult;
             // Chém quái
             for (let j = GAME.mobs.length - 1; j >= 0; j--) {
               const m = GAME.mobs[j];
@@ -3120,6 +3549,8 @@
                 const d = Math.hypot(dx, dy) || 1;
                 m.hp -= dmg; m.hitFlash = 0.09;
                 m.vx += (dx / d) * spec.kb; m.vy += (dy / d) * spec.kb;
+                recordDamage(tank, 'saw', dmg);
+                if (spec.lifesteal) tank.hp = Math.min(tank.maxHp, tank.hp + spec.lifesteal);
                 hit = true;
                 if (m.hp <= 0) killMob(j, tank);
               }
@@ -3132,6 +3563,8 @@
               const dx = other.x - pos.x, dy = other.y - pos.y;
               if (dx * dx + dy * dy <= (spec.r + other.coreR) ** 2) {
                 other.hp -= dmg * 0.7; other.hitFlash = 0.09;
+                recordDamage(tank, 'saw', dmg * 0.7);
+                if (spec.lifesteal) tank.hp = Math.min(tank.maxHp, tank.hp + spec.lifesteal);
                 hit = true;
                 if (other.hp <= 0) handleTankDeath(other, tank);
               }
@@ -3169,54 +3602,61 @@
             if (mod.type === 'mg') {
               if (tank.isPlayer) AUDIO.shoot();
               const sp = mod.tier === 2 ? 0.11 : 0;
+              const isEvo = mod.tier === 4;
               for (let b = 0; b < spec.count; b++) {
                 const a = aimAng + (b - (spec.count - 1) / 2) * sp;
                 POOLS.bullets.spawn((blt) => {
                   blt.id = nextId++;
                   blt.x = pos.x + Math.cos(a) * 14; blt.y = pos.y + Math.sin(a) * 14;
                   blt.vx = Math.cos(a) * spec.spd; blt.vy = Math.sin(a) * spec.spd;
-                  blt.ang = a; blt.dmg = spec.dmg; blt.hp = spec.bulletHp; blt.maxHp = spec.bulletHp;
-                  blt.r = spec.r; blt.baseR = spec.r; blt.col = WEAPONS.mg.color;
-                  blt.life = 1.15; blt.hitFlash = 0; blt.type = 'mg'; blt.ownerId = tank.id;
+                  blt.ang = a; blt.dmg = spec.dmg * techDmgMult; blt.hp = spec.bulletHp; blt.maxHp = spec.bulletHp;
+                  blt.r = spec.r; blt.baseR = spec.r; blt.col = isEvo ? '#ef4444' : WEAPONS.mg.color;
+                  blt.life = 1.2; blt.hitFlash = 0; blt.type = 'mg'; blt.srcType = 'mg'; blt.evo = isEvo;
+                  blt.ownerId = tank.id; blt.sourceRef = tank;
                   blt.pierce = 1 + (spec.extraPierce || 0) + tank.mut.pierce;
-                  blt.bounces = tank.mut.ricochet; blt.splash = 0; blt.hitIds.clear();
+                  blt.bounces = tank.mut.ricochet; blt.splash = spec.splash || 0; blt.cluster = 0; blt.hitIds.clear();
                 });
               }
             } else if (mod.type === 'missile') {
               if (tank.isPlayer) AUDIO.missile();
+              const isEvo = mod.tier === 4;
               for (let m = 0; m < spec.count; m++) {
                 const a = aimAng + (m - (spec.count - 1) / 2) * 0.28;
                 POOLS.bullets.spawn((blt) => {
                   blt.id = nextId++;
                   blt.x = pos.x + Math.cos(a) * 14; blt.y = pos.y + Math.sin(a) * 14;
                   blt.vx = Math.cos(a) * spec.spd; blt.vy = Math.sin(a) * spec.spd;
-                  blt.ang = a; blt.dmg = spec.dmg; blt.hp = spec.bulletHp; blt.maxHp = spec.bulletHp;
-                  blt.r = spec.r; blt.baseR = spec.r; blt.col = WEAPONS.missile.color;
-                  blt.life = 2.2; blt.hitFlash = 0; blt.type = 'missile'; blt.ownerId = tank.id;
-                  blt.pierce = 1; blt.bounces = 0; blt.splash = spec.splash; blt.turn = spec.turn;
+                  blt.ang = a; blt.dmg = spec.dmg * techDmgMult; blt.hp = spec.bulletHp; blt.maxHp = spec.bulletHp;
+                  blt.r = spec.r; blt.baseR = spec.r; blt.col = isEvo ? '#ef4444' : WEAPONS.missile.color;
+                  blt.life = 2.2; blt.hitFlash = 0; blt.type = 'missile'; blt.srcType = 'missile'; blt.evo = isEvo;
+                  blt.ownerId = tank.id; blt.sourceRef = tank;
+                  blt.pierce = 1; blt.bounces = 0; blt.splash = spec.splash; blt.cluster = spec.cluster || 0; blt.turn = spec.turn;
                   blt.hitIds.clear();
                 });
               }
             } else if (mod.type === 'tesla' && target) {
-              // Sét giật lan 2-4 mục tiêu (hoặc bắn chặn đạn tiến lại gần khi không có tank xung quanh)
+              // Sét giật lan 2-7 mục tiêu (hoặc bắn chặn đạn tiến lại gần khi không có tank xung quanh)
               if (tank.isPlayer) AUDIO.tesla();
+              const isEvo = mod.tier === 4;
+              const boltCol = isEvo ? '#ef4444' : '#facc15';
               const pts = [{ x: pos.x, y: pos.y }];
               if (target.type === 'bullet') {
                 const tb = target.ref;
                 pts.push({ x: tb.x, y: tb.y });
-                tb.hp -= spec.dmg;
+                tb.hp -= spec.dmg * techDmgMult;
                 tb.hitFlash = 0.08;
-                spawnParticles(tb.x, tb.y, '#facc15', 6, 140, 2.8);
+                spawnParticles(tb.x, tb.y, boltCol, 6, 140, 2.8);
                 if (tb.hp > 0) {
                   tb.r = Math.max(tb.baseR * 0.65, tb.baseR * (0.65 + 0.35 * (tb.hp / tb.maxHp)));
                 }
-                POOLS.bolts.spawn((bt) => { bt.pts = pts; bt.col = '#facc15'; bt.maxLife = 0.16; bt.life = 0.16; });
+                POOLS.bolts.spawn((bt) => { bt.pts = pts; bt.col = boltCol; bt.maxLife = 0.16; bt.life = 0.16; });
                 continue;
               }
               const hitSet = new Set();
               let curX = pos.x, curY = pos.y;
+              const tDmg = spec.dmg * techDmgMult;
               for (let c = 0; c < spec.chains; c++) {
-                let nextT = null, bestD2 = (c === 0 ? spec.range : 230) ** 2;
+                let nextT = null, bestD2 = (c === 0 ? spec.range : 250) ** 2;
                 for (let k = 0; k < GAME.mobs.length; k++) {
                   const e = GAME.mobs[k];
                   if (hitSet.has(e.id)) continue;
@@ -3234,8 +3674,10 @@
                 hitSet.add(nextT.ref.id);
                 pts.push({ x: nextT.ref.x, y: nextT.ref.y });
                 curX = nextT.ref.x; curY = nextT.ref.y;
-                nextT.ref.hp -= spec.dmg;
+                nextT.ref.hp -= tDmg;
                 nextT.ref.hitFlash = 0.1;
+                if (spec.slow && nextT.kind === 'mob') nextT.ref.slowTimer = spec.slow;
+                recordDamage(tank, 'tesla', tDmg);
                 if (nextT.ref.hp <= 0) {
                   if (nextT.kind === 'mob') {
                     const realIdx = GAME.mobs.indexOf(nextT.ref);
@@ -3246,7 +3688,7 @@
                 }
               }
               if (pts.length > 1) {
-                POOLS.bolts.spawn((bt) => { bt.pts = pts; bt.col = '#facc15'; bt.maxLife = 0.16; bt.life = 0.16; });
+                POOLS.bolts.spawn((bt) => { bt.pts = pts; bt.col = boltCol; bt.maxLife = 0.18; bt.life = 0.18; });
               }
             }
           }
@@ -3394,13 +3836,18 @@
           GAME.shopRollCost = 12;
         }
       }
+      if (GAME.bossAlertTimer > 0) {
+        GAME.bossAlertTimer -= dt;
+        if (GAME.bossAlertTimer <= 0) ui.bossAlertBanner.classList.add('hidden');
+      }
       if (GAME.shake > 0) GAME.shake = Math.max(0, GAME.shake - dt * 28);
       if (p.hitFlash > 0) p.hitFlash -= dt;
       if (p.ramCd > 0) p.ramCd -= dt;
 
-      // 1. Di chuyển người chơi
+      // 1. Di chuyển người chơi (cộng thêm tốc độ từ Cây Công Nghệ)
       INPUT.update();
-      const pSpd = CONFIG.BASE_SPEED * (1 + p.mut.magnet * 0.12);
+      const techSpdMult = 1 + (TECH_STATE.levels.spd || 0) * 0.05;
+      const pSpd = CONFIG.BASE_SPEED * (1 + p.mut.magnet * 0.12) * techSpdMult;
       p.vx = INPUT.moveX * pSpd;
       p.vy = INPUT.moveY * pSpd;
       p.x = Math.max(p.coreR + 20, Math.min(CONFIG.ARENA - p.coreR - 20, p.x + p.vx * dt));
@@ -3535,6 +3982,23 @@
         }
       }
 
+      // 2c. Đợt Vây Quái (Swarm Ring / Stampede) & Vật phẩm đặc biệt (Siêu Nam Châm / Bom)
+      if ((GAME.mode === 'pve' && GAME.wave >= 3 && GAME.wave % 5 !== 0) || (GAME.mode === 'arena' && GAME.time > 45)) {
+        GAME.swarmTimer -= dt;
+        if (GAME.swarmTimer <= 0) {
+          GAME.swarmTimer = 48;
+          GAME.spawnSwarmFormation();
+        }
+      }
+
+      GAME.pickupTimer -= dt;
+      if (GAME.pickupTimer <= 0) {
+        GAME.pickupTimer = 65;
+        const a = Math.random() * Math.PI * 2;
+        const d = 320 + Math.random() * 240;
+        GAME.spawnPickup(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, Math.random() < 0.55 ? 'magnet_all' : 'bomb');
+      }
+
       // 3. Cập nhật vũ khí cho người chơi & Bot
       updateTankWeapons(p, dt);
       for (let i = 0; i < GAME.bots.length; i++) {
@@ -3587,17 +4051,51 @@
               b.hitIds.add(m.id);
               if (b.type === 'missile') {
                 if (owner && owner.isPlayer) AUDIO.explode();
-                spawnParticles(b.x, b.y, '#e879f9', 15, 190, 4.5);
+                spawnParticles(b.x, b.y, b.evo ? '#ef4444' : '#e879f9', b.evo ? 24 : 15, b.evo ? 240 : 190, b.evo ? 5.5 : 4.5);
                 for (let k = GAME.mobs.length - 1; k >= 0; k--) {
                   const o = GAME.mobs[k];
                   if ((o.x - b.x) ** 2 + (o.y - b.y) ** 2 <= (b.splash + o.r) ** 2) {
                     o.hp -= b.dmg; o.hitFlash = 0.09;
+                    recordDamage(owner, 'missile', b.dmg);
                     if (o.hp <= 0) killMob(k, owner);
+                  }
+                }
+                // Tên Lửa Hạt Nhân (EVO) tách thành 4 đầu đạn con tỏa tròn
+                if (b.cluster > 0 && owner) {
+                  for (let c = 0; c < b.cluster; c++) {
+                    const ca = (c / b.cluster) * Math.PI * 2 + b.ang;
+                    POOLS.bullets.spawn((sub) => {
+                      sub.id = nextId++;
+                      sub.x = b.x; sub.y = b.y;
+                      sub.vx = Math.cos(ca) * 440; sub.vy = Math.sin(ca) * 440;
+                      sub.ang = ca; sub.dmg = Math.round(b.dmg * 0.45);
+                      sub.hp = 40; sub.maxHp = 40; sub.r = 7.5; sub.baseR = 7.5;
+                      sub.col = '#ef4444'; sub.life = 0.75; sub.hitFlash = 0;
+                      sub.type = 'missile'; sub.srcType = 'missile'; sub.evo = true;
+                      sub.ownerId = owner.id; sub.sourceRef = owner;
+                      sub.pierce = 1; sub.bounces = 0; sub.splash = 80; sub.cluster = 0; sub.turn = 3.5;
+                      sub.hitIds.clear();
+                    });
                   }
                 }
                 remove = true; break;
               } else {
                 m.hp -= b.dmg; m.hitFlash = 0.09;
+                recordDamage(owner, b.srcType || 'mg', b.dmg);
+                // Pháo Hủy Diệt (EVO) nổ nhẹ xung quanh khi trúng mục tiêu
+                if (b.splash > 0) {
+                  spawnParticles(b.x, b.y, '#ef4444', 8, 150, 3.5);
+                  for (let k = GAME.mobs.length - 1; k >= 0; k--) {
+                    const o = GAME.mobs[k];
+                    if (o.id === m.id) continue;
+                    if ((o.x - b.x) ** 2 + (o.y - b.y) ** 2 <= (b.splash + o.r) ** 2) {
+                      const sd = b.dmg * 0.45;
+                      o.hp -= sd; o.hitFlash = 0.07;
+                      recordDamage(owner, 'mg', sd);
+                      if (o.hp <= 0) killMob(k, owner);
+                    }
+                  }
+                }
                 if (m.hp <= 0) killMob(j, owner);
                 if (b.bounces > 0) {
                   b.bounces--;
@@ -3624,8 +4122,10 @@
             if ((t.x - b.x) ** 2 + (t.y - b.y) ** 2 <= (t.coreR + b.r) ** 2) {
               b.hitIds.add(t.id);
               const dmgScale = b.ownerId === -1 ? 1.0 : 0.65;
-              t.hp -= b.dmg * dmgScale;
+              const dealt = b.dmg * dmgScale;
+              t.hp -= dealt;
               t.hitFlash = 0.1;
+              if (owner) recordDamage(owner, b.srcType || 'mg', dealt);
               if (t.isPlayer && b.ownerId === -1) GAME.shake = Math.max(GAME.shake, 4);
               if (t.hp <= 0) handleTankDeath(t, b.ownerId === -1 ? b.sourceRef : owner);
               remove = true;
@@ -3682,6 +4182,7 @@
         const m = GAME.mobs[i];
         if (m.hitFlash > 0) m.hitFlash -= dt;
         if (m.cd > 0) m.cd -= dt;
+        if (m.slowTimer > 0) m.slowTimer -= dt;
         m.pulse = (m.pulse || 0) + dt * 6;
 
         // Tìm xe tăng gần nhất
@@ -3828,8 +4329,9 @@
           m.vy += ((dy / d) * m.spd - m.vy) * Math.min(1, dt * 6);
         }
 
-        m.x = Math.max(m.r + 12, Math.min(CONFIG.ARENA - m.r - 12, m.x + m.vx * dt));
-        m.y = Math.max(m.r + 12, Math.min(CONFIG.ARENA - m.r - 12, m.y + m.vy * dt));
+        const slowMult = m.slowTimer > 0 ? 0.6 : 1;
+        m.x = Math.max(m.r + 12, Math.min(CONFIG.ARENA - m.r - 12, m.x + m.vx * slowMult * dt));
+        m.y = Math.max(m.r + 12, Math.min(CONFIG.ARENA - m.r - 12, m.y + m.vy * slowMult * dt));
 
         if (d < nearestT.coreR + m.r && m.cd <= 0) {
           if (m.kind === 'bomber') {
@@ -3851,22 +4353,26 @@
         }
       }
 
-      // 6. Hút XP cho người chơi & Bot
-      const pXpRad = CONFIG.XP_MAGNET * (1 + p.mut.magnet * 0.6);
+      // 6. Hút XP & Phế Liệu (Scrap) cho người chơi & Bot (cộng thêm tầm hút từ Cây Công Nghệ)
+      const techMagMult = 1 + (TECH_STATE.levels.mag || 0) * 0.12;
+      const pXpRad = CONFIG.XP_MAGNET * (1 + p.mut.magnet * 0.6) * techMagMult;
       for (let i = POOLS.xp.active.length - 1; i >= 0; i--) {
         const g = POOLS.xp.active[i];
-        let collector = null;
-        const dp = Math.hypot(p.x - g.x, p.y - g.y);
-        if (dp < pXpRad) collector = p;
-        else {
-          for (let k = 0; k < GAME.bots.length; k++) {
-            if (Math.hypot(GAME.bots[k].x - g.x, GAME.bots[k].y - g.y) < 120) { collector = GAME.bots[k]; break; }
+        let collector = g.magTo;
+        if (!collector) {
+          const dp = Math.hypot(p.x - g.x, p.y - g.y);
+          if (dp < pXpRad) collector = p;
+          else {
+            for (let k = 0; k < GAME.bots.length; k++) {
+              if (Math.hypot(GAME.bots[k].x - g.x, GAME.bots[k].y - g.y) < 120) { collector = GAME.bots[k]; break; }
+            }
           }
         }
         if (collector) {
           const dx = collector.x - g.x, dy = collector.y - g.y;
           const d = Math.hypot(dx, dy) || 1;
-          g.x += (dx / d) * 480 * dt; g.y += (dy / d) * 480 * dt;
+          const pullSpd = g.magTo ? 840 : 500;
+          g.x += (dx / d) * pullSpd * dt; g.y += (dy / d) * pullSpd * dt;
           if (d < collector.coreR + 14) {
             giveXP(collector, g.val);
             if (collector.isPlayer) AUDIO.xp();
@@ -3874,6 +4380,70 @@
           }
         } else {
           g.x += g.vx * dt; g.y += g.vy * dt; g.vx *= 0.92; g.vy *= 0.92;
+        }
+      }
+
+      // 6b. Hút Phế Liệu (Scrap) vật lý rơi trên đất
+      for (let i = POOLS.scraps.active.length - 1; i >= 0; i--) {
+        const s = POOLS.scraps.active[i];
+        const dp = Math.hypot(p.x - s.x, p.y - s.y);
+        if (s.magTo === p || dp < pXpRad) {
+          const dx = p.x - s.x, dy = p.y - s.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const pullSpd = s.magTo ? 860 : 520;
+          s.x += (dx / d) * pullSpd * dt; s.y += (dy / d) * pullSpd * dt;
+          if (d < p.coreR + 16) {
+            GAME.scrap += s.val;
+            AUDIO.xp();
+            POOLS.scraps.release(i);
+          }
+        } else {
+          s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.92; s.vy *= 0.92;
+        }
+      }
+
+      // 6c. Vật phẩm đặc biệt: Siêu Nam Châm Toàn Map & Bom Sóng Xung Kích
+      for (let i = GAME.pickups.length - 1; i >= 0; i--) {
+        const pk = GAME.pickups[i];
+        pk.pulse += dt * 5;
+        pk.life -= dt;
+        if (pk.life <= 0) { GAME.pickups.splice(i, 1); continue; }
+
+        const d = Math.hypot(p.x - pk.x, p.y - pk.y);
+        if (d < pXpRad * 0.85) {
+          const dx = p.x - pk.x, dy = p.y - pk.y;
+          const dist = d || 1;
+          pk.x += (dx / dist) * 460 * dt;
+          pk.y += (dy / dist) * 460 * dt;
+        }
+        if (d < p.coreR + 24) {
+          if (pk.kind === 'magnet_all') {
+            for (let j = 0; j < POOLS.xp.active.length; j++) POOLS.xp.active[j].magTo = p;
+            for (let j = 0; j < POOLS.scraps.active.length; j++) POOLS.scraps.active[j].magTo = p;
+            AUDIO.levelUp();
+            spawnParticles(p.x, p.y, '#38bdf8', 26, 240, 5);
+            spawnText(p.x, p.y - p.coreR - 28, '🧲 SIÊU NAM CHÂM TOÀN MAP!', '#38bdf8', 19);
+          } else if (pk.kind === 'bomb') {
+            GAME.shake = Math.max(GAME.shake, 14);
+            AUDIO.explode();
+            spawnParticles(p.x, p.y, '#fb923c', 42, 340, 6);
+            spawnText(p.x, p.y - p.coreR - 28, '💣 BOM SÓNG XUNG KÍCH!', '#fb923c', 20);
+            for (let j = GAME.mobs.length - 1; j >= 0; j--) {
+              const m = GAME.mobs[j];
+              const md = Math.hypot(m.x - p.x, m.y - p.y);
+              if (md <= 720) {
+                if (m.isBoss) {
+                  const bd = Math.round(m.maxHp * 0.14);
+                  m.hp -= bd; m.hitFlash = 0.14;
+                  if (m.hp <= 0) killMob(j, p);
+                } else {
+                  m.hp = 0;
+                  killMob(j, p);
+                }
+              }
+            }
+          }
+          GAME.pickups.splice(i, 1);
         }
       }
 
@@ -3956,14 +4526,20 @@
     }
 
     function drawWeapon(c, x, y, type, tier, ang, spin, recoil = 0) {
-      const col = WEAPONS[type].color;
+      const isEvo = tier === 4;
+      const col = isEvo ? '#ef4444' : WEAPONS[type].color;
       c.save();
       c.translate(x, y);
+
+      if (isEvo) {
+        c.fillStyle = 'rgba(239, 68, 68, 0.24)';
+        c.beginPath(); c.arc(0, 0, 22, 0, Math.PI * 2); c.fill();
+      }
 
       if (type === 'saw') {
         const r = WEAPONS.saw.tiers[tier].r;
         c.rotate(spin);
-        c.fillStyle = 'rgba(251, 146, 60, 0.22)';
+        c.fillStyle = isEvo ? 'rgba(239, 68, 68, 0.3)' : 'rgba(251, 146, 60, 0.22)';
         c.beginPath(); c.arc(0, 0, r + 5, 0, Math.PI * 2); c.fill();
         const teeth = 8 + tier * 2;
         c.fillStyle = col;
@@ -3975,17 +4551,17 @@
           else c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
         }
         c.closePath(); c.fill();
-        c.fillStyle = '#0f172a';
+        c.fillStyle = isEvo ? '#fef08a' : '#0f172a';
         c.beginPath(); c.arc(0, 0, r * 0.34, 0, Math.PI * 2); c.fill();
       } else if (type === 'mg') {
         c.rotate(ang);
         const rx = -recoil;
-        c.fillStyle = '#1e293b'; c.strokeStyle = col; c.lineWidth = 2;
+        c.fillStyle = isEvo ? '#450a0a' : '#1e293b'; c.strokeStyle = col; c.lineWidth = isEvo ? 2.6 : 2;
         if (tier === 2) {
           c.fillRect(rx + 4, -7, 18, 5); c.strokeRect(rx + 4, -7, 18, 5);
           c.fillRect(rx + 4, 2, 18, 5); c.strokeRect(rx + 4, 2, 18, 5);
         } else {
-          const w = tier === 3 ? 24 : 18, h = tier === 3 ? 10 : 7;
+          const w = isEvo ? 28 : (tier === 3 ? 24 : 18), h = isEvo ? 12 : (tier === 3 ? 10 : 7);
           c.fillRect(rx + 4, -h / 2, w, h); c.strokeRect(rx + 4, -h / 2, w, h);
         }
         c.fillStyle = col;
@@ -3993,25 +4569,25 @@
       } else if (type === 'missile') {
         c.rotate(ang);
         const rx = -recoil;
-        c.fillStyle = '#3b0764'; c.strokeStyle = col; c.lineWidth = 2.2;
+        c.fillStyle = isEvo ? '#450a0a' : '#3b0764'; c.strokeStyle = col; c.lineWidth = 2.4;
         c.fillRect(rx - 9, -9 - tier, 18 + tier * 2, 18 + tier * 2);
         c.strokeRect(rx - 9, -9 - tier, 18 + tier * 2, 18 + tier * 2);
-        c.fillStyle = '#f5d0fe';
+        c.fillStyle = isEvo ? '#fde047' : '#f5d0fe';
         c.beginPath(); c.arc(rx + 4, 0, 3.5 + tier * 0.6, 0, Math.PI * 2); c.fill();
       } else if (type === 'tesla') {
-        c.fillStyle = 'rgba(250, 204, 21, 0.24)';
+        c.fillStyle = isEvo ? 'rgba(239, 68, 68, 0.28)' : 'rgba(250, 204, 21, 0.24)';
         c.beginPath(); c.arc(0, 0, 14 + tier * 2, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#1e293b'; c.strokeStyle = col; c.lineWidth = 2.4;
+        c.fillStyle = isEvo ? '#450a0a' : '#1e293b'; c.strokeStyle = col; c.lineWidth = 2.4;
         c.beginPath(); c.arc(0, 0, 9 + tier * 1.4, 0, Math.PI * 2); c.fill(); c.stroke();
-        c.fillStyle = '#fef08a';
+        c.fillStyle = isEvo ? '#fde047' : '#fef08a';
         c.beginPath(); c.arc(0, 0, 4 + tier * 0.7, 0, Math.PI * 2); c.fill();
       }
 
       if (tier >= 2) {
         c.rotate(0);
-        c.fillStyle = '#fde047';
-        for (let s = 0; s < tier; s++) {
-          c.beginPath(); c.arc(-4 + s * 4, 0, 1.8, 0, Math.PI * 2); c.fill();
+        c.fillStyle = isEvo ? '#fca5a5' : '#fde047';
+        for (let s = 0; s < Math.min(4, tier); s++) {
+          c.beginPath(); c.arc(-5 + s * 3.5, 0, 1.8, 0, Math.PI * 2); c.fill();
         }
       }
       c.restore();
@@ -4187,6 +4763,36 @@
         ctx.beginPath(); ctx.arc(g.x, g.y, 9, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = g.col;
         drawPoly(ctx, g.x, g.y, 5.5, 4, Math.PI / 4); ctx.fill();
+      }
+
+      // Phế Liệu (Scrap) vật lý rơi trên đất
+      for (let i = 0; i < POOLS.scraps.active.length; i++) {
+        const s = POOLS.scraps.active[i];
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+        ctx.beginPath(); ctx.arc(s.x, s.y, 9.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.4;
+        drawPoly(ctx, s.x, s.y, 6, 6, 0.4);
+        ctx.fill(); ctx.stroke();
+      }
+
+      // Vật phẩm đặc biệt: Siêu Nam Châm & Bom Sóng Xung Kích
+      for (let i = 0; i < GAME.pickups.length; i++) {
+        const pk = GAME.pickups[i];
+        const isMag = pk.kind === 'magnet_all';
+        const pCol = isMag ? '#38bdf8' : '#fb923c';
+        ctx.fillStyle = isMag ? 'rgba(56, 189, 248, 0.25)' : 'rgba(251, 146, 60, 0.25)';
+        ctx.beginPath(); ctx.arc(pk.x, pk.y, 20 + Math.sin(pk.pulse) * 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = pCol;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(pk.x, pk.y, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.font = '15px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isMag ? '🧲' : '💣', pk.x, pk.y + 1);
+        ctx.textBaseline = 'alphabetic';
       }
 
       // Bộ phận vũ khí rơi
@@ -4553,6 +5159,41 @@
         document.getElementById('statBots').textContent = GAME.botKills;
         document.getElementById('statModeInfo').textContent = 'ARENA';
       }
+      // Điểm Công Nghệ thưởng sau trận + Bảng Thống Kê Sát Thương Vũ Khí
+      const techEarned = Math.max(3, Math.floor(GAME.time / 20) + GAME.bossKills * 8 + GAME.botKills * 3);
+      TECH_STATE.points += techEarned;
+      TECH_STATE.save();
+      document.getElementById('statTechEarned').textContent = techEarned;
+
+      const dmgBox = document.getElementById('dmgBreakdown');
+      const totalDmg = Object.values(GAME.dmgStats).reduce((s, v) => s + v, 0);
+      if (totalDmg > 0) {
+        const dmgLabels = [
+          { key: 'mg', label: '🔫 Súng Máy', col: '#38bdf8' },
+          { key: 'saw', label: '🪚 Cưa Máy', col: '#fb923c' },
+          { key: 'missile', label: '🚀 Tên Lửa', col: '#e879f9' },
+          { key: 'tesla', label: '⚡ Lõi Sét', col: '#facc15' }
+        ];
+        const rows = dmgLabels
+          .map((d) => ({ ...d, val: GAME.dmgStats[d.key] || 0 }))
+          .filter((d) => d.val > 0)
+          .sort((a, b) => b.val - a.val);
+        dmgBox.innerHTML = `<div style="font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:0.05em;">THỐNG KÊ SÁT THƯƠNG VŨ KHÍ</div>` +
+          rows.map((r) => {
+            const pct = Math.max(1, Math.round((r.val / totalDmg) * 100));
+            return `
+              <div class="dmg-row">
+                <span style="width:94px;font-weight:700;color:${r.col};">${r.label}</span>
+                <div class="dmg-bar-bg"><div class="dmg-bar-fill" style="width:${pct}%;background:${r.col};"></div></div>
+                <span style="width:38px;text-align:right;font-weight:800;color:#e2e8f0;">${pct}%</span>
+              </div>
+            `;
+          }).join('');
+        dmgBox.classList.remove('hidden');
+      } else {
+        dmgBox.classList.add('hidden');
+      }
+
       document.getElementById('statMerges').textContent = p.merges;
       document.getElementById('statScore').textContent = score;
       document.getElementById('statBest').textContent = best;
@@ -4607,6 +5248,8 @@
       ui.gameOver.classList.add('hidden');
       ui.mutModal.classList.add('hidden');
       ui.invModal.classList.add('hidden');
+      ui.bossChestModal.classList.add('hidden');
+      ui.bossAlertBanner.classList.add('hidden');
       ui.hud.classList.remove('hidden');
     }
 
@@ -4622,6 +5265,8 @@
       const best = Number(localStorage.getItem('magnetank_best') || 0);
       const bestEl = document.getElementById('lobbyBestScore');
       if (bestEl) bestEl.textContent = best.toLocaleString('vi-VN');
+      const techEl = document.getElementById('lobbyTechPoints');
+      if (techEl) techEl.textContent = TECH_STATE.points.toLocaleString('vi-VN');
 
       const nemesis = localStorage.getItem('magnetank_nemesis') || '';
       const nemBox = document.getElementById('lobbyNemesisBox');
@@ -4678,10 +5323,11 @@
         `;
         const tiersWrap = branch.querySelector('.codex-tiers');
 
-        [1, 2, 3].forEach((tier) => {
+        [1, 2, 3, 4].forEach((tier) => {
           const s = w.tiers[tier];
+          const isEvo = tier === 4;
           const card = document.createElement('div');
-          card.className = 'codex-tier-card';
+          card.className = `codex-tier-card ${isEvo ? 'evo-card' : ''}`;
 
           const cv = document.createElement('canvas');
           cv.className = 'codex-icon-canvas';
@@ -4692,27 +5338,28 @@
           cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           cctx.save();
           cctx.translate(27, 27);
-          const scale = (type === 'saw' && tier === 3) ? 0.62 : (type === 'saw' && tier === 2 ? 0.78 : 0.92);
+          const scale = (type === 'saw' && tier >= 3) ? 0.52 : (type === 'saw' && tier === 2 ? 0.78 : (isEvo ? 0.78 : 0.92));
           cctx.scale(scale, scale);
           drawWeapon(cctx, 0, 0, type, tier, -0.45, 0.35, 0);
           cctx.restore();
 
           let statLines = '';
           if (type === 'mg') {
-            statLines = `ST: <strong>${s.dmg}</strong>${s.count > 1 ? ` ×${s.count}` : ''} • Tốc: ${(1 / s.rate).toFixed(1)}/s<br>Máu đạn: <strong>${s.bulletHp}</strong>${s.extraPierce ? ` • Xuyên +${s.extraPierce}` : ''}`;
+            statLines = `ST: <strong>${s.dmg}</strong>${s.count > 1 ? ` ×${s.count}` : ''} • Máu đạn: <strong>${s.bulletHp}</strong>${s.extraPierce ? `<br>Xuyên +${s.extraPierce}` : ''}${isEvo ? ` • Nổ lan ${s.splash}` : ''}`;
           } else if (type === 'saw') {
-            statLines = `ST: <strong>${s.dmg}</strong> • Bán kính: ${s.r}<br>Đẩy lùi: <strong>${s.kb}</strong>`;
+            statLines = `ST: <strong>${s.dmg}</strong> • Bán kính: ${s.r}<br>Đẩy lùi: <strong>${s.kb}</strong>${isEvo ? ` • Hút +${s.lifesteal} HP` : ''}`;
           } else if (type === 'missile') {
-            statLines = `ST: <strong>${s.dmg}</strong>${s.count > 1 ? ` ×${s.count}` : ''} • Nổ: ${s.splash}<br>Máu đạn: <strong>${s.bulletHp}</strong> • Tầm: ${s.range}`;
+            statLines = `ST: <strong>${s.dmg}</strong>${s.count > 1 ? ` ×${s.count}` : ''} • Nổ: ${s.splash}<br>Máu đạn: <strong>${s.bulletHp}</strong>${isEvo ? ` • Tách ${s.cluster} đạn` : ''}`;
           } else if (type === 'tesla') {
-            statLines = `ST: <strong>${s.dmg}</strong> • Giật lan: <strong>${s.chains} mục tiêu</strong><br>Tầm sét: ${s.range} • Hồi: ${s.rate}s`;
+            statLines = `ST: <strong>${s.dmg}</strong> • Giật lan: <strong>${s.chains}</strong><br>Tầm: ${s.range}${isEvo ? ` • Làm chậm 40%` : ` • Hồi: ${s.rate}s`}`;
           }
 
+          const starsText = isEvo ? `🔴 EVO (+ ${w.evo.label})` : '⭐'.repeat(tier);
           const info = document.createElement('div');
           info.className = 'codex-tier-info';
           info.innerHTML = `
-            <div class="codex-tier-name" style="color:${w.color};">${s.name}</div>
-            <div class="codex-tier-stars">${'⭐'.repeat(tier)}</div>
+            <div class="codex-tier-name" style="color:${isEvo ? '#fca5a5' : w.color};">${s.name}</div>
+            <div class="codex-tier-stars" style="${isEvo ? 'color:#ef4444;font-weight:800;' : ''}">${starsText}</div>
             <div class="codex-tier-stats">${statLines}</div>
           `;
 
@@ -4861,6 +5508,53 @@
     document.getElementById('btnCloseMobCodex').addEventListener('click', closeMobCodex);
     mobCodexModal.addEventListener('click', (e) => { if (e.target === mobCodexModal) closeMobCodex(); });
 
+    // Modal Cây Công Nghệ Vĩnh Viễn (Tech Tree)
+    function renderTechModal() {
+      ui.techModalPoints.textContent = TECH_STATE.points;
+      ui.techGrid.innerHTML = '';
+      TECH_UPGRADES.forEach((u) => {
+        const lvl = TECH_STATE.levels[u.id] || 0;
+        const isMax = lvl >= u.max;
+        const cost = TECH_STATE.getCost(u);
+        const card = document.createElement('div');
+        card.className = 'tech-card';
+        card.innerHTML = `
+          <div>
+            <div class="tech-card-head">
+              <span style="font-size:14px;font-weight:800;color:#f8fafc;">${u.icon} ${u.name}</span>
+              <span class="tech-lvl-tag">Lv.${lvl}/${u.max}</span>
+            </div>
+            <div style="font-size:11.5px;color:#94a3b8;margin-top:5px;line-height:1.35;">${u.desc}</div>
+          </div>
+          <button type="button" class="tech-up-btn" ${(isMax || TECH_STATE.points < cost) ? 'disabled' : ''}>
+            ${isMax ? '✅ ĐÃ TỐI ĐA' : `Nâng cấp (${cost} ⚙️)`}
+          </button>
+        `;
+        card.querySelector('.tech-up-btn').addEventListener('click', () => {
+          if (isMax || TECH_STATE.points < cost) return;
+          TECH_STATE.points -= cost;
+          TECH_STATE.levels[u.id] = lvl + 1;
+          TECH_STATE.save();
+          AUDIO.snap();
+          renderTechModal();
+          refreshLobbyMeta();
+        });
+        ui.techGrid.appendChild(card);
+      });
+    }
+
+    function openTechModal() {
+      renderTechModal();
+      ui.techModal.classList.remove('hidden');
+    }
+    function closeTechModal() {
+      ui.techModal.classList.add('hidden');
+    }
+    document.getElementById('btnOpenTech').addEventListener('click', openTechModal);
+    document.getElementById('btnCloseTech').addEventListener('click', closeTechModal);
+    ui.techModal.addEventListener('click', (e) => { if (e.target === ui.techModal) closeTechModal(); });
+    document.getElementById('btnClaimChest').addEventListener('click', claimBossChest);
+
     document.getElementById('playerNameInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && GAME.status === 'menu') startMatch();
     });
@@ -4897,7 +5591,8 @@
         if (GAME.status === 'playing') openInventoryModal(false);
         else if (GAME.status === 'inventory') closeInventoryModal();
       } else if (e.code === 'Escape') {
-        if (!mobCodexModal.classList.contains('hidden')) closeMobCodex();
+        if (!ui.techModal.classList.contains('hidden')) closeTechModal();
+        else if (!mobCodexModal.classList.contains('hidden')) closeMobCodex();
         else if (!weaponCodexModal.classList.contains('hidden')) closeWeaponCodex();
         else if (!guideModal.classList.contains('hidden')) closeGuideModal();
         else if (GAME.status === 'inventory') closeInventoryModal();
