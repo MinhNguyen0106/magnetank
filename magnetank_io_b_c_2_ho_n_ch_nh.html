@@ -5302,6 +5302,178 @@
       c.restore();
     }
 
+    function drawMobModel(c, x, y, r, kind, sides, ang, pulse, col, hitFlash, isElite) {
+      const fillCol = hitFlash > 0 ? '#ffffff' : col;
+      const strokeCol = isElite ? '#e9d5ff' : '#0f172a';
+      c.save();
+      c.translate(x, y);
+      c.rotate(ang);
+
+      if (kind === 'fast') {
+        // Bọ Lưỡi Cắt: Thân tam giác sắc bén + 2 càng kẹp phía trước + lõi mắt phát sáng
+        c.fillStyle = '#fecdd3';
+        c.strokeStyle = strokeCol;
+        c.lineWidth = 1.6;
+        for (const side of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(r * 0.45, side * r * 0.35);
+          c.lineTo(r * 1.18, side * r * 0.14);
+          c.lineTo(r * 0.65, side * r * 0.06);
+          c.closePath();
+          c.fill(); c.stroke();
+        }
+        c.fillStyle = fillCol;
+        c.lineWidth = isElite ? 2.8 : 2.2;
+        drawPoly(c, 0, 0, r, 3, 0);
+        c.fill(); c.stroke();
+        c.fillStyle = '#fff1f2';
+        c.beginPath(); c.arc(r * 0.15, 0, r * 0.24, 0, Math.PI * 2); c.fill();
+      } else if (kind === 'splitter') {
+        // Bọ Phân Tách: Lục giác ngọc + 3 đường nứt chữ Y + 3 nhân xanh bên trong
+        c.fillStyle = fillCol;
+        c.strokeStyle = isElite ? '#e9d5ff' : '#064e3b';
+        c.lineWidth = isElite ? 2.8 : 2.4;
+        drawPoly(c, 0, 0, r, 6, 0);
+        c.fill(); c.stroke();
+        c.strokeStyle = '#6ee7b7';
+        c.lineWidth = 1.8;
+        for (let k = 0; k < 3; k++) {
+          const a = (k / 3) * Math.PI * 2;
+          c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8); c.stroke();
+          c.fillStyle = '#d1fae5';
+          c.beginPath(); c.arc(Math.cos(a + 1.05) * r * 0.38, Math.sin(a + 1.05) * r * 0.38, r * 0.16, 0, Math.PI * 2); c.fill();
+        }
+      } else if (kind === 'med') {
+        // Khối Giáp Vuông: Khối vuông cam + 4 góc giáp đinh tán + lõi tối
+        c.fillStyle = fillCol;
+        c.strokeStyle = strokeCol;
+        c.lineWidth = isElite ? 3 : 2.4;
+        drawPoly(c, 0, 0, r, 4, Math.PI / 4);
+        c.fill(); c.stroke();
+        c.fillStyle = '#78350f';
+        drawPoly(c, 0, 0, r * 0.56, 4, Math.PI / 4);
+        c.fill();
+        c.fillStyle = '#fde68a';
+        for (let k = 0; k < 4; k++) {
+          const a = Math.PI / 4 + (k / 4) * Math.PI * 2;
+          c.beginPath(); c.arc(Math.cos(a) * r * 0.68, Math.sin(a) * r * 0.68, r * 0.11, 0, Math.PI * 2); c.fill();
+        }
+      } else if (kind === 'spitter') {
+        // Quái Phun Độc: Ngũ giác xanh lá + túi độc sau lưng + vòi phun axit
+        c.fillStyle = '#0f172a';
+        c.strokeStyle = '#a3e635';
+        c.lineWidth = 1.8;
+        c.fillRect(r * 0.3, -r * 0.22, r * 0.72, r * 0.44);
+        c.strokeRect(r * 0.3, -r * 0.22, r * 0.72, r * 0.44);
+        c.fillStyle = fillCol;
+        c.strokeStyle = strokeCol;
+        c.lineWidth = isElite ? 2.8 : 2.2;
+        drawPoly(c, 0, 0, r, 5, 0);
+        c.fill(); c.stroke();
+        c.fillStyle = '#d9f99d';
+        c.beginPath(); c.arc(-r * 0.15, 0, r * 0.34 + Math.sin(pulse) * 1.2, 0, Math.PI * 2); c.fill();
+      } else if (kind === 'shooter') {
+        // Xạ Thủ Laze: Cánh ổn định 2 bên + nòng súng laser dài + thân lục lam
+        c.fillStyle = '#0e7490';
+        c.strokeStyle = '#67e8f9';
+        c.lineWidth = 1.6;
+        c.fillRect(-r * 0.3, -r * 0.92, r * 0.6, r * 1.84);
+        c.strokeRect(-r * 0.3, -r * 0.92, r * 0.6, r * 1.84);
+        c.fillStyle = fillCol;
+        c.strokeStyle = isElite ? '#e9d5ff' : '#bae6fd';
+        c.lineWidth = isElite ? 2.8 : 2.2;
+        drawPoly(c, 0, 0, r * 0.88, 4, 0);
+        c.fill(); c.stroke();
+        c.fillStyle = '#0f172a';
+        c.strokeStyle = '#67e8f9';
+        c.lineWidth = 2;
+        c.fillRect(r * 0.25, -r * 0.2, r * 0.78, r * 0.4);
+        c.strokeRect(r * 0.25, -r * 0.2, r * 0.78, r * 0.4);
+        c.fillStyle = '#ecfeff';
+        c.beginPath(); c.arc(0, 0, r * 0.25, 0, Math.PI * 2); c.fill();
+      } else if (kind === 'shielder') {
+        // Khiên Phản Đòn: Thân vuông thép + tấm khiên năng lượng vòng cung phía trước
+        c.fillStyle = fillCol;
+        c.strokeStyle = strokeCol;
+        c.lineWidth = isElite ? 2.8 : 2.4;
+        drawPoly(c, 0, 0, r * 0.92, 4, Math.PI / 4);
+        c.fill(); c.stroke();
+        c.fillStyle = '#1e3a8a';
+        drawPoly(c, 0, 0, r * 0.46, 4, Math.PI / 4);
+        c.fill();
+        c.strokeStyle = '#bae6fd';
+        c.lineWidth = 5;
+        c.beginPath(); c.arc(0, 0, r + 4, -1.0, 1.0); c.stroke();
+        c.strokeStyle = '#38bdf8';
+        c.lineWidth = 2;
+        c.beginPath(); c.arc(0, 0, r + 4, -0.95, 0.95); c.stroke();
+      } else if (kind === 'charger') {
+        // Mũi Tên Lao Húc: Cánh phản lực cụp về sau + mũi lao đỏ rực
+        c.fillStyle = '#991b1b';
+        c.strokeStyle = '#fca5a5';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(r * 1.15, 0);
+        c.lineTo(-r * 0.75, -r * 0.95);
+        c.lineTo(-r * 0.35, 0);
+        c.lineTo(-r * 0.75, r * 0.95);
+        c.closePath();
+        c.fill(); c.stroke();
+        c.fillStyle = fillCol;
+        c.strokeStyle = strokeCol;
+        c.lineWidth = isElite ? 2.8 : 2.2;
+        drawPoly(c, 0, 0, r * 0.85, 3, 0);
+        c.fill(); c.stroke();
+        c.fillStyle = '#fef08a';
+        c.beginPath(); c.arc(-r * 0.38, 0, r * 0.2, 0, Math.PI * 2); c.fill();
+      } else if (kind === 'bomber') {
+        // Bom Cảm Tử: 6 gai kích nổ xung quanh + lõi bom nhấp nháy cảnh báo
+        c.fillStyle = '#fef08a';
+        c.strokeStyle = '#7c2d12';
+        c.lineWidth = 1.5;
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2;
+          c.beginPath();
+          c.moveTo(Math.cos(a - 0.2) * r * 0.75, Math.sin(a - 0.2) * r * 0.75);
+          c.lineTo(Math.cos(a) * r * 1.24, Math.sin(a) * r * 1.24);
+          c.lineTo(Math.cos(a + 0.2) * r * 0.75, Math.sin(a + 0.2) * r * 0.75);
+          c.closePath();
+          c.fill(); c.stroke();
+        }
+        c.fillStyle = fillCol;
+        c.strokeStyle = strokeCol;
+        c.lineWidth = isElite ? 2.8 : 2.2;
+        drawPoly(c, 0, 0, r * 0.92, 6, 0);
+        c.fill(); c.stroke();
+        c.fillStyle = Math.sin(pulse * 1.5) > 0 ? '#ef4444' : '#fde047';
+        c.beginPath(); c.arc(0, 0, r * 0.36, 0, Math.PI * 2); c.fill();
+      } else if (kind === 'heavy') {
+        // Kẻ Khổng Lồ Tím: Ngũ giác khổng lồ + 2 vai giáp nặng + 3 tinh thể thạch anh tím
+        c.fillStyle = '#581c87';
+        c.strokeStyle = '#d8b4fe';
+        c.lineWidth = 2;
+        c.fillRect(-r * 0.35, -r * 1.04, r * 0.7, r * 2.08);
+        c.strokeRect(-r * 0.35, -r * 1.04, r * 0.7, r * 2.08);
+        c.fillStyle = fillCol;
+        c.strokeStyle = strokeCol;
+        c.lineWidth = isElite ? 3.2 : 2.6;
+        drawPoly(c, 0, 0, r, 5, 0);
+        c.fill(); c.stroke();
+        c.fillStyle = '#f0abfc';
+        for (let k = 0; k < 3; k++) {
+          const a = (k / 3) * Math.PI * 2;
+          c.beginPath(); c.arc(Math.cos(a) * r * 0.34, Math.sin(a) * r * 0.34, r * 0.16, 0, Math.PI * 2); c.fill();
+        }
+      } else {
+        c.fillStyle = fillCol;
+        c.strokeStyle = strokeCol;
+        c.lineWidth = isElite ? 3 : 2.5;
+        drawPoly(c, 0, 0, r, sides, 0);
+        c.fill(); c.stroke();
+      }
+      c.restore();
+    }
+
     function drawOrbitSawBlade(c, x, y, r, spin, isEvo) {
       const col = isEvo ? '#ef4444' : '#fb923c';
       c.save();
@@ -5852,34 +6024,7 @@
         if (m.isBoss) {
           drawBossModel(ctx, m.x, m.y, m.r, m.bossType || 'bull', m.ang, m.pulse || 0, m.col, m.hitFlash, m.enraged);
         } else {
-          ctx.fillStyle = m.hitFlash > 0 ? '#fff' : m.col;
-          ctx.strokeStyle = m.isElite ? '#e9d5ff' : (m.kind === 'shooter' ? '#bae6fd' : '#0f172a');
-          ctx.lineWidth = m.isElite ? 3 : 2.5;
-          drawPoly(ctx, m.x, m.y, m.r, m.sides, m.ang); ctx.fill(); ctx.stroke();
-        }
-
-        // Khiên vòng cung phía trước cho Quái Khiên Phản Đòn
-        if (m.kind === 'shielder') {
-          ctx.save();
-          ctx.strokeStyle = '#bae6fd';
-          ctx.lineWidth = 5;
-          ctx.beginPath();
-          ctx.arc(m.x, m.y, m.r + 5, m.ang - 1.0, m.ang + 1.0);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        // Nòng súng nhỏ cho Quái Xạ Thủ & Quái Phun Độc
-        if (m.kind === 'shooter' || m.kind === 'spitter') {
-          ctx.save();
-          ctx.translate(m.x, m.y);
-          ctx.rotate(m.ang);
-          ctx.fillStyle = '#0f172a';
-          ctx.strokeStyle = m.kind === 'spitter' ? '#a3e635' : '#67e8f9';
-          ctx.lineWidth = 2;
-          ctx.fillRect(6, -4, 15, 8);
-          ctx.strokeRect(6, -4, 15, 8);
-          ctx.restore();
+          drawMobModel(ctx, m.x, m.y, m.r, m.kind, m.sides, m.ang, m.pulse || 0, m.col, m.hitFlash, m.isElite);
         }
 
         if ((m.isBoss || m.isElite) && m.name) {
@@ -6599,31 +6744,7 @@
         if (m.isBoss) {
           drawBossModel(cctx, 27, 27, m.r, m.bossType || 'bull', -0.35, 1.2, m.col, 0, false);
         } else {
-          cctx.fillStyle = m.col;
-          cctx.strokeStyle = m.kind === 'shooter' ? '#bae6fd' : '#0f172a';
-          cctx.lineWidth = 2;
-          drawPoly(cctx, 27, 27, m.r, m.sides, -0.3);
-          cctx.fill();
-          cctx.stroke();
-
-          if (m.kind === 'shielder') {
-            cctx.strokeStyle = '#bae6fd';
-            cctx.lineWidth = 4;
-            cctx.beginPath();
-            cctx.arc(27, 27, m.r + 4, -0.3 - 1.0, -0.3 + 1.0);
-            cctx.stroke();
-          }
-          if (m.kind === 'shooter' || m.kind === 'spitter') {
-            cctx.save();
-            cctx.translate(27, 27);
-            cctx.rotate(-0.3);
-            cctx.fillStyle = '#0f172a';
-            cctx.strokeStyle = m.kind === 'spitter' ? '#a3e635' : '#67e8f9';
-            cctx.lineWidth = 1.6;
-            cctx.fillRect(5, -3.5, 13, 7);
-            cctx.strokeRect(5, -3.5, 13, 7);
-            cctx.restore();
-          }
+          drawMobModel(cctx, 27, 27, m.r, m.kind, m.sides, -0.3, 1.2, m.col, 0, false);
         }
 
         const info = document.createElement('div');
