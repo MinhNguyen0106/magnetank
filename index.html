@@ -2270,10 +2270,10 @@
         this.waveActiveBoss = null;
         this.waveEvent = null;
 
-        if (this.wave % 5 !== 0 && Math.random() < 0.42) {
-          if (this.wave >= 7) {
+        if (this.wave % 5 !== 0 && Math.random() < 0.4) {
+          if (this.wave >= 21) {
             this.waveEvent = Math.random() < 0.5 ? 'bullet_rain' : 'kamikaze';
-          } else if (this.wave >= 4) {
+          } else if (this.wave >= 11) {
             this.waveEvent = 'bullet_rain';
           }
         }
@@ -2284,18 +2284,18 @@
         this.pendingShopOpen = true;
 
         const unlockNotice = {
-          2: 'Khối Giáp Vuông',
-          3: 'Xạ Thủ Laze',
-          4: 'Mũi Tên Lao Húc',
-          6: 'Bom Cảm Tử',
-          7: 'Kẻ Khổng Lồ Tím'
+          5: 'Khối Giáp Vuông',
+          10: 'Xạ Thủ Laze',
+          15: 'Mũi Tên Lao Húc',
+          20: 'Bom Cảm Tử',
+          25: 'Kẻ Khổng Lồ Tím'
         }[this.wave];
 
         if (this.player) {
-          if (this.wave % 5 === 0) {
+          if (this.wave % 5 === 0 && unlockNotice) {
+            spawnText(this.player.x, this.player.y - 68, `🔥 HIỆP BOSS ${this.wave} • MỞ KHÓA ${unlockNotice.toUpperCase()}!`, '#facc15', 20);
+          } else if (this.wave % 5 === 0) {
             spawnText(this.player.x, this.player.y - 68, `🔥 CHUẨN BỊ HIỆP BOSS ${this.wave}!`, '#facc15', 22);
-          } else if (unlockNotice) {
-            spawnText(this.player.x, this.player.y - 62, `⚠️ HIỆP ${this.wave}: MỞ KHÓA ${unlockNotice.toUpperCase()}!`, '#fb7185', 18);
           } else if (this.waveEvent === 'bullet_rain') {
             spawnText(this.player.x, this.player.y - 62, `⚡ HIỆP ${this.wave}: MƯA ĐẠN XẠ THỦ!`, '#38bdf8', 19);
           } else if (this.waveEvent === 'kamikaze') {
@@ -2329,7 +2329,7 @@
         this.botKills = 0;
         this.bossKills = 0;
         this.mobKills = 0;
-        this.spawnMobTimer = 0.4;
+        this.spawnMobTimer = 0.9;
         this.bossTimer = CONFIG.BOSS_INTERVAL;
         this.centerDropTimer = 90;
         this.centerDropWarning = 0;
@@ -2427,13 +2427,13 @@
             else if (r < 0.78) kind = 'charger';
             else kind = 'fast';
           } else {
-            // Mở khóa lần lượt từng loại quái một từ yếu nhất đến mạnh nhất theo từng Hiệp
+            // Mở khóa lần lượt từng loại quái mạnh hơn sau mỗi 5 hiệp (5, 10, 15, 20, 25)
             const pool = [{ k: 'fast', w: 34 }];
-            if (this.wave >= 2) pool.push({ k: 'med', w: 26 });
-            if (this.wave >= 3) pool.push({ k: 'shooter', w: 20 });
-            if (this.wave >= 4) pool.push({ k: 'charger', w: 18 });
-            if (this.wave >= 6) pool.push({ k: 'bomber', w: 17 });
-            if (this.wave >= 7) pool.push({ k: 'heavy', w: 14 });
+            if (this.wave >= 5) pool.push({ k: 'med', w: 26 });
+            if (this.wave >= 10) pool.push({ k: 'shooter', w: 20 });
+            if (this.wave >= 15) pool.push({ k: 'charger', w: 18 });
+            if (this.wave >= 20) pool.push({ k: 'bomber', w: 17 });
+            if (this.wave >= 25) pool.push({ k: 'heavy', w: 14 });
             const totalW = pool.reduce((s, item) => s + item.w, 0);
             let roll = r * totalW;
             kind = pool[pool.length - 1].k;
@@ -3416,20 +3416,20 @@
           GAME.spawnPvEBoss();
           GAME.waveBossSpawned = true;
         }
-        const maxMobs = isBossWave ? 14 : Math.min(68, 18 + GAME.wave * 5);
+        const maxMobs = isBossWave ? 12 : Math.min(70, 5 + Math.floor(GAME.wave * 2.2));
         GAME.spawnMobTimer -= dt;
         if (GAME.spawnMobTimer <= 0 && GAME.mobs.length < maxMobs) {
           GAME.spawnMob(false);
           GAME.spawnMobTimer = isBossWave
-            ? Math.max(0.75, 1.4 - GAME.wave * 0.03)
-            : Math.max(0.28, 0.95 - GAME.wave * 0.05);
+            ? Math.max(0.85, 1.8 - GAME.wave * 0.025)
+            : Math.max(0.32, 1.65 - GAME.wave * 0.045);
         }
       } else {
         // Chế độ Đấu trường Bot & Quái
         GAME.spawnMobTimer -= dt;
-        if (GAME.spawnMobTimer <= 0 && GAME.mobs.length < Math.min(75, 22 + GAME.wave * 6)) {
+        if (GAME.spawnMobTimer <= 0 && GAME.mobs.length < Math.min(70, 7 + Math.floor(GAME.wave * 2.4))) {
           GAME.spawnMob(false);
-          GAME.spawnMobTimer = Math.max(0.28, 1.0 - GAME.wave * 0.06);
+          GAME.spawnMobTimer = Math.max(0.32, 1.7 - GAME.wave * 0.045);
         }
         GAME.bossTimer -= dt;
         if (GAME.bossTimer <= 0) {
@@ -3726,7 +3726,10 @@
           if (m.isPvEBoss) {
             m.summonCd -= dt;
             if (m.summonCd <= 0 && GAME.mobs.length < 20) {
-              const summonKinds = ['fast', 'shooter', 'charger'];
+              const summonKinds = ['fast'];
+              if (GAME.wave >= 5) summonKinds.push('med');
+              if (GAME.wave >= 10) summonKinds.push('shooter');
+              if (GAME.wave >= 15) summonKinds.push('charger');
               for (let s = 0; s < 2; s++) {
                 const sk = summonKinds[Math.floor(Math.random() * summonKinds.length)];
                 GAME.spawnMob(false, sk, m.x, m.y);
@@ -4742,27 +4745,27 @@
         desc: 'Tốc độ cao, áp sát liên tục theo bầy đàn.'
       },
       {
-        kind: 'med', name: 'Khối Giáp Vuông', unlock: 'Từ Hiệp 2',
+        kind: 'med', name: 'Khối Giáp Vuông', unlock: 'Từ Hiệp 5',
         col: '#f59e0b', sides: 4, r: 18, hp: 105, dmg: 24, spd: 135, scrap: 3,
         desc: 'Lớp vỏ cứng cáp, chịu đòn tốt và húc đau hơn.'
       },
       {
-        kind: 'shooter', name: 'Xạ Thủ Laze', unlock: 'Từ Hiệp 3',
+        kind: 'shooter', name: 'Xạ Thủ Laze', unlock: 'Từ Hiệp 10',
         col: '#06b6d4', sides: 4, r: 16, hp: 85, dmg: 16, spd: 128, scrap: 4,
         desc: 'Giữ khoảng cách, lượn ngang và bắn đạn đỏ có máu riêng.'
       },
       {
-        kind: 'charger', name: 'Mũi Tên Lao Húc', unlock: 'Từ Hiệp 4',
+        kind: 'charger', name: 'Mũi Tên Lao Húc', unlock: 'Từ Hiệp 15',
         col: '#ef4444', sides: 3, r: 17, hp: 98, dmg: 36, spd: 150, scrap: 4,
         desc: 'Khựng lại vẽ đường laser đỏ cảnh báo rồi lao xuyên cực nhanh.'
       },
       {
-        kind: 'bomber', name: 'Bom Cảm Tử', unlock: 'Từ Hiệp 6',
+        kind: 'bomber', name: 'Bom Cảm Tử', unlock: 'Từ Hiệp 20',
         col: '#f97316', sides: 6, r: 18, hp: 75, dmg: 44, spd: 175, scrap: 4,
         desc: 'Chạm vào hoặc bị hạ đều phát nổ diện rộng & văng 6 viên đạn.'
       },
       {
-        kind: 'heavy', name: 'Kẻ Khổng Lồ Tím', unlock: 'Từ Hiệp 7',
+        kind: 'heavy', name: 'Kẻ Khổng Lồ Tím', unlock: 'Từ Hiệp 25',
         col: '#a855f7', sides: 5, r: 21, hp: 310, dmg: 36, spd: 95, scrap: 7,
         desc: 'Sinh vật tinh anh siêu trâu máu, thưởng nhiều XP & Phế Liệu.'
       },
