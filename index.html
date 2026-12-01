@@ -717,6 +717,22 @@
       margin-bottom: 10px;
     }
 
+    .revenge-banner {
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      color: #fecdd3;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      margin-bottom: 12px;
+    }
+
+    .revenge-banner strong {
+      color: #fde047;
+    }
+
     #tankPreviewCanvas {
       width: 168px;
       height: 168px;
@@ -924,6 +940,7 @@
     <div class="glass gameover-box">
       <div style="font-size: 11px; font-weight: 800; color: #fb7185; letter-spacing: 0.1em; margin-bottom: 4px;">LÕI XE TĂNG ĐÃ NỔ</div>
       <div id="finalTitleBadge" class="rank-badge">Lõi Sắt Tập Sự</div>
+      <div id="revengeBanner" class="revenge-banner hidden"></div>
 
       <canvas id="tankPreviewCanvas" width="168" height="168"></canvas>
 
@@ -1120,8 +1137,8 @@
     const POOLS = {
       bullets: new Pool(() => ({
         id: 0, x: 0, y: 0, vx: 0, vy: 0, ang: 0, dmg: 0, hp: 16, maxHp: 16, r: 5.5, baseR: 5.5, col: '#fff',
-        life: 0, hitFlash: 0, type: 'mg', ownerId: 0, pierce: 1, bounces: 0, splash: 0, turn: 0, hitIds: new Set()
-      }), 200),
+        life: 0, hitFlash: 0, type: 'mg', ownerId: 0, sourceRef: null, pierce: 1, bounces: 0, splash: 0, turn: 0, hitIds: new Set()
+      }), 240),
       particles: new Pool(() => ({
         x: 0, y: 0, vx: 0, vy: 0, r: 3, col: '#fff', life: 0, maxLife: 0.4, drag: 0.92
       }), 260),
@@ -1397,12 +1414,13 @@
        6. TRẠNG THÁI TRÒ CHƠI CHÍNH
        ========================================================================= */
     const GAME = {
-      status: 'menu', // 'menu' | 'playing' | 'mutation' | 'gameover'
+      status: 'menu', // 'menu' | 'playing' | 'mutation' | 'inventory' | 'gameover'
       mode: 'pve',    // 'pve' (Chỉ Quái & Boss mỗi 5 hiệp) | 'arena' (Bot & Quái + BXH Lv)
       time: 0,
       wave: 1,
       waveKills: 0,
       waveTarget: 10,
+      waveEvent: null, // null | 'bullet_rain' | 'kamikaze'
       waveBossSpawned: false,
       waveActiveBoss: null,
       botKills: 0,
@@ -1411,6 +1429,10 @@
       spawnMobTimer: 0.5,
       bossTimer: CONFIG.BOSS_INTERVAL,
       healTimer: CONFIG.HEAL_INTERVAL,
+      centerDropTimer: 90,      // Mỗi 90s rớt vũ khí 3 sao ở tâm bản đồ (chế độ Arena)
+      centerDropWarning: 0,     // Đếm ngược cảnh báo 5s trước khi rớt
+      playerBounty: false,      // Truy nã Top 1 (chế độ Arena)
+      lastKiller: null,         // Lưu thông tin kẻ hạ gục người chơi cho màn hình Phục Thù
       pedestals: [],
       shake: 0,
       cam: { x: 1400, y: 1400, zoom: 1 },
@@ -1443,9 +1465,19 @@
         this.waveTarget = this.getWaveTarget(this.wave);
         this.waveBossSpawned = false;
         this.waveActiveBoss = null;
+        this.waveEvent = null;
+
+        if (this.wave % 5 !== 0 && this.wave >= 3 && Math.random() < 0.45) {
+          this.waveEvent = Math.random() < 0.5 ? 'bullet_rain' : 'kamikaze';
+        }
+
         if (this.player) {
           if (this.wave % 5 === 0) {
             spawnText(this.player.x, this.player.y - 68, `🔥 HIỆP BOSS ${this.wave}!`, '#facc15', 22);
+          } else if (this.waveEvent === 'bullet_rain') {
+            spawnText(this.player.x, this.player.y - 62, `⚡ HIỆP ${this.wave}: MƯA ĐẠN XẠ THỦ!`, '#38bdf8', 19);
+          } else if (this.waveEvent === 'kamikaze') {
+            spawnText(this.player.x, this.player.y - 62, `💣 HIỆP ${this.wave}: BÃO CẢM TỬ & LAO HÚC!`, '#fb923c', 19);
           } else {
             spawnText(this.player.x, this.player.y - 56, `⚔️ BẮT ĐẦU HIỆP ${this.wave}`, '#38bdf8', 18);
           }
@@ -1464,6 +1496,7 @@
         this.wave = 1;
         this.waveKills = 0;
         this.waveTarget = this.getWaveTarget(1);
+        this.waveEvent = null;
         this.waveBossSpawned = false;
         this.waveActiveBoss = null;
         this.botKills = 0;
@@ -1471,6 +1504,10 @@
         this.mobKills = 0;
         this.spawnMobTimer = 0.4;
         this.bossTimer = CONFIG.BOSS_INTERVAL;
+        this.centerDropTimer = 90;
+        this.centerDropWarning = 0;
+        this.playerBounty = false;
+        this.lastKiller = null;
         this.shake = 0;
         this.bots = [];
         this.mobs = [];
@@ -1490,8 +1527,9 @@
 
         // Chỉ sinh xe tăng Bot ở chế độ Đấu trường Bot & Quái
         if (this.mode === 'arena') {
+          const nemesisName = localStorage.getItem('magnetank_nemesis') || '';
           for (let i = 0; i < CONFIG.BOT_TARGET_COUNT; i++) {
-            this.spawnBot();
+            this.spawnBot(i === 0 && nemesisName ? nemesisName : null);
           }
         }
       },
@@ -1504,49 +1542,78 @@
         });
       },
 
-      spawnBot() {
-        const name = CONFIG.BOT_NAMES[Math.floor(Math.random() * CONFIG.BOT_NAMES.length)];
+      spawnBot(forceNemesisName = null) {
+        const isNemesis = Boolean(forceNemesisName);
+        const name = forceNemesisName || CONFIG.BOT_NAMES[Math.floor(Math.random() * CONFIG.BOT_NAMES.length)];
         let bx, by;
         for (let tries = 0; tries < 10; tries++) {
           bx = 160 + Math.random() * (CONFIG.ARENA - 320);
           by = 160 + Math.random() * (CONFIG.ARENA - 320);
           if (!this.player || Math.hypot(bx - this.player.x, by - this.player.y) > 650) break;
         }
-        const lvl = Math.max(1, (this.player ? this.player.level : 1) + Math.floor(Math.random() * 4) - 1);
+        const baseLvl = this.player ? this.player.level : 1;
+        const lvl = Math.max(1, baseLvl + (isNemesis ? 1 : Math.floor(Math.random() * 4) - 1));
         const bot = createTank(false, name, bx, by, lvl);
-        // Trang bị sẵn 1-3 vũ khí cho Bot
-        const extra = 1 + Math.floor(Math.random() * Math.min(3, bot.sockets.length - 1));
+        bot.isNemesis = isNemesis;
+        if (isNemesis) bot.color = '#f97316';
+
+        // Gán biến dị ngẫu nhiên tương ứng cấp của Bot để cuối game Bot vẫn đáng gờm
+        for (let m = 1; m < lvl; m++) {
+          grantRandomMutation(bot);
+        }
+
+        // Trang bị sẵn 2-4 vũ khí cho Bot
+        const extra = (isNemesis ? 2 : 1) + Math.floor(Math.random() * Math.min(3, bot.sockets.length - 1));
         for (let i = 0; i < extra; i++) {
           const t = WEAPON_KEYS[Math.floor(Math.random() * 4)];
-          const tier = (lvl >= 4 && Math.random() < 0.3) ? 2 : 1;
+          const tier = (lvl >= 4 && Math.random() < (isNemesis ? 0.55 : 0.35)) ? 2 : 1;
           attachModule(bot, t, tier);
         }
         bot.score = lvl * 120 + extra * 60;
         this.bots.push(bot);
       },
 
-      spawnMob(isBoss = false) {
+      spawnMob(isBoss = false, forcedKind = null, nearX = null, nearY = null) {
         const p = this.player;
         const a = Math.random() * Math.PI * 2;
-        const d = 560 + Math.random() * 220;
-        const x = Math.max(70, Math.min(CONFIG.ARENA - 70, p.x + Math.cos(a) * d));
-        const y = Math.max(70, Math.min(CONFIG.ARENA - 70, p.y + Math.sin(a) * d));
+        const d = nearX !== null ? (80 + Math.random() * 60) : (560 + Math.random() * 220);
+        const cx = nearX !== null ? nearX : p.x;
+        const cy = nearY !== null ? nearY : p.y;
+        const x = Math.max(70, Math.min(CONFIG.ARENA - 70, cx + Math.cos(a) * d));
+        const y = Math.max(70, Math.min(CONFIG.ARENA - 70, cy + Math.sin(a) * d));
 
-        const scale = 1 + (this.wave - 1) * 0.22;
-        let kind = 'fast';
+        const scale = 1 + (this.wave - 1) * 0.24;
+        let kind = forcedKind || 'fast';
         if (isBoss) kind = 'boss';
-        else {
+        else if (!forcedKind) {
           const r = Math.random();
-          if (r < 0.55) kind = 'fast';
-          else if (r < 0.88) kind = 'med';
-          else kind = 'heavy';
+          if (this.waveEvent === 'bullet_rain') {
+            if (r < 0.52) kind = 'shooter';
+            else if (r < 0.78) kind = 'fast';
+            else kind = 'med';
+          } else if (this.waveEvent === 'kamikaze') {
+            if (r < 0.42) kind = 'bomber';
+            else if (r < 0.76) kind = 'charger';
+            else kind = 'fast';
+          } else {
+            // Mở khóa dần các chủng loại quái khó từ Hiệp 2 và 3
+            if (this.wave >= 3 && r < 0.16) kind = 'bomber';
+            else if (this.wave >= 2 && r < 0.34) kind = 'shooter';
+            else if (this.wave >= 2 && r < 0.48) kind = 'charger';
+            else if (r < 0.72) kind = 'fast';
+            else if (r < 0.90) kind = 'med';
+            else kind = 'heavy';
+          }
         }
 
         const cfg = {
-          fast:  { r: 15, hp: 28 * scale,  spd: 170 + this.wave * 3, dmg: 10, xp: 14, col: '#fb7185', sides: 3, drop: 0.12 },
-          med:   { r: 21, hp: 66 * scale,  spd: 120 + this.wave * 2, dmg: 16, xp: 26, col: '#f59e0b', sides: 4, drop: 0.24 },
-          heavy: { r: 30, hp: 190 * scale, spd: 82 + this.wave * 2,  dmg: 25, xp: 60, col: '#a855f7', sides: 5, drop: 0.75 },
-          boss:  { r: 48, hp: 900 * scale, spd: 76,                  dmg: 38, xp: 240, col: '#facc15', sides: 6, drop: 1.0 }
+          fast:    { r: 15, hp: 30 * scale,  spd: 175 + this.wave * 3.5, dmg: 11, xp: 14, col: '#fb7185', sides: 3, drop: 0.12 },
+          med:     { r: 21, hp: 70 * scale,  spd: 124 + this.wave * 2.5, dmg: 17, xp: 26, col: '#f59e0b', sides: 4, drop: 0.24 },
+          heavy:   { r: 30, hp: 205 * scale, spd: 86 + this.wave * 2,    dmg: 26, xp: 60, col: '#a855f7', sides: 5, drop: 0.75 },
+          shooter: { r: 19, hp: 56 * scale,  spd: 118 + this.wave * 2,   dmg: 14, xp: 34, col: '#06b6d4', sides: 4, drop: 0.28 },
+          charger: { r: 18, hp: 64 * scale,  spd: 138 + this.wave * 2.5, dmg: 26, xp: 38, col: '#ef4444', sides: 3, drop: 0.30 },
+          bomber:  { r: 20, hp: 48 * scale,  spd: 162 + this.wave * 3,   dmg: 32, xp: 36, col: '#f97316', sides: 6, drop: 0.28 },
+          boss:    { r: 48, hp: 980 * scale, spd: 80,                    dmg: 38, xp: 240, col: '#facc15', sides: 6, drop: 1.0 }
         }[kind];
 
         this.mobs.push({
@@ -1554,15 +1621,26 @@
           r: cfg.r, hp: cfg.hp, maxHp: cfg.hp, spd: cfg.spd, dmg: cfg.dmg,
           xp: cfg.xp, col: cfg.col, sides: cfg.sides, drop: cfg.drop,
           name: isBoss ? 'MINI-BOSS' : '',
-          ang: 0, hitFlash: 0, cd: 0
+          ang: 0, hitFlash: 0, cd: 0,
+          // Trạng thái kỹ năng riêng cho Shooter / Charger / Boss
+          shootCd: 1.0 + Math.random() * 1.0,
+          dashState: 'idle',
+          dashTimer: 0,
+          dashCd: isBoss ? 6.5 : (2.2 + Math.random() * 1.5),
+          dashAng: 0,
+          novaCd: isBoss ? 3.8 : 0,
+          summonCd: 0,
+          enraged: false,
+          pulse: Math.random() * 6.28
         });
 
         if (isBoss) {
+          AUDIO.bossAlert();
           spawnText(p.x, p.y - 70, '⚠️ MINI-BOSS XUẤT HIỆN!', '#facc15', 20);
         }
       },
 
-      // Boss riêng cho chế độ Chỉ Quái & Boss: spawn mỗi 5 hiệp, máu siêu trâu & khỏe dần theo cấp của tank
+      // Boss riêng cho chế độ Chỉ Quái & Boss: spawn mỗi 5 hiệp, máu siêu trâu & khỏe dần theo cấp của tank + có bộ kỹ năng
       spawnPvEBoss() {
         const p = this.player;
         const a = Math.random() * Math.PI * 2;
@@ -1574,9 +1652,9 @@
         const bossTier = Math.max(1, Math.floor(this.wave / 5));
 
         // Máu trâu & sức mạnh tăng mạnh theo từng cấp của tank (pLvl) và đợt Boss (bossTier)
-        const hp = Math.round((1500 + pLvl * 560 + bossTier * 720) * (1 + pLvl * 0.13));
-        const dmg = Math.round(32 + pLvl * 5.2 + bossTier * 8);
-        const spd = Math.min(162, 74 + pLvl * 2.4 + bossTier * 4);
+        const hp = Math.round((1650 + pLvl * 600 + bossTier * 780) * (1 + pLvl * 0.14));
+        const dmg = Math.round(34 + pLvl * 5.5 + bossTier * 8);
+        const spd = Math.min(165, 76 + pLvl * 2.5 + bossTier * 4);
         const r = Math.min(72, 50 + bossTier * 3);
         const xp = 280 + pLvl * 50 + bossTier * 110;
 
@@ -1593,7 +1671,16 @@
           col: '#ef4444',
           sides: 8,
           drop: 1.0,
-          ang: 0, hitFlash: 0, cd: 0
+          ang: 0, hitFlash: 0, cd: 0,
+          shootCd: 0,
+          dashState: 'idle',
+          dashTimer: 0,
+          dashCd: 6.2,
+          dashAng: 0,
+          novaCd: 3.0,
+          summonCd: 9.5,
+          enraged: false,
+          pulse: 0
         };
 
         this.mobs.push(boss);
@@ -1625,6 +1712,55 @@
         ft.x = x; ft.y = y; ft.vy = -48; ft.txt = txt; ft.col = col;
         ft.size = size; ft.maxLife = 0.9; ft.life = ft.maxLife;
       });
+    }
+
+    function grantRandomMutation(tank) {
+      const ids = ['ricochet', 'spin', 'domino', 'magnet', 'overclock', 'shield', 'pierce', 'juggernaut'];
+      const id = ids[Math.floor(Math.random() * ids.length)];
+      if (id === 'shield') {
+        tank.maxHp = Math.round(tank.maxHp * 1.18);
+        tank.hp = Math.min(tank.maxHp, tank.hp + tank.maxHp * 0.25);
+      } else {
+        tank.mut[id]++;
+        if (id === 'juggernaut') rebuildTankFrame(tank);
+      }
+    }
+
+    function spawnEnemyBullet(x, y, ang, spd, dmg, r, hp, col, sourceRef = null, life = 2.4) {
+      POOLS.bullets.spawn((b) => {
+        b.id = nextId++;
+        b.x = x; b.y = y;
+        b.vx = Math.cos(ang) * spd; b.vy = Math.sin(ang) * spd;
+        b.ang = ang; b.dmg = dmg; b.hp = hp; b.maxHp = hp;
+        b.r = r; b.baseR = r; b.col = col;
+        b.life = life; b.hitFlash = 0; b.type = 'enemy'; b.ownerId = -1;
+        b.sourceRef = sourceRef;
+        b.pierce = 1; b.bounces = 0; b.splash = 0; b.turn = 0;
+        b.hitIds.clear();
+      });
+    }
+
+    function explodeBomber(m) {
+      spawnParticles(m.x, m.y, '#fb923c', 22, 230, 5);
+      AUDIO.explode();
+      // Bắn 6 viên đạn cảm tử xung quanh (có máu riêng để đấu đạn)
+      const shrapnelCount = 6;
+      const shrapnelDmg = Math.round(12 + GAME.wave * 1.5);
+      for (let s = 0; s < shrapnelCount; s++) {
+        const a = (s / shrapnelCount) * Math.PI * 2 + m.ang;
+        spawnEnemyBullet(m.x, m.y, a, 300, shrapnelDmg, 6, 14, '#fb923c', m, 1.35);
+      }
+      // Sát thương nổ lan tới các xe tăng ở rất gần
+      const tanks = getAllTanks();
+      for (let k = tanks.length - 1; k >= 0; k--) {
+        const t = tanks[k];
+        if (Math.hypot(t.x - m.x, t.y - m.y) <= 82 + t.coreR) {
+          t.hp -= m.dmg;
+          t.hitFlash = 0.14;
+          if (t.isPlayer) GAME.shake = Math.max(GAME.shake, 7);
+          if (t.hp <= 0) handleTankDeath(t, m);
+        }
+      }
     }
 
     function spawnDominoBullets(x, y, ownerTank) {
@@ -1677,8 +1813,12 @@
       }
 
       const wasPvEBoss = m.isPvEBoss;
+      const wasBomber = m.kind === 'bomber';
       const last = GAME.mobs.pop();
       if (idx < GAME.mobs.length) GAME.mobs[idx] = last;
+
+      // Quái Cảm Tử phát nổ văng đạn khi bị tiêu diệt
+      if (wasBomber) explodeBomber(m);
 
       // Tiến độ hiệp ở chế độ Chỉ Quái & Boss
       if (GAME.mode === 'pve') {
@@ -1700,8 +1840,9 @@
 
     function killBot(idx, killerTank) {
       const bot = GAME.bots[idx];
-      spawnParticles(bot.x, bot.y, '#fb7185', 30, 260, 5.5);
-      spawnXP(bot.x, bot.y, 65 + bot.level * 22, 5, '#f0abfc');
+      spawnParticles(bot.x, bot.y, bot.isNemesis ? '#facc15' : '#fb7185', bot.isNemesis ? 42 : 30, 260, 5.5);
+      const xpReward = (65 + bot.level * 22) * (bot.isNemesis ? 2 : 1);
+      spawnXP(bot.x, bot.y, xpReward, bot.isNemesis ? 8 : 5, bot.isNemesis ? '#fde047' : '#f0abfc');
 
       // CƠ CHẾ CƯỚP ĐỒ: Rụng 2-4 mô-đun đang gắn trên Bot ra đất!
       const equipped = bot.sockets.filter(Boolean);
@@ -1711,14 +1852,24 @@
         const a = (i / Math.max(1, lootCount)) * Math.PI * 2 + Math.random() * 0.5;
         GAME.spawnDrop(bot.x + Math.cos(a) * 44, bot.y + Math.sin(a) * 44, mod.type, mod.tier);
       }
+      if (bot.isNemesis) {
+        // Thưởng thêm vũ khí cấp 2 khi phục thù thành công
+        const bonusType = WEAPON_KEYS[Math.floor(Math.random() * 4)];
+        GAME.spawnDrop(bot.x, bot.y, bonusType, 2);
+      }
 
       if (killerTank) {
-        killerTank.score += 250 + bot.level * 60;
+        killerTank.score += (250 + bot.level * 60) * (bot.isNemesis ? 2 : 1);
         if (killerTank.isPlayer) {
           GAME.botKills++;
-          GAME.shake = Math.max(GAME.shake, 9);
+          GAME.shake = Math.max(GAME.shake, bot.isNemesis ? 12 : 9);
           AUDIO.explode();
-          spawnText(bot.x, bot.y - 30, `HẠ ${bot.name}! CƯỚP ĐỒ!`, '#f0abfc', 17);
+          if (bot.isNemesis) {
+            localStorage.removeItem('magnetank_nemesis');
+            spawnText(bot.x, bot.y - 36, `🔥 PHỤC THÙ ${bot.name} THÀNH CÔNG!`, '#fde047', 19);
+          } else {
+            spawnText(bot.x, bot.y - 30, `HẠ ${bot.name}! CƯỚP ĐỒ!`, '#f0abfc', 17);
+          }
         }
         if (killerTank.mut.domino > 0) spawnDominoBullets(bot.x, bot.y, killerTank);
       }
@@ -1741,6 +1892,9 @@
           AUDIO.levelUp();
           spawnParticles(tank.x, tank.y, '#38bdf8', 24, 230, 4.5);
           GAME.pendingLevelUps++;
+        } else {
+          // Bot cũng nhận Biến Dị khi lên cấp!
+          grantRandomMutation(tank);
         }
       }
       if (tank.isPlayer && GAME.pendingLevelUps > 0 && GAME.status === 'playing') {
@@ -2159,7 +2313,37 @@
 
     function handleTankDeath(victim, killer) {
       if (victim.isPlayer) {
+        if (GAME.status === 'gameover') return;
         victim.hp = 0;
+        // Ghi lại kẻ vừa hạ gục người chơi cho màn hình Phục Thù & Near-Miss
+        if (killer) {
+          if (killer.sockets) {
+            // Chết bởi Bot
+            GAME.lastKiller = {
+              kind: 'bot',
+              name: killer.name,
+              level: killer.level,
+              hpPct: Math.max(1, Math.round((killer.hp / killer.maxHp) * 100))
+            };
+            localStorage.setItem('magnetank_nemesis', killer.name);
+          } else if (killer.isBoss) {
+            GAME.lastKiller = {
+              kind: 'boss',
+              name: killer.name || 'BOSS',
+              hpPct: Math.max(1, Math.round((killer.hp / killer.maxHp) * 100))
+            };
+          } else {
+            const mobNames = {
+              fast: 'Quái Nhanh', med: 'Quái Giáp', heavy: 'Quái Khổng Lồ',
+              shooter: 'Quái Xạ Thủ', charger: 'Quái Lao Húc', bomber: 'Quái Cảm Tử'
+            };
+            GAME.lastKiller = {
+              kind: 'mob',
+              name: mobNames[killer.kind] || 'Quái vật',
+              hpPct: Math.max(1, Math.round((killer.hp / killer.maxHp) * 100))
+            };
+          }
+        }
         triggerGameOver();
       } else {
         const idx = GAME.bots.indexOf(victim);
@@ -2169,17 +2353,20 @@
 
     function updateBotAI(bot, dt) {
       bot.aiTimer -= dt;
-      // Né biên đấu trường
+      const p = GAME.player;
       const margin = 160;
+
+      // Né biên đấu trường
       if (bot.x < margin || bot.x > CONFIG.ARENA - margin || bot.y < margin || bot.y > CONFIG.ARENA - margin) {
         bot.aiAngle = Math.atan2(CONFIG.ARENA / 2 - bot.y, CONFIG.ARENA / 2 - bot.x);
-        bot.aiTimer = 0.6;
+        bot.aiTimer = 0.45;
       } else if (bot.aiTimer <= 0) {
-        bot.aiTimer = 0.5 + Math.random() * 0.8;
-        // Nếu máu thấp, ưu tiên tìm cục hồi máu ở bục góc map gần nhất
+        bot.aiTimer = 0.35 + Math.random() * 0.45;
+
+        // 1. Máu thấp (< 58%): ưu tiên chạy thẳng về bục hồi máu đang có cục máu
         let targetHeal = null;
-        if (bot.hp < bot.maxHp * 0.55) {
-          let bestHealD = 520;
+        if (bot.hp < bot.maxHp * 0.58) {
+          let bestHealD = 1200;
           for (let i = 0; i < GAME.pedestals.length; i++) {
             const ped = GAME.pedestals[i];
             if (!ped.hasOrb) continue;
@@ -2187,25 +2374,61 @@
             if (d < bestHealD) { bestHealD = d; targetHeal = ped; }
           }
         }
+
+        // 2. Hòm vũ khí 3 sao sắp rơi giữa map -> Bot cũng kéo vào tranh giành
+        const centerDist = Math.hypot(CONFIG.ARENA / 2 - bot.x, CONFIG.ARENA / 2 - bot.y);
+        const wantCenter = GAME.centerDropWarning > 0 && centerDist < 1100;
+
+        // 3. Nếu người chơi bị Truy Nã Top 1 -> Bot mạnh (hoặc Nemesis) chủ động săn người chơi!
+        const distToPlayer = p ? Math.hypot(p.x - bot.x, p.y - bot.y) : Infinity;
+        const huntPlayer = p && (
+          (GAME.playerBounty && distToPlayer < 950 && (bot.level >= p.level - 1 || bot.isNemesis)) ||
+          (bot.isNemesis && distToPlayer < 750) ||
+          (bot.level >= p.level && bot.hp > bot.maxHp * 0.5 && distToPlayer < 580)
+        );
+
+        // 4. Tìm bộ phận rơi ngon ở gần nếu còn khớp trống
+        let targetDrop = null, bestDropD = 380;
+        for (let i = 0; i < GAME.drops.length; i++) {
+          const dm = GAME.drops[i];
+          const d = Math.hypot(dm.x - bot.x, dm.y - bot.y);
+          if (d < bestDropD && canMagnetize(bot, dm.type, dm.tier)) { bestDropD = d; targetDrop = dm; }
+        }
+
         if (targetHeal) {
           bot.aiAngle = Math.atan2(targetHeal.orbY - bot.y, targetHeal.orbX - bot.x);
+        } else if (targetDrop && (targetDrop.tier >= 2 || !huntPlayer)) {
+          bot.aiAngle = Math.atan2(targetDrop.y - bot.y, targetDrop.x - bot.x);
+        } else if (wantCenter) {
+          bot.aiAngle = Math.atan2(CONFIG.ARENA / 2 - bot.y, CONFIG.ARENA / 2 - bot.x);
+        } else if (huntPlayer) {
+          const toP = Math.atan2(p.y - bot.y, p.x - bot.x);
+          // Giữ khoảng cách giao tranh thông minh (lượn vòng thay vì đâm đầu vào cưa)
+          if (distToPlayer < 210) bot.aiAngle = toP + Math.PI * 0.65;
+          else if (distToPlayer < 320) bot.aiAngle = toP + (bot.id % 2 === 0 ? 0.55 : -0.55);
+          else bot.aiAngle = toP;
+        } else if (p && distToPlayer < 360 && bot.level + 2 <= p.level) {
+          // Yếu hơn người chơi nhiều thì né lùi
+          bot.aiAngle = Math.atan2(bot.y - p.y, bot.x - p.x) + (Math.random() - 0.5) * 0.5;
         } else {
-          // Ưu tiên tìm bộ phận rơi gần nếu còn khớp trống
-          let targetDrop = null, bestD = 360;
-          for (let i = 0; i < GAME.drops.length; i++) {
-            const dm = GAME.drops[i];
-            const d = Math.hypot(dm.x - bot.x, dm.y - bot.y);
-            if (d < bestD && canMagnetize(bot, dm.type, dm.tier)) { bestD = d; targetDrop = dm; }
-          }
-          if (targetDrop) {
-            bot.aiAngle = Math.atan2(targetDrop.y - bot.y, targetDrop.x - bot.x);
-          } else {
-            bot.aiAngle += (Math.random() - 0.5) * 1.4;
-          }
+          bot.aiAngle += (Math.random() - 0.5) * 1.25;
         }
       }
 
-      const spd = CONFIG.BASE_SPEED * 0.82;
+      // Né nhẹ các viên đạn lớn đang bay thẳng vào mặt
+      for (let i = 0; i < POOLS.bullets.active.length; i++) {
+        const b = POOLS.bullets.active[i];
+        if (b.ownerId === bot.id || b.r < 7) continue;
+        const dx = bot.x - b.x, dy = bot.y - b.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 170 * 170 && b.vx * dx + b.vy * dy > 0) {
+          const bAng = Math.atan2(b.vy, b.vx);
+          bot.aiAngle = bAng + (bot.id % 2 === 0 ? Math.PI / 2 : -Math.PI / 2);
+          break;
+        }
+      }
+
+      const spd = CONFIG.BASE_SPEED * (0.86 + Math.min(0.16, bot.mut.magnet * 0.04));
       bot.vx = Math.cos(bot.aiAngle) * spd;
       bot.vy = Math.sin(bot.aiAngle) * spd;
       bot.x = Math.max(40, Math.min(CONFIG.ARENA - 40, bot.x + bot.vx * dt));
@@ -2265,6 +2488,32 @@
         }
         if (GAME.bots.length < CONFIG.BOT_TARGET_COUNT) {
           GAME.spawnBot();
+        }
+
+        // Sự kiện Hòm Vũ Khí 3 Sao giữa map mỗi 90 giây (ép hỗn chiến)
+        GAME.centerDropTimer -= dt;
+        if (GAME.centerDropTimer <= 5 && GAME.centerDropWarning <= 0 && GAME.centerDropTimer > 0) {
+          GAME.centerDropWarning = 5;
+          spawnText(p.x, p.y - 68, '⭐ VŨ KHÍ 3 SAO SẮP RƠI GIỮA MAP!', '#fde047', 18);
+          AUDIO.bossAlert();
+        }
+        if (GAME.centerDropWarning > 0) GAME.centerDropWarning = Math.max(0, GAME.centerDropWarning - dt);
+        if (GAME.centerDropTimer <= 0) {
+          GAME.centerDropTimer = 90;
+          GAME.centerDropWarning = 0;
+          const mid = CONFIG.ARENA / 2;
+          const t3 = WEAPON_KEYS[Math.floor(Math.random() * 4)];
+          GAME.spawnDrop(mid, mid, t3, 3);
+          spawnParticles(mid, mid, '#fde047', 30, 220, 5);
+          spawnText(p.x, p.y - 68, `⭐ ${WEAPONS[t3].tiers[3].name} (3 SAO) ĐÃ RƠI GIỮA MAP!`, '#fde047', 19);
+        }
+
+        // Kiểm tra Truy Nã Top 1: người chơi đứng hạng 1 (từ Lv.3) hoặc hạ >= 3 Bot
+        const maxBotLvl = GAME.bots.reduce((mx, b) => Math.max(mx, b.level), 0);
+        const wasBounty = GAME.playerBounty;
+        GAME.playerBounty = (p.level >= 3 && p.level >= maxBotLvl) || GAME.botKills >= 3;
+        if (GAME.playerBounty && !wasBounty) {
+          spawnText(p.x, p.y - 72, '👑 BẠN ĐANG BỊ TRUY NÃ TOP 1!', '#facc15', 19);
         }
       }
 
@@ -2379,52 +2628,56 @@
         }
 
         let remove = false;
-        // Va chạm quái
-        for (let j = GAME.mobs.length - 1; j >= 0; j--) {
-          const m = GAME.mobs[j];
-          if (b.hitIds.has(m.id)) continue;
-          if ((m.x - b.x) ** 2 + (m.y - b.y) ** 2 <= (m.r + b.r) ** 2) {
-            b.hitIds.add(m.id);
-            if (b.type === 'missile') {
-              if (owner && owner.isPlayer) AUDIO.explode();
-              spawnParticles(b.x, b.y, '#e879f9', 15, 190, 4.5);
-              for (let k = GAME.mobs.length - 1; k >= 0; k--) {
-                const o = GAME.mobs[k];
-                if ((o.x - b.x) ** 2 + (o.y - b.y) ** 2 <= (b.splash + o.r) ** 2) {
-                  o.hp -= b.dmg; o.hitFlash = 0.09;
-                  if (o.hp <= 0) killMob(k, owner);
+        // Va chạm quái (bỏ qua đạn của quái/Boss với ownerId === -1)
+        if (b.ownerId !== -1) {
+          for (let j = GAME.mobs.length - 1; j >= 0; j--) {
+            const m = GAME.mobs[j];
+            if (b.hitIds.has(m.id)) continue;
+            if ((m.x - b.x) ** 2 + (m.y - b.y) ** 2 <= (m.r + b.r) ** 2) {
+              b.hitIds.add(m.id);
+              if (b.type === 'missile') {
+                if (owner && owner.isPlayer) AUDIO.explode();
+                spawnParticles(b.x, b.y, '#e879f9', 15, 190, 4.5);
+                for (let k = GAME.mobs.length - 1; k >= 0; k--) {
+                  const o = GAME.mobs[k];
+                  if ((o.x - b.x) ** 2 + (o.y - b.y) ** 2 <= (b.splash + o.r) ** 2) {
+                    o.hp -= b.dmg; o.hitFlash = 0.09;
+                    if (o.hp <= 0) killMob(k, owner);
+                  }
                 }
-              }
-              remove = true; break;
-            } else {
-              m.hp -= b.dmg; m.hitFlash = 0.09;
-              if (m.hp <= 0) killMob(j, owner);
-              if (b.bounces > 0) {
-                b.bounces--;
-                const next = owner ? findTargetsFor(owner, b.x, b.y, 320) : null;
-                if (next && !b.hitIds.has(next.ref.id)) {
-                  const a = Math.atan2(next.ref.y - b.y, next.ref.x - b.x);
-                  const s = Math.hypot(b.vx, b.vy);
-                  b.vx = Math.cos(a) * s; b.vy = Math.sin(a) * s;
-                }
+                remove = true; break;
               } else {
-                b.pierce--;
-                if (b.pierce <= 0) { remove = true; break; }
+                m.hp -= b.dmg; m.hitFlash = 0.09;
+                if (m.hp <= 0) killMob(j, owner);
+                if (b.bounces > 0) {
+                  b.bounces--;
+                  const next = owner ? findTargetsFor(owner, b.x, b.y, 320) : null;
+                  if (next && !b.hitIds.has(next.ref.id)) {
+                    const a = Math.atan2(next.ref.y - b.y, next.ref.x - b.x);
+                    const s = Math.hypot(b.vx, b.vy);
+                    b.vx = Math.cos(a) * s; b.vy = Math.sin(a) * s;
+                  }
+                } else {
+                  b.pierce--;
+                  if (b.pierce <= 0) { remove = true; break; }
+                }
               }
             }
           }
         }
 
-        // Va chạm xe tăng (PvP giữa người chơi & Bot)
+        // Va chạm xe tăng (PvP giữa người chơi & Bot, hoặc đạn Quái/Boss trúng xe tăng)
         if (!remove) {
           for (let j = allTanks.length - 1; j >= 0; j--) {
             const t = allTanks[j];
             if (t.id === b.ownerId || b.hitIds.has(t.id)) continue;
             if ((t.x - b.x) ** 2 + (t.y - b.y) ** 2 <= (t.coreR + b.r) ** 2) {
               b.hitIds.add(t.id);
-              t.hp -= b.dmg * 0.65;
+              const dmgScale = b.ownerId === -1 ? 1.0 : 0.65;
+              t.hp -= b.dmg * dmgScale;
               t.hitFlash = 0.1;
-              if (t.hp <= 0) handleTankDeath(t, owner);
+              if (t.isPlayer && b.ownerId === -1) GAME.shake = Math.max(GAME.shake, 4);
+              if (t.hp <= 0) handleTankDeath(t, b.ownerId === -1 ? b.sourceRef : owner);
               remove = true;
               break;
             }
@@ -2474,13 +2727,14 @@
         if (activeBullets[i].hp <= 0) POOLS.bullets.release(i);
       }
 
-      // 5. Cập nhật quái & húc va chạm (Juggernaut)
+      // 5. Cập nhật quái (Shooter, Charger, Bomber), Boss (Nova, Dash, Summon, Enrage) & húc va chạm
       for (let i = GAME.mobs.length - 1; i >= 0; i--) {
         const m = GAME.mobs[i];
         if (m.hitFlash > 0) m.hitFlash -= dt;
         if (m.cd > 0) m.cd -= dt;
+        m.pulse = (m.pulse || 0) + dt * 6;
 
-        // Quái đuổi xe tăng gần nhất
+        // Tìm xe tăng gần nhất
         let nearestT = p, bestD = Math.hypot(p.x - m.x, p.y - m.y);
         for (let k = 0; k < GAME.bots.length; k++) {
           const d = Math.hypot(GAME.bots[k].x - m.x, GAME.bots[k].y - m.y);
@@ -2488,12 +2742,149 @@
         }
         const dx = nearestT.x - m.x, dy = nearestT.y - m.y;
         const d = Math.hypot(dx, dy) || 1;
-        m.ang = Math.atan2(dy, dx);
-        m.vx += ((dx / d) * m.spd - m.vx) * Math.min(1, dt * 6);
-        m.vy += ((dy / d) * m.spd - m.vy) * Math.min(1, dt * 6);
-        m.x += m.vx * dt; m.y += m.vy * dt;
+        const angToTarget = Math.atan2(dy, dx);
+
+        // --- XỬ LÝ KỸ NĂNG BOSS (Cuồng Nộ, Bắn Vòng Đạn, Lao Húc Cảnh Báo, Gọi Đệ) ---
+        if (m.isBoss) {
+          if (!m.enraged && m.hp < m.maxHp * 0.4) {
+            m.enraged = true;
+            m.col = '#dc2626';
+            GAME.shake = Math.max(GAME.shake, 9);
+            AUDIO.bossAlert();
+            spawnParticles(m.x, m.y, '#ef4444', 32, 260, 5.5);
+            spawnText(m.x, m.y - m.r - 26, `🔥 ${m.name || 'BOSS'} CUỒNG NỘ!`, '#ef4444', 20);
+          }
+
+          const enrageMult = m.enraged ? 1.35 : 1.0;
+          const cdMult = m.enraged ? 0.62 : 1.0;
+
+          // Kỹ năng 1: Bắn vòng đạn (Bullet Nova) — đạn có máu riêng để đấu đạn!
+          m.novaCd -= dt;
+          if (m.novaCd <= 0 && d < 760) {
+            const count = m.isPvEBoss ? Math.min(16, 8 + (m.bossTier || 1) * 2) : 8;
+            const bDmg = Math.round(16 + GAME.wave * 2 + (m.bossLevel || 1) * 2);
+            const bHp = Math.round(24 + (m.bossTier || 1) * 10);
+            const baseA = m.ang;
+            for (let s = 0; s < count; s++) {
+              const a = baseA + (s / count) * Math.PI * 2;
+              spawnEnemyBullet(m.x + Math.cos(a) * m.r, m.y + Math.sin(a) * m.r, a, 280 * enrageMult, bDmg, 8.5, bHp, '#facc15', m, 2.8);
+            }
+            m.novaCd = (m.isPvEBoss ? 3.5 : 4.6) * cdMult;
+          }
+
+          // Kỹ năng 2: Gọi đệ tử (riêng PvE Boss)
+          if (m.isPvEBoss) {
+            m.summonCd -= dt;
+            if (m.summonCd <= 0 && GAME.mobs.length < 20) {
+              const summonKinds = ['fast', 'shooter', 'charger'];
+              for (let s = 0; s < 2; s++) {
+                const sk = summonKinds[Math.floor(Math.random() * summonKinds.length)];
+                GAME.spawnMob(false, sk, m.x, m.y);
+              }
+              spawnText(m.x, m.y - m.r - 20, '⚡ BOSS GỌI ĐỆ!', '#fb923c', 16);
+              m.summonCd = 10.5 * cdMult;
+            }
+          }
+
+          // Kỹ năng 3: Lao húc có cảnh báo đường đỏ (Boss Dash)
+          if (m.dashState === 'telegraph') {
+            m.dashTimer -= dt;
+            m.vx *= 0.85; m.vy *= 0.85;
+            m.ang = m.dashAng;
+            if (m.dashTimer <= 0) {
+              m.dashState = 'dash';
+              m.dashTimer = 0.55;
+              const dashSpd = m.spd * 3.2 * enrageMult;
+              m.vx = Math.cos(m.dashAng) * dashSpd;
+              m.vy = Math.sin(m.dashAng) * dashSpd;
+              GAME.shake = Math.max(GAME.shake, 6);
+            }
+          } else if (m.dashState === 'dash') {
+            m.dashTimer -= dt;
+            if (m.dashTimer <= 0) {
+              m.dashState = 'idle';
+              m.dashCd = (m.isPvEBoss ? 6.8 : 8.2) * cdMult;
+            }
+          } else {
+            m.dashCd -= dt;
+            m.ang = angToTarget;
+            m.vx += ((dx / d) * m.spd * enrageMult - m.vx) * Math.min(1, dt * 6);
+            m.vy += ((dy / d) * m.spd * enrageMult - m.vy) * Math.min(1, dt * 6);
+            if (m.dashCd <= 0 && d < 560 && d > m.r + 70) {
+              m.dashState = 'telegraph';
+              m.dashTimer = m.enraged ? 0.68 : 0.9;
+              m.dashAng = angToTarget;
+            }
+          }
+        } else if (m.kind === 'shooter') {
+          // --- QUÁI XẠ THỦ: giữ khoảng cách 300-390px và bắn đạn đỏ có máu riêng ---
+          m.ang = angToTarget;
+          let moveDirX = 0, moveDirY = 0;
+          if (d > 380) { moveDirX = dx / d; moveDirY = dy / d; }
+          else if (d < 250) { moveDirX = -dx / d; moveDirY = -dy / d; }
+          else {
+            // Lượn ngang né đạn
+            const perp = (m.id % 2 === 0 ? 1 : -1);
+            moveDirX = (-dy / d) * perp * 0.7;
+            moveDirY = (dx / d) * perp * 0.7;
+          }
+          m.vx += (moveDirX * m.spd - m.vx) * Math.min(1, dt * 6);
+          m.vy += (moveDirY * m.spd - m.vy) * Math.min(1, dt * 6);
+
+          m.shootCd -= dt;
+          if (m.shootCd <= 0 && d < 560) {
+            const bDmg = Math.round(11 + GAME.wave * 1.6);
+            const bHp = Math.round(14 + GAME.wave * 2);
+            spawnEnemyBullet(m.x + Math.cos(angToTarget) * m.r, m.y + Math.sin(angToTarget) * m.r, angToTarget, 340 + GAME.wave * 6, bDmg, 6.5, bHp, '#fb7185', m, 2.2);
+            m.shootCd = Math.max(1.25, 2.2 - GAME.wave * 0.06);
+          }
+        } else if (m.kind === 'charger') {
+          // --- QUÁI LAO HÚC: khựng vẽ đường đỏ 0.72s rồi lao cực nhanh ---
+          if (m.dashState === 'telegraph') {
+            m.dashTimer -= dt;
+            m.vx *= 0.82; m.vy *= 0.82;
+            m.ang = m.dashAng;
+            if (m.dashTimer <= 0) {
+              m.dashState = 'dash';
+              m.dashTimer = 0.48;
+              const dashSpd = m.spd * 3.1;
+              m.vx = Math.cos(m.dashAng) * dashSpd;
+              m.vy = Math.sin(m.dashAng) * dashSpd;
+            }
+          } else if (m.dashState === 'dash') {
+            m.dashTimer -= dt;
+            if (m.dashTimer <= 0) {
+              m.dashState = 'idle';
+              m.dashCd = 3.2;
+            }
+          } else {
+            m.dashCd -= dt;
+            m.ang = angToTarget;
+            m.vx += ((dx / d) * m.spd - m.vx) * Math.min(1, dt * 6);
+            m.vy += ((dy / d) * m.spd - m.vy) * Math.min(1, dt * 6);
+            if (m.dashCd <= 0 && d < 420 && d > 90) {
+              m.dashState = 'telegraph';
+              m.dashTimer = 0.72;
+              m.dashAng = angToTarget;
+            }
+          }
+        } else {
+          // Quái thường (fast, med, heavy, bomber) đuổi xe tăng gần nhất
+          m.ang = angToTarget;
+          m.vx += ((dx / d) * m.spd - m.vx) * Math.min(1, dt * 6);
+          m.vy += ((dy / d) * m.spd - m.vy) * Math.min(1, dt * 6);
+        }
+
+        m.x = Math.max(m.r + 12, Math.min(CONFIG.ARENA - m.r - 12, m.x + m.vx * dt));
+        m.y = Math.max(m.r + 12, Math.min(CONFIG.ARENA - m.r - 12, m.y + m.vy * dt));
 
         if (d < nearestT.coreR + m.r && m.cd <= 0) {
+          if (m.kind === 'bomber') {
+            // Quái Cảm Tử chạm tank là tự kích nổ ngay
+            killMob(i, null);
+            if (GAME.status === 'gameover') return;
+            continue;
+          }
           nearestT.hp -= m.dmg;
           nearestT.hitFlash = 0.12;
           m.cd = 0.55;
@@ -2503,7 +2894,7 @@
           m.hitFlash = 0.1;
           if (nearestT.isPlayer) GAME.shake = Math.max(GAME.shake, 5);
           if (m.hp <= 0) killMob(i, nearestT);
-          if (nearestT.hp <= 0) { handleTankDeath(nearestT, null); if (nearestT.isPlayer) return; }
+          if (nearestT.hp <= 0) { handleTankDeath(nearestT, m); if (nearestT.isPlayer) return; }
         }
       }
 
@@ -2712,8 +3103,11 @@
 
         c.font = '700 12px "Segoe UI", sans-serif';
         c.textAlign = 'center';
-        c.fillStyle = tank.isPlayer ? '#67e8f9' : '#fda4af';
-        c.fillText(`${tank.name} (Lv.${tank.level})`, tank.x, tank.y - tank.coreR - 14);
+        const prefix = (tank.isPlayer && GAME.playerBounty)
+          ? '👑 '
+          : (tank.isNemesis ? '🎯 PHỤC THÙ: ' : '');
+        c.fillStyle = tank.isNemesis ? '#fde047' : (tank.isPlayer ? '#67e8f9' : '#fda4af');
+        c.fillText(`${prefix}${tank.name} (Lv.${tank.level})`, tank.x, tank.y - tank.coreR - 14);
       }
     }
 
@@ -2750,6 +3144,21 @@
       ctx.strokeRect(0, 0, CONFIG.ARENA, CONFIG.ARENA);
       ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 4;
       ctx.strokeRect(0, 0, CONFIG.ARENA, CONFIG.ARENA);
+
+      // Vòng cảnh báo Hòm Vũ Khí 3 Sao sắp rơi giữa map (Arena)
+      if (GAME.mode === 'arena' && GAME.centerDropWarning > 0) {
+        const mid = CONFIG.ARENA / 2;
+        const pulseR = 55 + Math.sin(GAME.time * 10) * 10;
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+        ctx.beginPath(); ctx.arc(mid, mid, pulseR, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(mid, mid, pulseR, 0, Math.PI * 2); ctx.stroke();
+        ctx.font = '900 14px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(`⭐ VŨ KHÍ 3 SAO (${Math.ceil(GAME.centerDropWarning)}s)`, mid, mid + 5);
+      }
 
       // 4 Bục góc map & Cục hồi máu mỗi 2 phút
       const healProgress = Math.max(0, Math.min(1, 1 - GAME.healTimer / CONFIG.HEAL_INTERVAL));
@@ -2844,26 +3253,59 @@
       // Quái & Boss
       for (let i = 0; i < GAME.mobs.length; i++) {
         const m = GAME.mobs[i];
-        if (m.isPvEBoss) {
-          ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
-          ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 16, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = '#facc15';
-          ctx.lineWidth = 3;
+
+        // Đường laser đỏ cảnh báo Lao Húc (Charger & Boss)
+        if (m.dashState === 'telegraph') {
+          const lineLen = m.isBoss ? 520 : 380;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(239, 68, 68, 0.72)';
+          ctx.lineWidth = m.isBoss ? 8 : 3.5;
+          ctx.setLineDash([12, 8]);
+          ctx.beginPath();
+          ctx.moveTo(m.x, m.y);
+          ctx.lineTo(m.x + Math.cos(m.dashAng) * lineLen, m.y + Math.sin(m.dashAng) * lineLen);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (m.isPvEBoss || m.enraged) {
+          ctx.fillStyle = m.enraged ? 'rgba(239, 68, 68, 0.34)' : 'rgba(239, 68, 68, 0.22)';
+          ctx.beginPath(); ctx.arc(m.x, m.y, m.r + (m.enraged ? 22 : 16), 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = m.enraged ? '#ef4444' : '#facc15';
+          ctx.lineWidth = m.enraged ? 4 : 3;
           ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 10, 0, Math.PI * 2); ctx.stroke();
+        } else if (m.kind === 'bomber') {
+          const blink = 0.2 + Math.abs(Math.sin(m.pulse || 0)) * 0.35;
+          ctx.fillStyle = `rgba(249, 115, 22, ${blink})`;
+          ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 10, 0, Math.PI * 2); ctx.fill();
         } else {
           ctx.fillStyle = m.hitFlash > 0 ? 'rgba(255,255,255,0.4)' : 'rgba(244, 63, 94, 0.14)';
           ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 6, 0, Math.PI * 2); ctx.fill();
         }
+
         ctx.fillStyle = m.hitFlash > 0 ? '#fff' : m.col;
-        ctx.strokeStyle = m.isPvEBoss ? '#fde047' : '#0f172a';
+        ctx.strokeStyle = m.isPvEBoss ? '#fde047' : (m.kind === 'shooter' ? '#bae6fd' : '#0f172a');
         ctx.lineWidth = m.isPvEBoss ? 4 : 2.5;
         drawPoly(ctx, m.x, m.y, m.r, m.sides, m.ang); ctx.fill(); ctx.stroke();
+
+        // Nòng súng nhỏ cho Quái Xạ Thủ
+        if (m.kind === 'shooter') {
+          ctx.save();
+          ctx.translate(m.x, m.y);
+          ctx.rotate(m.ang);
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#67e8f9';
+          ctx.lineWidth = 2;
+          ctx.fillRect(6, -4, 15, 8);
+          ctx.strokeRect(6, -4, 15, 8);
+          ctx.restore();
+        }
 
         if (m.isBoss && m.name) {
           ctx.font = '800 12px "Segoe UI", sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillStyle = '#fde047';
-          ctx.fillText(m.name, m.x, m.y - m.r - 18);
+          ctx.fillStyle = m.enraged ? '#fca5a5' : '#fde047';
+          ctx.fillText(m.enraged ? `🔥 ${m.name} [CUỒNG NỘ]` : m.name, m.x, m.y - m.r - 18);
         }
 
         if (m.hp < m.maxHp || m.isBoss) {
@@ -2985,10 +3427,17 @@
           miniCtx.beginPath(); miniCtx.arc(GAME.mobs[i].x * sc, GAME.mobs[i].y * sc, 4, 0, Math.PI * 2); miniCtx.fill();
         }
       }
-      // Bot (chấm đỏ)
-      miniCtx.fillStyle = '#f43f5e';
+      // Cảnh báo Hòm 3 sao giữa map trên Minimap
+      if (GAME.mode === 'arena' && GAME.centerDropWarning > 0) {
+        miniCtx.strokeStyle = '#fde047';
+        miniCtx.lineWidth = 2;
+        miniCtx.beginPath(); miniCtx.arc(w / 2, h / 2, 6, 0, Math.PI * 2); miniCtx.stroke();
+      }
+      // Bot (chấm đỏ; Nemesis chấm cam nổi bật)
       for (let i = 0; i < GAME.bots.length; i++) {
-        miniCtx.beginPath(); miniCtx.arc(GAME.bots[i].x * sc, GAME.bots[i].y * sc, 2.8, 0, Math.PI * 2); miniCtx.fill();
+        const bt = GAME.bots[i];
+        miniCtx.fillStyle = bt.isNemesis ? '#f97316' : '#f43f5e';
+        miniCtx.beginPath(); miniCtx.arc(bt.x * sc, bt.y * sc, bt.isNemesis ? 4.2 : 2.8, 0, Math.PI * 2); miniCtx.fill();
       }
       // Người chơi (chấm xanh)
       miniCtx.fillStyle = '#22c55e';
@@ -3041,8 +3490,9 @@
       if (GAME.mode === 'pve') {
         const isBossWave = GAME.wave % 5 === 0;
         const nextBossWave = isBossWave ? GAME.wave : Math.ceil(GAME.wave / 5) * 5;
-        ui.pveWaveTitle.textContent = isBossWave ? `🔥 HIỆP BOSS ${GAME.wave}` : `HIỆP ${GAME.wave}`;
-        ui.pveWaveTitle.classList.toggle('boss-wave', isBossWave);
+        const eventTag = GAME.waveEvent === 'bullet_rain' ? ' • ⚡ MƯA ĐẠN' : (GAME.waveEvent === 'kamikaze' ? ' • 💣 CẢM TỬ' : '');
+        ui.pveWaveTitle.textContent = isBossWave ? `🔥 HIỆP BOSS ${GAME.wave}` : `HIỆP ${GAME.wave}${eventTag}`;
+        ui.pveWaveTitle.classList.toggle('boss-wave', isBossWave || Boolean(GAME.waveEvent));
         ui.pveBossCountdown.textContent = isBossWave ? 'ĐANG RA BOSS!' : `Boss: Hiệp ${nextBossWave}`;
         ui.pveWaveProgress.textContent = isBossWave
           ? `Hạ Boss (Cấp ${activeBoss ? activeBoss.bossLevel : p.level}) để qua hiệp!`
@@ -3108,6 +3558,36 @@
       localStorage.setItem('magnetank_best', String(best));
 
       document.getElementById('finalTitleBadge').textContent = title;
+
+      // Thông điệp Phục Thù & Cà khịa sát nút (Near-Miss)
+      const revEl = document.getElementById('revengeBanner');
+      let revHtml = '';
+      if (GAME.lastKiller) {
+        const k = GAME.lastKiller;
+        if (k.kind === 'bot') {
+          revHtml = `💀 Bạn bị hạ bởi <strong>${k.name} (Lv.${k.level})</strong> — Hắn chỉ còn <strong>${k.hpPct}% máu</strong>!<br>Ván sau hắn sẽ bị đánh dấu <strong>🎯 PHỤC THÙ</strong> (x2 XP + vũ khí 2 sao)!`;
+        } else if (k.kind === 'boss') {
+          revHtml = `🔥 <strong>${k.name}</strong> chỉ còn <strong>${k.hpPct}% máu</strong> nữa là gục! Đừng để nó thoát, quay lại phục thù ngay!`;
+        } else if (GAME.mode === 'pve') {
+          const remain = Math.max(1, GAME.waveTarget - GAME.waveKills);
+          revHtml = `⚔️ Bạn bị hạ bởi <strong>${k.name}</strong> — Chỉ thiếu <strong>${remain} quái</strong> nữa là qua Hiệp ${GAME.wave}!`;
+        } else {
+          revHtml = `💥 Bạn bị hạ bởi <strong>${k.name}</strong> ngay giữa đấu trường!`;
+        }
+      }
+      if (GAME.mode === 'arena') {
+        const topBot = GAME.bots.reduce((best, b) => (!best || b.level > best.level ? b : best), null);
+        if (topBot && topBot.level > p.level && topBot.level - p.level <= 2) {
+          revHtml += `${revHtml ? '<br>' : ''}👑 Bạn chỉ kém Top 1 (<strong>${topBot.name}</strong>) đúng <strong>${topBot.level - p.level} cấp</strong>!`;
+        }
+      }
+      if (revHtml) {
+        revEl.innerHTML = revHtml;
+        revEl.classList.remove('hidden');
+      } else {
+        revEl.classList.add('hidden');
+      }
+
       document.getElementById('statTime').textContent = formatTime(GAME.time);
       document.getElementById('statLevel').textContent = p.level;
       if (GAME.mode === 'pve') {
