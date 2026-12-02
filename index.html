@@ -4692,14 +4692,16 @@
       INPUT.resetJoy();
       INPUT.keys = {};
 
-      // Phần thưởng 1: 1 Thẻ Biến Dị ngẫu nhiên miễn phí
-      const mutPick = MUTATIONS[Math.floor(Math.random() * MUTATIONS.length)];
-      if (mutPick.id === 'shield') {
-        p.maxHp = Math.round(p.maxHp * 1.18);
-        p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25);
+      // Phần thưởng 1: 1 Thẻ Biến Dị ngẫu nhiên chưa đạt Max Lv.3
+      const availMut = MUTATIONS.filter((m) => (p.mut[m.id] || 0) < MAX_MUT_LV);
+      let mutPick = null;
+      let mutLvLabel = '';
+      if (availMut.length > 0) {
+        mutPick = availMut[Math.floor(Math.random() * availMut.length)];
+        grantMutationToTank(p, mutPick.id);
+        mutLvLabel = `Lv.${p.mut[mutPick.id]}/${MAX_MUT_LV}`;
       } else {
-        p.mut[mutPick.id]++;
-        if (mutPick.id === 'juggernaut') rebuildTankFrame(p);
+        GAME.scrap += 25;
       }
 
       // Phần thưởng 2: 1 Vũ khí ngẫu nhiên Tier 2 (hoặc Tier 3 nếu Hiệp >= 15)
@@ -4720,16 +4722,24 @@
       AUDIO.merge(3);
 
       const wSpec = WEAPONS[wType].tiers[wTier];
+      const mutChestHtml = mutPick
+        ? `<div class="chest-slot">
+            <div style="font-size:26px;">${mutPick.icon}</div>
+            <div style="font-size:12.5px;font-weight:800;color:#7dd3fc;">${mutPick.name} (${mutLvLabel})</div>
+            <div style="font-size:11px;color:#94a3b8;">${L('Free Mutation Card', 'Thẻ Biến Dị miễn phí')}</div>
+          </div>`
+        : `<div class="chest-slot">
+            <div style="font-size:26px;">⚡</div>
+            <div style="font-size:12.5px;font-weight:800;color:#fde047;">+25 ${L('Bonus Scrap', 'Phế Liệu thêm')}</div>
+            <div style="font-size:11px;color:#94a3b8;">${L('All skills maxed Lv.3', 'Đã max Lv.3 tất cả kỹ năng')}</div>
+          </div>`;
+
       ui.chestRewardsGrid.innerHTML = `
-        <div class="chest-slot">
-          <div style="font-size:26px;">${mutPick.icon}</div>
-          <div style="font-size:12.5px;font-weight:800;color:#7dd3fc;">${mutPick.name}</div>
-          <div style="font-size:11px;color:#94a3b8;">Free Mutation Card</div>
-        </div>
+        ${mutChestHtml}
         <div class="chest-slot">
           <div style="font-size:26px;">${WEAPON_ICONS[wType]}</div>
           <div style="font-size:12.5px;font-weight:800;color:${WEAPONS[wType].color};">${wSpec.name}</div>
-          <div style="font-size:11px;color:#fde047;">${'⭐'.repeat(wTier)} ${attached ? 'Equipped!' : 'Dropped nearby'}</div>
+          <div style="font-size:11px;color:#fde047;">${'⭐'.repeat(wTier)} ${attached ? L('Equipped!', 'Đã lắp!') : L('Dropped nearby', 'Rơi cạnh xe')}</div>
         </div>
         <div class="chest-slot">
           <div style="font-size:26px;">🔩</div>
