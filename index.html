@@ -2712,18 +2712,6 @@
             </div>
           </div>
         </div>
-        <div class="gfx-row">
-          <div id="gfxPreviewLabel" class="gfx-label">
-            🎧 Audition Tracks
-            <small>Preview each dynamic soundtrack live</small>
-          </div>
-          <div id="gfxMusicPreview" class="gfx-seg">
-            <button type="button" class="gfx-seg-btn active" data-preview="auto">Auto</button>
-            <button type="button" class="gfx-seg-btn" data-preview="lobby">Lobby</button>
-            <button type="button" class="gfx-seg-btn" data-preview="battle">Battle</button>
-            <button type="button" class="gfx-seg-btn" data-preview="boss">Boss</button>
-          </div>
-        </div>
       </div>
 
       <div class="gfx-presets">
@@ -2991,13 +2979,6 @@
         '🎵 Nhạc nền (BGM)<small>Nhạc synth động theo Sảnh chờ, Chiến đấu &amp; Boss</small>');
       setSel('#gfxMusicSeg [data-music="off"]', '🔇 Off', '🔇 Tắt');
       setSel('#gfxMusicSeg [data-music="on"]', '🎵 On', '🎵 Bật');
-      setHtml('#gfxPreviewLabel',
-        '🎧 Audition Tracks<small>Preview each dynamic soundtrack live</small>',
-        '🎧 Nghe thử nhạc<small>Chọn nhanh từng bản nhạc để nghe thử</small>');
-      setSel('#gfxMusicPreview [data-preview="auto"]', 'Auto', 'Tự động');
-      setSel('#gfxMusicPreview [data-preview="lobby"]', 'Lobby', 'Sảnh chờ');
-      setSel('#gfxMusicPreview [data-preview="battle"]', 'Battle', 'Chiến đấu');
-      setSel('#gfxMusicPreview [data-preview="boss"]', 'Boss', 'Boss');
       setHtml('[data-preset="low"]', '🚀 Ultra Smooth<small>Best for low-end PCs</small>', '🚀 Siêu mượt<small>Tốt nhất cho máy yếu</small>');
       setHtml('[data-preset="med"]', '⚖️ Balanced (Default)<small>Smooth 60 FPS & sharp</small>', '⚖️ Cân bằng (Mặc định)<small>Mượt 60 FPS, vẫn rõ nét</small>');
       setHtml('[data-preset="high"]', '✨ High (Strong PC)<small>2x Scale & Full particles</small>', '✨ Đẹp (Máy khỏe)<small>Scale 2x & Hạt đầy đủ</small>');
@@ -3422,7 +3403,6 @@
       musicEnabled: true,
       sfxVolume: 1,
       musicVolume: 0.85,
-      previewTrack: 'auto',
       musicGain: null,
       musicDuck: null,
       musicFilter: null,
@@ -3589,21 +3569,10 @@
         this.init();
         this.updateMusicVolume();
       },
-      setPreviewTrack(track) {
-        this.previewTrack = track || 'auto';
-        this.step = 0;
-        this.loopCount = 0;
-        if (this.previewTrack !== 'auto') {
-          this.musicEnabled = true;
-          this.muted = false;
-          this.init();
-        }
-        this.updateMusicVolume();
-      },
       updateMusicVolume() {
         if (!this.ctx || !this.musicGain) return;
         const t = this.ctx.currentTime;
-        const pausedInModal = this.previewTrack === 'auto' && typeof GAME !== 'undefined' && ['mut', 'inv', 'chest', 'settings'].includes(GAME.status);
+        const pausedInModal = typeof GAME !== 'undefined' && ['mut', 'inv', 'chest', 'settings'].includes(GAME.status);
         const base = pausedInModal ? 0.38 : 0.85;
         const target = (this.muted || !this.musicEnabled || document.hidden) ? 0 : base * this.musicVolume;
         this.musicGain.gain.setTargetAtTime(target, t, 0.08);
@@ -3617,7 +3586,6 @@
         g.setTargetAtTime(1.0, t + 0.03, release / 3);
       },
       getTrackState() {
-        if (this.previewTrack && this.previewTrack !== 'auto') return this.previewTrack;
         if (typeof GAME === 'undefined') return 'lobby';
         if (GAME.status === 'gameover') return 'gameover';
         const inMatch = typeof ui !== 'undefined' && ui.start && ui.start.classList.contains('hidden');
@@ -8541,10 +8509,6 @@
     // Sự kiện nút bấm
     function startMatch() {
       AUDIO.init();
-      if (AUDIO.previewTrack !== 'auto') {
-        AUDIO.setPreviewTrack('auto');
-        syncMuteButtons();
-      }
       const name = document.getElementById('playerNameInput').value.trim() || 'Tanker';
       GAME.reset(name, selectedMode);
       GAME.status = 'playing';
@@ -8585,13 +8549,6 @@
       const musPct = Math.round(AUDIO.musicVolume * 100);
       if (musSlider) musSlider.value = musPct;
       if (musVal) musVal.textContent = musPct + '%';
-
-      const prevSeg = document.getElementById('gfxMusicPreview');
-      if (prevSeg) {
-        prevSeg.querySelectorAll('.gfx-seg-btn').forEach((btn) => {
-          btn.classList.toggle('active', btn.dataset.preview === AUDIO.previewTrack);
-        });
-      }
     }
 
     function refreshLobbyMeta() {
@@ -9081,13 +9038,6 @@
       });
     }
 
-    document.querySelectorAll('#gfxMusicPreview .gfx-seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        AUDIO.setPreviewTrack(btn.dataset.preview);
-        syncMuteButtons();
-      });
-    });
-
     // Mở khóa Web Audio trên các sự kiện user activation hợp lệ (click / touchend / keydown)
     const unlockAudio = () => {
       AUDIO.init();
@@ -9137,6 +9087,7 @@
     });
     document.querySelectorAll('.gfx-seg').forEach((seg) => {
       const key = seg.dataset.gfxKey;
+      if (!key) return;
       seg.querySelectorAll('.gfx-seg-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const rawVal = btn.dataset.val;
