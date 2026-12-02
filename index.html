@@ -3492,24 +3492,25 @@
             for (let i = 0; i < nLen; i++) nData[i] = Math.random() * 2 - 1;
             this.noiseBuffer = nBuf;
 
-            // Procedural Stereo Reverb (1.3s + 12ms pre-delay + Lowpass wet)
-            const irLen = Math.floor(this.ctx.sampleRate * 1.3);
-            const preDelay = Math.floor(this.ctx.sampleRate * 0.012);
+            // Procedural Stereo Room Reverb (0.55s gọn, tắt normalize để không bị hú/vang quá đà)
+            const irLen = Math.floor(this.ctx.sampleRate * 0.55);
+            const preDelay = Math.floor(this.ctx.sampleRate * 0.01);
             const irBuf = this.ctx.createBuffer(2, irLen, this.ctx.sampleRate);
             for (let ch = 0; ch < 2; ch++) {
               const chData = irBuf.getChannelData(ch);
               for (let i = preDelay; i < irLen; i++) {
                 const k = (i - preDelay) / (irLen - preDelay);
-                chData[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 2.7);
+                chData[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 3.2) * 0.25;
               }
             }
             const convolver = this.ctx.createConvolver();
+            convolver.normalize = false;
             convolver.buffer = irBuf;
             const revLp = this.ctx.createBiquadFilter();
             revLp.type = 'lowpass';
-            revLp.frequency.setValueAtTime(4200, now);
+            revLp.frequency.setValueAtTime(2800, now);
             const revWet = this.ctx.createGain();
-            revWet.gain.value = 0.28;
+            revWet.gain.value = 0.18;
             this.reverbSend = this.ctx.createGain();
             this.reverbSend.gain.value = 1.0;
             this.reverbSend.connect(convolver);
@@ -3517,16 +3518,16 @@
             revLp.connect(revWet);
             revWet.connect(this.musicDuck);
 
-            // Tempo-Synced Filtered Delay (nhịp chấm dôi 0.75 * beat)
+            // Tempo-Synced Filtered Delay (nhẹ, không gây rối nhịp)
             this.delayNode = this.ctx.createDelay(1.0);
             this.delayNode.delayTime.setValueAtTime(0.357, now);
             const delFb = this.ctx.createGain();
-            delFb.gain.value = 0.26;
+            delFb.gain.value = 0.16;
             const delLp = this.ctx.createBiquadFilter();
             delLp.type = 'lowpass';
-            delLp.frequency.setValueAtTime(2600, now);
+            delLp.frequency.setValueAtTime(2100, now);
             const delWet = this.ctx.createGain();
-            delWet.gain.value = 0.26;
+            delWet.gain.value = 0.14;
             this.delaySend = this.ctx.createGain();
             this.delaySend.gain.value = 1.0;
             this.delaySend.connect(this.delayNode);
@@ -3768,27 +3769,25 @@
         mod.start(t); car.start(t);
         mod.stop(t + dur + 0.02); car.stop(t + dur + 0.02);
       },
-      playPadChord(t, freqs, dur, cutoff = 1200, vol = 0.09) {
+      playPadChord(t, freqs, dur, cutoff = 850, vol = 0.045) {
         const hpf = this.ctx.createBiquadFilter();
         hpf.type = 'highpass';
         hpf.frequency.setValueAtTime(160, t);
         const lpf = this.ctx.createBiquadFilter();
         lpf.type = 'lowpass';
-        lpf.frequency.setValueAtTime(cutoff, t);
+        lpf.frequency.setValueAtTime(Math.min(1000, cutoff), t);
         const g = this.ctx.createGain();
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(vol, t + dur * 0.18);
-        g.gain.setValueAtTime(vol * 0.85, t + dur * 0.75);
+        g.gain.linearRampToValueAtTime(vol, t + 0.035);
         g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
         hpf.connect(lpf); lpf.connect(g);
         g.connect(this.musicFilter || this.musicDuck || this.musicGain);
-        if (this.reverbSend) g.connect(this.reverbSend);
         const oscs = [];
         freqs.forEach((f, idx) => {
           const osc = this.ctx.createOscillator();
-          osc.type = 'sawtooth';
+          osc.type = 'triangle';
           osc.frequency.setValueAtTime(f, t);
-          osc.detune.setValueAtTime((idx % 2 === 0 ? -7 : 7), t);
+          osc.detune.setValueAtTime((idx % 2 === 0 ? -4 : 4), t);
           osc.connect(hpf);
           osc.start(t);
           osc.stop(t + dur + 0.03);
