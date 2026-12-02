@@ -4133,6 +4133,7 @@
           dashAng: 0,
           novaCd: isBoss ? 3.8 : 0,
           summonCd: 0,
+          bossPhase: 1,
           enraged: false,
           pulse: Math.random() * 6.28
         });
@@ -4202,6 +4203,7 @@
           spiralAng: 0,
           novaCd: 2.8,
           summonCd: 8.5,
+          bossPhase: 1,
           enraged: false,
           pulse: 0
         };
@@ -6082,19 +6084,32 @@
         const d = Math.hypot(dx, dy) || 1;
         const angToTarget = Math.atan2(dy, dx);
 
-        // --- XỬ LÝ KỸ NĂNG 4 BOSS RIÊNG BIỆT + MINI-BOSS ---
+        // --- XỬ LÝ KỸ NĂNG 4 BOSS RIÊNG BIỆT + MINI-BOSS (MẠNH THEO 3 GIAI ĐOẠN) ---
         if (m.isBoss) {
-          if (!m.enraged && m.hp < m.maxHp * 0.4) {
-            m.enraged = true;
-            m.col = '#dc2626';
-            GAME.shake = Math.max(GAME.shake, 9);
-            AUDIO.bossAlert();
-            spawnParticles(m.x, m.y, '#ef4444', 32, 260, 5.5);
-            spawnText(m.x, m.y - m.r - 26, L(`🔥 ${m.name || 'BOSS'} ENRAGED!`, `🔥 ${m.name || 'BOSS'} CUỒNG NỘ!`), '#ef4444', 20);
+          const hpRatio = m.hp / Math.max(1, m.maxHp);
+          const nextPhase = hpRatio < 0.35 ? 3 : (hpRatio < 0.70 ? 2 : 1);
+          const curPhase = m.bossPhase || 1;
+          if (nextPhase > curPhase) {
+            m.bossPhase = nextPhase;
+            if (nextPhase === 2) {
+              GAME.shake = Math.max(GAME.shake, 7);
+              AUDIO.bossAlert();
+              spawnParticles(m.x, m.y, '#facc15', 24, 220, 5);
+              spawnText(m.x, m.y - m.r - 26, L(`⚡ ${m.name || 'BOSS'} — PHASE 2!`, `⚡ ${m.name || 'BOSS'} — GIAI ĐOẠN 2!`), '#facc15', 19);
+            } else if (nextPhase === 3) {
+              m.enraged = true;
+              m.col = '#dc2626';
+              GAME.shake = Math.max(GAME.shake, 10);
+              AUDIO.bossAlert();
+              spawnParticles(m.x, m.y, '#ef4444', 36, 280, 5.5);
+              spawnText(m.x, m.y - m.r - 26, L(`🔥 ${m.name || 'BOSS'} — PHASE 3 ENRAGED!`, `🔥 ${m.name || 'BOSS'} — GIAI ĐOẠN 3 CUỒNG NỘ!`), '#ef4444', 20);
+            }
           }
 
-          const enrageMult = m.enraged ? 1.35 : 1.0;
-          const cdMult = m.enraged ? 0.62 : 1.0;
+          const phase = m.bossPhase || 1;
+          const enrageMult = phase === 3 ? 1.38 : (phase === 2 ? 1.18 : 1.0);
+          const cdMult = phase === 3 ? 0.56 : (phase === 2 ? 0.78 : 1.0);
+          const phaseDmgMult = phase === 3 ? 1.30 : (phase === 2 ? 1.15 : 1.0);
           const bType = m.bossType || 'bull';
 
           if (bType === 'worm') {
@@ -6109,7 +6124,7 @@
                 GAME.shake = Math.max(GAME.shake, 10);
                 AUDIO.explode();
                 spawnParticles(m.x, m.y, '#a855f7', 30, 260, 5);
-                const popDmg = Math.round(28 + GAME.wave * 2.5);
+                const popDmg = Math.round((28 + GAME.wave * 2.5) * phaseDmgMult);
                 for (let k = 0; k < allTanks.length; k++) {
                   const t = allTanks[k];
                   if (Math.hypot(t.x - m.x, t.y - m.y) <= m.r + 75 + t.coreR) {
@@ -6117,9 +6132,10 @@
                     if (t.hp <= 0) { handleTankDeath(t, m); if (t.isPlayer) return; }
                   }
                 }
-                for (let s = 0; s < 8; s++) {
-                  const a = (s / 8) * Math.PI * 2;
-                  spawnEnemyBullet(m.x, m.y, a, 270 * enrageMult, Math.round(16 + GAME.wave * 2), 8, 22, '#c084fc', m, 2.4);
+                const burstCount = 6 + phase * 2;
+                for (let s = 0; s < burstCount; s++) {
+                  const a = (s / burstCount) * Math.PI * 2;
+                  spawnEnemyBullet(m.x, m.y, a, 270 * enrageMult, Math.round((16 + GAME.wave * 2) * phaseDmgMult), 8, 22, '#c084fc', m, 2.4);
                 }
               }
               continue;
@@ -6130,7 +6146,7 @@
               m.vy += ((dy / d) * m.spd * enrageMult - m.vy) * Math.min(1, dt * 6);
               if (m.burrowCd <= 0 && d < 620) {
                 m.burrowState = 'burrowed';
-                m.burrowTimer = m.enraged ? 1.25 : 1.65;
+                m.burrowTimer = phase === 3 ? 1.15 : (phase === 2 ? 1.40 : 1.65);
                 m.burrowX = Math.max(90, Math.min(CONFIG.ARENA - 90, nearestT.x));
                 m.burrowY = Math.max(90, Math.min(CONFIG.ARENA - 90, nearestT.y));
                 spawnParticles(m.x, m.y, '#a855f7', 18, 170, 4);
@@ -6145,37 +6161,41 @@
             m.novaCd -= dt;
             if (m.novaCd <= 0 && d < 780) {
               m.spiralAng = (m.spiralAng || 0) + 0.45;
-              const bDmg = Math.round(15 + GAME.wave * 2 + (m.bossLevel || 1) * 1.8);
+              const bDmg = Math.round((15 + GAME.wave * 2 + (m.bossLevel || 1) * 1.8) * phaseDmgMult);
               const bHp = Math.round(22 + (m.bossTier || 1) * 8);
-              for (let s = 0; s < 6; s++) {
-                const a = m.spiralAng + (s / 6) * Math.PI * 2;
+              const arms = 4 + phase * 2;
+              for (let s = 0; s < arms; s++) {
+                const a = m.spiralAng + (s / arms) * Math.PI * 2;
                 spawnEnemyBullet(m.x + Math.cos(a) * m.r, m.y + Math.sin(a) * m.r, a, 275 * enrageMult, bDmg, 8, bHp, '#fbbf24', m, 2.8);
               }
               m.novaCd = 0.95 * cdMult;
             }
             m.dashCd -= dt;
             if (m.dashCd <= 0 && d < 720) {
-              const bDmg = Math.round(24 + GAME.wave * 2.2);
-              for (let s = -1; s <= 1; s++) {
-                spawnEnemyBullet(m.x, m.y, angToTarget + s * 0.38, 330 * enrageMult, bDmg, 11, 36, '#f97316', m, 4.2, 4);
+              const bDmg = Math.round((24 + GAME.wave * 2.2) * phaseDmgMult);
+              const half = phase;
+              for (let s = -half; s <= half; s++) {
+                spawnEnemyBullet(m.x, m.y, angToTarget + s * 0.28, 330 * enrageMult, bDmg, 11, 36, '#f97316', m, 4.2, 4);
               }
               m.dashCd = 4.2 * cdMult;
             }
           } else if (bType === 'queen') {
-            // BOSS 4: NỮ HOÀNG ĐỘC TỐ — Rải vũng axit theo bước chạy + Bắn chùm 3 đạn độc
+            // BOSS 4: NỮ HOÀNG ĐỘC TỐ — Rải vũng axit theo bước chạy + Bắn chùm đạn độc
             m.ang = angToTarget;
             m.vx += ((dx / d) * m.spd * enrageMult - m.vx) * Math.min(1, dt * 6);
             m.vy += ((dy / d) * m.spd * enrageMult - m.vy) * Math.min(1, dt * 6);
             m.acidTrailCd -= dt;
             if (m.acidTrailCd <= 0) {
-              spawnAcidPool(m.x, m.y, 64, Math.round(12 + GAME.wave * 1.5), 4.8);
+              const poolRad = 52 + phase * 13;
+              spawnAcidPool(m.x, m.y, poolRad, Math.round((12 + GAME.wave * 1.5) * phaseDmgMult), 4.8);
               m.acidTrailCd = 1.25 * cdMult;
             }
             m.novaCd -= dt;
             if (m.novaCd <= 0 && d < 720) {
-              const bDmg = Math.round(18 + GAME.wave * 2.1);
-              for (let s = -1; s <= 1; s++) {
-                spawnEnemyBullet(m.x, m.y, angToTarget + s * 0.3, 300 * enrageMult, bDmg, 9, 26, '#84cc16', m, 2.5);
+              const bDmg = Math.round((18 + GAME.wave * 2.1) * phaseDmgMult);
+              const spread = phase;
+              for (let s = -spread; s <= spread; s++) {
+                spawnEnemyBullet(m.x, m.y, angToTarget + s * 0.24, 300 * enrageMult, bDmg, 9, 26, '#84cc16', m, 2.5);
               }
               m.novaCd = 2.2 * cdMult;
             }
@@ -6183,8 +6203,9 @@
             // BOSS 1 (BÒ TÓT LÕI THÉP) & MINI-BOSS: Lao húc đường đỏ + Dậm đất sóng xung kích
             m.novaCd -= dt;
             if (m.novaCd <= 0 && d < 760) {
-              const count = m.isPvEBoss ? Math.min(14, 8 + (m.bossTier || 1) * 2) : 8;
-              const bDmg = Math.round(16 + GAME.wave * 2 + (m.bossLevel || 1) * 2);
+              const baseCount = m.isPvEBoss ? Math.min(14, 8 + (m.bossTier || 1) * 2) : 8;
+              const count = baseCount + (phase - 1) * 3;
+              const bDmg = Math.round((16 + GAME.wave * 2 + (m.bossLevel || 1) * 2) * phaseDmgMult);
               const bHp = Math.round(24 + (m.bossTier || 1) * 10);
               for (let s = 0; s < count; s++) {
                 const a = m.ang + (s / count) * Math.PI * 2;
@@ -6218,18 +6239,18 @@
               m.vy += ((dy / d) * m.spd * enrageMult - m.vy) * Math.min(1, dt * 6);
               if (m.dashCd <= 0 && d < 560 && d > m.r + 70) {
                 m.dashState = 'telegraph';
-                m.dashTimer = m.enraged ? 0.65 : 0.85;
+                m.dashTimer = phase === 3 ? 0.55 : (phase === 2 ? 0.72 : 0.85);
                 m.dashAng = angToTarget;
               }
             }
           }
 
-          // Gọi đệ tử chung cho PvE Boss (riêng Sâu Khoan gọi nhiều hơn)
+          // Gọi đệ tử chung cho PvE Boss (tăng số lượng theo giai đoạn)
           if (m.isPvEBoss) {
             m.summonCd -= dt;
             if (m.summonCd <= 0 && GAME.mobs.length < 22) {
               const summonKinds = bType === 'worm' ? ['fast', 'splitter'] : ['fast', 'med', 'shooter'];
-              const sCount = bType === 'worm' ? 3 : 2;
+              const sCount = (bType === 'worm' ? 2 : 1) + phase;
               for (let s = 0; s < sCount; s++) {
                 const sk = summonKinds[Math.floor(Math.random() * summonKinds.length)];
                 GAME.spawnMob(false, sk, m.x, m.y);
@@ -7394,8 +7415,12 @@
         if ((m.isBoss || m.isElite) && m.name) {
           ctx.font = '800 12px "Segoe UI", sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillStyle = m.isElite ? '#e9d5ff' : (m.enraged ? '#fca5a5' : '#fde047');
-          ctx.fillText(m.enraged ? `🔥 ${m.name} [ENRAGED]` : (m.isElite ? '⚡ ELITE' : m.name), m.x, m.y - m.r - 18);
+          const phase = m.bossPhase || 1;
+          ctx.fillStyle = m.isElite ? '#e9d5ff' : (m.enraged ? '#fca5a5' : (phase === 2 ? '#fde047' : '#fef08a'));
+          const bossLabel = m.enraged
+            ? L(`🔥 ${m.name} [PHASE 3]`, `🔥 ${m.name} [GĐ 3]`)
+            : (phase === 2 ? L(`⚡ ${m.name} [PHASE 2]`, `⚡ ${m.name} [GĐ 2]`) : m.name);
+          ctx.fillText(m.isElite ? L('⚡ ELITE', '⚡ TINH ANH') : bossLabel, m.x, m.y - m.r - 18);
         }
 
         if (m.hp < m.maxHp || m.isBoss) {
@@ -7634,7 +7659,9 @@
         : GAME.mobs.find((m) => m.isBoss);
       if (activeBoss) {
         ui.bossHudBar.classList.remove('hidden');
-        ui.bossHudTitle.textContent = `🔥 ${activeBoss.name || 'BOSS'}`;
+        const bp = activeBoss.bossPhase || 1;
+        const pTag = bp === 3 ? L(' [PHASE 3]', ' [GĐ 3 CUỒNG NỘ]') : (bp === 2 ? L(' [PHASE 2]', ' [GĐ 2]') : L(' [PHASE 1]', ' [GĐ 1]'));
+        ui.bossHudTitle.textContent = `🔥 ${activeBoss.name || 'BOSS'}${pTag}`;
         ui.bossHudFill.style.width = `${Math.max(0, (activeBoss.hp / activeBoss.maxHp) * 100)}%`;
         ui.bossHudHpText.textContent = `${Math.ceil(activeBoss.hp)} / ${Math.ceil(activeBoss.maxHp)}`;
       } else {
