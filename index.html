@@ -2194,12 +2194,12 @@
           <small>Tốt nhất cho máy yếu</small>
         </button>
         <button type="button" class="gfx-preset-btn" data-preset="med">
-          ⚖️ Cân bằng
-          <small>Nhẹ nhưng vẫn rõ nét</small>
+          ⚖️ Cân bằng (Mặc định)
+          <small>Mượt 60 FPS, vẫn rõ nét</small>
         </button>
         <button type="button" class="gfx-preset-btn" data-preset="high">
-          ✨ Đẹp (Mặc định)
-          <small>Đầy đủ hiệu ứng</small>
+          ✨ Đẹp (Máy khỏe)
+          <small>Bật Blur & Scale 2x</small>
         </button>
       </div>
 
@@ -2319,9 +2319,9 @@
     };
 
     const GFX_SETTINGS = {
-      dpr: 'max',
-      blur: true,
-      particles: 'high',
+      dpr: '1',
+      blur: false,
+      particles: 'med',
       floatingText: true,
       menuDemo: true,
       showFps: false,
@@ -7699,6 +7699,21 @@
         POOLS.bolts.active[i].life -= dt;
         if (POOLS.bolts.active[i].life <= 0) POOLS.bolts.release(i);
       }
+      for (let i = POOLS.texts.active.length - 1; i >= 0; i--) {
+        const ft = POOLS.texts.active[i];
+        ft.life -= dt;
+        if (ft.life <= 0) { POOLS.texts.release(i); continue; }
+        ft.y += ft.vy * dt;
+      }
+      for (let i = GAME.fireZones.length - 1; i >= 0; i--) {
+        GAME.fireZones[i].life -= dt;
+        GAME.fireZones[i].pulse += dt * 6;
+        if (GAME.fireZones[i].life <= 0) GAME.fireZones.splice(i, 1);
+      }
+      for (let i = GAME.acidPools.length - 1; i >= 0; i--) {
+        GAME.acidPools[i].life -= dt;
+        if (GAME.acidPools[i].life <= 0) GAME.acidPools.splice(i, 1);
+      }
     }
 
     // Mô hình xe tăng nam châm xoay 360° tương tác trên #heroTankCanvas
@@ -7714,9 +7729,9 @@
       init() {
         this.canvas = document.getElementById('heroTankCanvas');
         if (!this.canvas) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        this.canvas.width = 248 * dpr;
-        this.canvas.height = 248 * dpr;
+        const dpr = Math.max(0.75, Math.min(GFX_SETTINGS.getEffectiveDpr(), 2));
+        this.canvas.width = Math.floor(248 * dpr);
+        this.canvas.height = Math.floor(248 * dpr);
         this.ctx = this.canvas.getContext('2d');
         this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
