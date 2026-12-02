@@ -1949,23 +1949,6 @@
       .minimap-wrap { padding: 3px; border-radius: 10px; }
       #minimapCanvas { width: 68px; height: 68px; }
 
-      /* FPS counter đặt gọn góc dưới phải, không bao giờ đè lên thanh XP */
-      #fpsCounter {
-        top: auto;
-        bottom: 8px;
-        right: 10px;
-        left: auto;
-        transform: none;
-        font-size: 10px;
-        padding: 2px 8px;
-      }
-
-      .boss-bar-wrap {
-        top: 146px;
-        left: 10px;
-        transform: none;
-        width: calc(100vw - 96px);
-      }
       .mode-selector { grid-template-columns: 1fr; }
       .mutation-grid {
         grid-template-columns: 1fr;
@@ -1984,6 +1967,8 @@
       top: 10px;
       left: 50%;
       transform: translateX(-50%);
+      width: fit-content;
+      height: fit-content;
       z-index: 45;
       pointer-events: none;
       background: rgba(11, 17, 32, 0.88);
@@ -2130,6 +2115,24 @@
       font-size: 12px;
       color: #94a3b8;
       margin-bottom: 10px;
+    }
+
+    @media (max-width: 680px) {
+      #fpsCounter {
+        top: auto;
+        bottom: 8px;
+        right: 10px;
+        left: auto;
+        transform: none;
+        font-size: 10px;
+        padding: 2px 8px;
+      }
+      .boss-bar-wrap {
+        top: 146px;
+        left: 10px;
+        transform: none;
+        width: calc(100vw - 96px);
+      }
     }
   </style>
 </head>
