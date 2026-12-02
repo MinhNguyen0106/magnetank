@@ -1779,6 +1779,59 @@
       transform: scale(0.95);
     }
 
+    .inv-skills-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 7px;
+      margin: 8px 0 14px;
+    }
+
+    .inv-skill-pill {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      text-align: left;
+    }
+
+    .inv-skill-pill.maxed {
+      border-color: rgba(250, 204, 21, 0.55);
+      background: rgba(250, 204, 21, 0.08);
+    }
+
+    .inv-skill-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #f1f5f9;
+    }
+
+    .inv-skill-bars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .inv-skill-seg {
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.2);
+    }
+
+    .inv-skill-seg.on {
+      background: #38bdf8;
+    }
+
+    .inv-skill-pill.maxed .inv-skill-seg.on {
+      background: #facc15;
+    }
+
     /* =========================================================================
        MÀN HÌNH KẾT THÚC & THẺ KHOE THÀNH TÍCH
        ========================================================================= */
@@ -2563,6 +2616,10 @@
       <div class="shop-divider">EQUIPPED WEAPON SLOTS — SELL FOR 50% SCRAP REFUND</div>
       <div id="invSummary" class="inv-summary"></div>
       <div id="invGrid" class="inv-grid"></div>
+
+      <div id="invSkillsDivider" class="shop-divider">🧬 LEARNED SKILLS & PROGRESS (MAX LV.3)</div>
+      <div id="invSkillsGrid" class="inv-skills-grid"></div>
+
       <button id="btnCloseInventory" class="btn-primary">RESUME BATTLE (B / ESC)</button>
     </div>
   </div>
@@ -2724,6 +2781,7 @@
       BASE_VIEW: 940,
       BASE_SPEED: 250,
       BASE_HP: 140,
+      MAX_PLAYER_LEVEL: 20,
       XP_MAGNET: 175,
       MOD_MAGNET: 140,
       BOT_TARGET_COUNT: 7,
@@ -3028,6 +3086,7 @@
       const invDivs = document.querySelectorAll('#inventoryModal .shop-divider');
       if (invDivs[0]) invDivs[0].textContent = vi ? '🛸 KHAY DRONE BAY RIÊNG (TỐI ĐA 3 — KHÔNG CHIẾM KHỚP XE)' : '🛸 DEDICATED DRONE TRAY (MAX 3 — NO CHASSIS SLOTS USED)';
       if (invDivs[1]) invDivs[1].textContent = vi ? 'KHỚP VŨ KHÍ ĐANG GẮN — BÁN LẠI ĐỂ HOÀN 50% PHẾ LIỆU' : 'EQUIPPED WEAPON SLOTS — SELL FOR 50% SCRAP REFUND';
+      setSel('#invSkillsDivider', '🧬 LEARNED SKILLS & PROGRESS (MAX LV.3)', '🧬 KỸ NĂNG ĐÃ HỌC & TIẾN ĐỘ (TỐI ĐA LV.3)');
       setSel('#btnCloseInventory', 'RESUME BATTLE (B / ESC)', 'TIẾP TỤC CHIẾN ĐẤU (B / ESC)');
 
       setSel('#gameOverScreen .gameover-box > div:first-child', 'TANK CORE DESTROYED', 'LÕI XE TĂNG ĐÃ NỔ');
@@ -4498,8 +4557,12 @@
     }
 
     function giveXP(tank, amount) {
+      if (tank.level >= CONFIG.MAX_PLAYER_LEVEL) {
+        tank.xp = tank.xpToNext;
+        return;
+      }
       tank.xp += amount;
-      while (tank.xp >= tank.xpToNext) {
+      while (tank.level < CONFIG.MAX_PLAYER_LEVEL && tank.xp >= tank.xpToNext) {
         tank.xp -= tank.xpToNext;
         tank.level++;
         tank.xpToNext = Math.floor(75 * Math.pow(1.52, tank.level - 1));
@@ -4515,6 +4578,9 @@
           // Bot cũng nhận Biến Dị khi lên cấp!
           grantRandomMutation(tank);
         }
+      }
+      if (tank.level >= CONFIG.MAX_PLAYER_LEVEL) {
+        tank.xp = tank.xpToNext;
       }
       if (tank.isPlayer && GAME.pendingLevelUps > 0 && GAME.status === 'playing') {
         openMutationModal();
@@ -4837,6 +4903,32 @@
         }
         ui.invGrid.appendChild(cell);
       });
+
+      // Danh sách kỹ năng đã lên cấp & tiến độ Lv.1 -> Lv.3
+      const skGrid = document.getElementById('invSkillsGrid');
+      if (skGrid) {
+        const learned = MUTATIONS.filter((m) => (p.mut[m.id] || 0) > 0);
+        if (!learned.length) {
+          skGrid.innerHTML = `<div style="grid-column:1/-1;font-size:12px;color:#94a3b8;text-align:center;padding:8px 0;">${L('No skills learned yet — level up to pick!', 'Chưa học kỹ năng nào — hãy lên cấp để chọn thẻ!')}</div>`;
+        } else {
+          skGrid.innerHTML = '';
+          learned.forEach((m) => {
+            const lv = p.mut[m.id] || 0;
+            const isMax = lv >= MAX_MUT_LV;
+            const pill = document.createElement('div');
+            pill.className = `inv-skill-pill${isMax ? ' maxed' : ''}`;
+            const segs = [1, 2, 3].map((n) => `<span class="inv-skill-seg${lv >= n ? ' on' : ''}"></span>`).join('');
+            pill.innerHTML = `
+              <div class="inv-skill-head">
+                <span>${m.icon} ${m.name}</span>
+                <span style="color:${isMax ? '#fde047' : '#67e8f9'};">${isMax ? 'MAX' : `Lv.${lv}/3`}</span>
+              </div>
+              <div class="inv-skill-bars">${segs}</div>
+            `;
+            skGrid.appendChild(pill);
+          });
+        }
+      }
     }
 
     function sellPlayerModule(idx, isDrone = false) {
@@ -7516,8 +7608,13 @@
     function updateHUD(dt) {
       const p = GAME.player;
       ui.hudLevel.textContent = p.level;
-      ui.hudXpBar.style.width = `${Math.min(100, (p.xp / p.xpToNext) * 100)}%`;
-      ui.hudXpText.textContent = `${Math.floor(p.xp)} / ${p.xpToNext} XP`;
+      if (p.level >= CONFIG.MAX_PLAYER_LEVEL) {
+        ui.hudXpBar.style.width = '100%';
+        ui.hudXpText.textContent = L('MAX LV.20', 'TỐI ĐA LV.20');
+      } else {
+        ui.hudXpBar.style.width = `${Math.min(100, (p.xp / p.xpToNext) * 100)}%`;
+        ui.hudXpText.textContent = `${Math.floor(p.xp)} / ${p.xpToNext} XP`;
+      }
 
       const hpPct = Math.max(0, (p.hp / p.maxHp) * 100);
       ui.hudHpBar.style.width = `${hpPct}%`;
