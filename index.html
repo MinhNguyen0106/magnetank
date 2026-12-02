@@ -3687,7 +3687,8 @@
         if (GAME.status === 'gameover') return 'gameover';
         const inMatch = typeof ui !== 'undefined' && ui.start && ui.start.classList.contains('hidden');
         if (!inMatch) return 'lobby';
-        if (GAME.bosses && GAME.bosses.length > 0) return 'boss';
+        const hasBoss = Array.isArray(GAME.mobs) && GAME.mobs.some((m) => (m.isBoss || m.isPvEBoss) && m.hp > 0);
+        if (hasBoss) return 'boss';
         return 'battle';
       },
       startBGM() {
