@@ -1766,6 +1766,40 @@
       background: #0ea5e9;
       color: #082f49;
     }
+
+    /* ==================== MODAL DANH SÁCH TỔNG HỢP ==================== */
+    .compendium-tabs {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0 12px;
+      flex-wrap: wrap;
+    }
+
+    .compendium-tab {
+      flex: 1;
+      min-width: 110px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+
+    .compendium-tab.active {
+      background: rgba(6, 182, 212, 0.22);
+      border-color: #22d3ee;
+      color: #67e8f9;
+    }
+
+    .compendium-subdesc {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
   </style>
 </head>
 <body>
@@ -1859,9 +1893,7 @@
           <div class="lobby-pill">🏆 Kỷ lục: <strong id="lobbyBestScore">0</strong></div>
           <div class="lobby-pill">⚙️ Công nghệ: <strong id="lobbyTechPoints">0</strong></div>
           <button id="btnOpenTech" type="button" class="icon-btn" title="Nâng cấp chỉ số vĩnh viễn bằng Điểm Công Nghệ">🛠️ Công nghệ</button>
-          <button id="btnOpenCodex" type="button" class="icon-btn" title="Xem danh sách các dạng vũ khí trong game">🔫 Kho vũ khí</button>
-          <button id="btnOpenSkillCodex" type="button" class="icon-btn" title="Xem toàn bộ kỹ năng & thẻ biến dị lên cấp">🧬 Kho kỹ năng</button>
-          <button id="btnOpenMobCodex" type="button" class="icon-btn" title="Xem Sổ Tay Quái Vật theo thứ tự từ yếu đến mạnh">👾 Sổ tay quái</button>
+          <button id="btnOpenCompendium" type="button" class="icon-btn" title="Xem danh sách Vũ khí, Kỹ năng và Quái vật">📖 Danh sách</button>
           <button id="btnLobbyMute" type="button" class="icon-btn" title="Bật / Tắt âm thanh">🔊 Âm thanh</button>
           <button id="btnLobbyGfx" type="button" class="icon-btn" title="Cài đặt đồ họa & hiệu năng">⚙️ Đồ họa</button>
           <button id="btnOpenGuideTop" type="button" class="icon-btn" title="Xem nhanh cách chơi">❓ Cách chơi</button>
@@ -1947,42 +1979,40 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL DANH SÁCH KHO VŨ KHÍ ==================== -->
-  <div id="weaponCodexModal" class="overlay hidden">
+  <!-- ==================== MODAL DANH SÁCH TỔNG HỢP (VŨ KHÍ / KỸ NĂNG / QUÁI) ==================== -->
+  <div id="compendiumModal" class="overlay hidden">
     <div class="glass codex-box">
-      <div style="font-size:12px;font-weight:800;color:#fde047;letter-spacing:0.06em;">BÁCH KHOA TRANG BỊ</div>
-      <h2 style="font-size:21px;font-weight:900;margin-top:2px;">🔫 Danh Sách Vũ Khí Trong Game</h2>
-      <p style="font-size:12px;color:#94a3b8;margin-top:4px;">
-        Gom đủ 3 món giống nhau cùng cấp sẽ tự động ghép lên bậc cao hơn — đạn to hơn, trâu máu hơn và uy lực vượt trội!
-      </p>
-      <div id="codexList" class="codex-list"></div>
-      <button id="btnCloseCodex" type="button" class="btn-primary">ĐÓNG KHO VŨ KHÍ</button>
-    </div>
-  </div>
+      <div style="font-size:12px;font-weight:800;color:#38bdf8;letter-spacing:0.06em;">BÁCH KHOA ĐẤU TRƯỜNG</div>
+      <h2 style="font-size:21px;font-weight:900;margin-top:2px;">📖 Danh Sách Trong Game</h2>
 
-  <!-- ==================== MODAL SỔ TAY QUÁI VẬT (MONSTER CODEX) ==================== -->
-  <div id="mobCodexModal" class="overlay hidden">
-    <div class="glass codex-box">
-      <div style="font-size:12px;font-weight:800;color:#fb7185;letter-spacing:0.06em;">HỒ SƠ SINH VẬT ĐẤU TRƯỜNG</div>
-      <h2 style="font-size:21px;font-weight:900;margin-top:2px;">👾 Sổ Tay Quái Vật</h2>
-      <p style="font-size:12px;color:#94a3b8;margin-top:4px;">
-        Quái vật xuất hiện lần lượt từng chủng loại từ yếu đến mạnh theo từng hiệp — máu & sát thương tiếp tục tăng theo hiệp và cấp của xe tăng!
-      </p>
-      <div id="mobCodexGrid" class="mob-codex-grid"></div>
-      <button id="btnCloseMobCodex" type="button" class="btn-primary">ĐÓNG SỔ TAY QUÁI VẬT</button>
-    </div>
-  </div>
+      <div class="compendium-tabs">
+        <button type="button" class="compendium-tab active" data-tab="weapons">🔫 Vũ khí</button>
+        <button type="button" class="compendium-tab" data-tab="skills">🧬 Kỹ năng</button>
+        <button type="button" class="compendium-tab" data-tab="mobs">👾 Quái vật</button>
+      </div>
 
-  <!-- ==================== MODAL KHO KỸ NĂNG (SKILL CODEX) ==================== -->
-  <div id="skillCodexModal" class="overlay hidden">
-    <div class="glass codex-box">
-      <div style="font-size:12px;font-weight:800;color:#c084fc;letter-spacing:0.06em;">BÁCH KHOA BIẾN DỊ & KỸ NĂNG</div>
-      <h2 style="font-size:21px;font-weight:900;margin-top:2px;">🧬 Kho Kỹ Năng Lên Cấp</h2>
-      <p style="font-size:12px;color:#94a3b8;margin-top:4px;">
-        Mỗi khi thăng cấp Lõi, bạn được chọn 1 trong 3 thẻ kỹ năng ngẫu nhiên. Kết hợp đúng kỹ năng với vũ khí 3⭐ để kích hoạt Tiến Hóa EVO Đỏ!
-      </p>
-      <div id="skillCodexGrid" class="mob-codex-grid"></div>
-      <button id="btnCloseSkillCodex" type="button" class="btn-primary">ĐÓNG KHO KỸ NĂNG</button>
+      <div id="compTabWeapons" class="compendium-panel">
+        <p class="compendium-subdesc">
+          Gom đủ 3 món giống nhau cùng cấp sẽ tự động ghép lên bậc cao hơn — đạn to hơn, trâu máu hơn và uy lực vượt trội!
+        </p>
+        <div id="codexList" class="codex-list"></div>
+      </div>
+
+      <div id="compTabSkills" class="compendium-panel hidden">
+        <p class="compendium-subdesc">
+          Mỗi khi thăng cấp Lõi, bạn được chọn 1 trong 3 thẻ kỹ năng ngẫu nhiên. Kết hợp đúng kỹ năng với vũ khí 3⭐ để kích hoạt Tiến Hóa EVO Đỏ!
+        </p>
+        <div id="skillCodexGrid" class="mob-codex-grid"></div>
+      </div>
+
+      <div id="compTabMobs" class="compendium-panel hidden">
+        <p class="compendium-subdesc">
+          Quái vật xuất hiện lần lượt từng chủng loại từ yếu đến mạnh theo từng hiệp — máu & sát thương tiếp tục tăng theo hiệp và cấp của xe tăng!
+        </p>
+        <div id="mobCodexGrid" class="mob-codex-grid"></div>
+      </div>
+
+      <button id="btnCloseCompendium" type="button" class="btn-primary">ĐÓNG DANH SÁCH (ESC)</button>
     </div>
   </div>
 
@@ -7018,8 +7048,13 @@
     document.getElementById('btnCloseGuide').addEventListener('click', closeGuideModal);
     guideModal.addEventListener('click', (e) => { if (e.target === guideModal) closeGuideModal(); });
 
-    // Modal Kho Vũ Khí (Weapon Codex) hiển thị 4 nhánh x 3 cấp tiến hóa kèm hình vẽ thật
-    const weaponCodexModal = document.getElementById('weaponCodexModal');
+    // Modal Danh Sách Tổng Hợp (Vũ khí / Kỹ năng / Quái vật)
+    const compendiumModal = document.getElementById('compendiumModal');
+    const compPanels = {
+      weapons: document.getElementById('compTabWeapons'),
+      skills: document.getElementById('compTabSkills'),
+      mobs: document.getElementById('compTabMobs')
+    };
     const WEAPON_CODEX_META = {
       mg: { title: 'Nhánh Súng Máy', role: 'Bắn nhanh, sát thương ổn định — Tiến hóa EVO thành Pháo Hủy Diệt' },
       missile: { title: 'Nhánh Tên Lửa', role: 'Tự động đuổi mục tiêu, nổ diện rộng — Tiến hóa EVO thành Tên Lửa Hạt Nhân' },
@@ -7108,19 +7143,7 @@
       });
     }
 
-    function openWeaponCodex() {
-      buildWeaponCodex();
-      weaponCodexModal.classList.remove('hidden');
-    }
-    function closeWeaponCodex() {
-      weaponCodexModal.classList.add('hidden');
-    }
-    document.getElementById('btnOpenCodex').addEventListener('click', openWeaponCodex);
-    document.getElementById('btnCloseCodex').addEventListener('click', closeWeaponCodex);
-    weaponCodexModal.addEventListener('click', (e) => { if (e.target === weaponCodexModal) closeWeaponCodex(); });
-
     // Modal Sổ Tay Quái Vật (Monster Codex) sắp xếp từ yếu đến mạnh kèm hình vẽ thật
-    const mobCodexModal = document.getElementById('mobCodexModal');
     const MOB_CODEX_DATA = [
       {
         kind: 'fast', name: 'Bọ Lưỡi Cắt', unlock: 'Từ Hiệp 1',
@@ -7250,19 +7273,7 @@
       });
     }
 
-    function openMobCodex() {
-      buildMobCodex();
-      mobCodexModal.classList.remove('hidden');
-    }
-    function closeMobCodex() {
-      mobCodexModal.classList.add('hidden');
-    }
-    document.getElementById('btnOpenMobCodex').addEventListener('click', openMobCodex);
-    document.getElementById('btnCloseMobCodex').addEventListener('click', closeMobCodex);
-    mobCodexModal.addEventListener('click', (e) => { if (e.target === mobCodexModal) closeMobCodex(); });
-
     // Modal Kho Kỹ Năng (Skill Codex) hiển thị toàn bộ 12 kỹ năng & liên kết tiến hóa EVO
-    const skillCodexModal = document.getElementById('skillCodexModal');
     let skillCodexBuilt = false;
 
     function buildSkillCodex() {
@@ -7311,16 +7322,33 @@
       });
     }
 
-    function openSkillCodex() {
-      buildSkillCodex();
-      skillCodexModal.classList.remove('hidden');
+    function switchCompendiumTab(tabKey) {
+      if (tabKey === 'weapons') buildWeaponCodex();
+      else if (tabKey === 'skills') buildSkillCodex();
+      else if (tabKey === 'mobs') buildMobCodex();
+
+      document.querySelectorAll('.compendium-tab').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === tabKey);
+      });
+      Object.keys(compPanels).forEach((k) => {
+        compPanels[k].classList.toggle('hidden', k !== tabKey);
+      });
     }
-    function closeSkillCodex() {
-      skillCodexModal.classList.add('hidden');
+
+    function openCompendium(tabKey = 'weapons') {
+      switchCompendiumTab(tabKey);
+      compendiumModal.classList.remove('hidden');
     }
-    document.getElementById('btnOpenSkillCodex').addEventListener('click', openSkillCodex);
-    document.getElementById('btnCloseSkillCodex').addEventListener('click', closeSkillCodex);
-    skillCodexModal.addEventListener('click', (e) => { if (e.target === skillCodexModal) closeSkillCodex(); });
+    function closeCompendium() {
+      compendiumModal.classList.add('hidden');
+    }
+
+    document.getElementById('btnOpenCompendium').addEventListener('click', () => openCompendium('weapons'));
+    document.getElementById('btnCloseCompendium').addEventListener('click', closeCompendium);
+    compendiumModal.addEventListener('click', (e) => { if (e.target === compendiumModal) closeCompendium(); });
+    document.querySelectorAll('.compendium-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchCompendiumTab(btn.dataset.tab));
+    });
 
     // Modal Cây Công Nghệ Vĩnh Viễn (Tech Tree)
     function renderTechModal() {
@@ -7403,9 +7431,7 @@
       } else if (e.code === 'Escape') {
         if (!gfxModal.classList.contains('hidden')) closeGfxModal();
         else if (!ui.techModal.classList.contains('hidden')) closeTechModal();
-        else if (!skillCodexModal.classList.contains('hidden')) closeSkillCodex();
-        else if (!mobCodexModal.classList.contains('hidden')) closeMobCodex();
-        else if (!weaponCodexModal.classList.contains('hidden')) closeWeaponCodex();
+        else if (!compendiumModal.classList.contains('hidden')) closeCompendium();
         else if (!guideModal.classList.contains('hidden')) closeGuideModal();
         else if (GAME.status === 'inventory') closeInventoryModal();
       }
