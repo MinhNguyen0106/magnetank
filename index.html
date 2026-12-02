@@ -2083,7 +2083,6 @@
           <span class="glass pill amber">⏱ <strong id="hudTime">00:00</strong></span>
           <span id="hudBotKillsPill" class="glass pill rose">Kills: <strong id="hudBotKills">0</strong></span>
           <span id="hudBossKillsPill" class="glass pill violet hidden">Bosses: <strong id="hudBossKills">0</strong></span>
-          <span class="glass pill emerald" title="Heal orb respawn timer at 4 corner pedestals">💚 <strong id="hudHealTimer">02:00</strong></span>
         </div>
       </div>
 
@@ -2119,7 +2118,7 @@
     <div id="bossAlertBanner" class="boss-alert-banner hidden">⚠️ WARNING: BOSS INCOMING TO THE ARENA ⚠️</div>
 
     <div class="hud-bottom">
-      <div id="desktopHintText" class="glass desktop-hint">WASD / Arrows to move • Magnetize drops to auto-merge 3★ • 4 corner pedestals spawn Heal Orbs every 2m!</div>
+      <div id="desktopHintText" class="glass desktop-hint">WASD / Arrows to move • Magnetize drops to auto-merge 3★ • Defeat mobs & rivals for Heal Orbs!</div>
       <div class="glass minimap-wrap">
         <canvas id="minimapCanvas" width="112" height="112"></canvas>
       </div>
@@ -2365,8 +2364,8 @@
           <div class="guide-card">
             <div class="guide-card-ico">💚</div>
             <div id="guideCardHeal" class="guide-card-body">
-              <strong>4 Corner Heal Pedestals</strong>
-              <span>Spawn a Heal Orb every <b style="color:#4ade80">2 minutes</b> (green dots on Minimap) — restores 60% Max HP.</span>
+              <strong>Enemy & Rival Heal Drops</strong>
+              <span>Mobs (~1.5–4%), Elites (40%), Rivals (35%), and Bosses (100%) drop Heal Orbs restoring <b style="color:#4ade80">22% Max HP</b>.</span>
             </div>
           </div>
         </div>
@@ -2637,12 +2636,8 @@
       MOD_MAGNET: 140,
       BOT_TARGET_COUNT: 7,
       BOSS_INTERVAL: 90,
-      HEAL_INTERVAL: 120,        // 2 phút (120 giây) rơi cục hồi máu ở 4 bục góc map
-      PEDESTAL_OFFSET: 240,      // Khoảng cách từ tường tới tâm bục ở 4 góc
-      PEDESTAL_RADIUS: 42,
-      HEAL_ORB_MAGNET: 115,      // Tầm hút cục hồi máu khi tank lại gần
-      HEAL_ORB_PICKUP: 30,       // Tầm nhận cục hồi máu
-      HEAL_PERCENT: 0.6,         // Hồi 60% máu tối đa (tối thiểu +70 HP)
+      HEAL_ORB_PERCENT: 0.22,    // Hồi 22% máu tối đa (tối thiểu +25 HP) khi nhặt cục máu rơi từ quái/bot
+      HEAL_ORB_MAX_ACTIVE: 12,   // Tối đa 12 cục hồi máu trên sân cùng lúc
       BOT_NAMES: [
         'SawSlayer', 'ProTank', 'MeowTank', 'MagnetKing',
         'MissileStorm', 'Overdrive', 'CyberFox', 'IronPirate', 'Destroyer',
@@ -2892,8 +2887,8 @@
         '<strong>Orbital Supply Pod & 3★ Center Drop</strong><span>Stand in the cyan Supply ring for <b style="color:#67e8f9">2.5s</b> for a free gun. In Arena, a <b style="color:#fde047">3★ weapon</b> drops at center every 90s!</span>',
         '<strong>Kén Tiếp Tế & Hòm 3★ Giữa Map</strong><span>Đứng trong vòng xanh <b style="color:#67e8f9">2.5s</b> nhận súng miễn phí. Ở Arena, mỗi 90s rơi <b style="color:#fde047">vũ khí 3★</b> ở tâm map!</span>');
       setHtml('#guideCardHeal',
-        '<strong>4 Corner Heal Pedestals</strong><span>Spawn a Heal Orb every <b style="color:#4ade80">2 minutes</b> (green dots on Minimap) — restores 60% Max HP.</span>',
-        '<strong>4 Bục Hồi Máu Góc Map</strong><span>Mỗi <b style="color:#4ade80">2 phút</b> rơi cục hồi máu (chấm xanh trên Minimap) — hồi ngay 60% Máu tối đa.</span>');
+        '<strong>Enemy & Rival Heal Drops</strong><span>Mobs (~1.5–4%), Elites (40%), Rivals (35%), and Bosses (100%) drop Heal Orbs restoring <b style="color:#4ade80">22% Max HP</b>.</span>',
+        '<strong>Rơi Cục Hồi Máu Từ Quái & Bot</strong><span>Quái (~1.5–4%), Tinh Anh (40%), Bot (35%) và Boss (100%) rơi cục hồi máu <b style="color:#4ade80">+22% Máu tối đa</b>.</span>');
       setSel('#btnCloseGuide', 'GOT IT — BACK TO LOBBY (ESC)', 'ĐÃ HIỂU — QUAY LẠI SẢNH (ESC)');
 
       // Compendium
@@ -3662,7 +3657,6 @@
       mobKills: 0,
       spawnMobTimer: 0.5,
       bossTimer: CONFIG.BOSS_INTERVAL,
-      healTimer: CONFIG.HEAL_INTERVAL,
       centerDropTimer: 90,      // Mỗi 90s rớt vũ khí 3 sao ở tâm bản đồ (chế độ Arena)
       centerDropWarning: 0,     // Đếm ngược cảnh báo 5s trước khi rớt
       playerBounty: false,      // Truy nã Top 1 (chế độ Arena)
@@ -3673,8 +3667,7 @@
       multishopTimer: 42,       // Đếm ngược gọi Bộ 3 Bệ Hologram ở chế độ ARENA
       supplyPod: null,          // Kén Tiếp Tế Quỹ Đạo đang chờ chiếm trên sân
       supplyPodTimer: 22,       // Đếm ngược rơi Kén Tiếp Tế Quỹ Đạo (mỗi 36s)
-      pedestals: [],
-      pickups: [],              // Vật phẩm đặc biệt trên bản đồ (Siêu Nam Châm, Bom Xung Kích)
+      pickups: [],              // Vật phẩm đặc biệt trên bản đồ (Siêu Nam Châm, Bom Xung Kích, Cục Hồi Máu)
       fireZones: [],            // Vùng lửa cháy trên đất (Bom Xăng / Molotov)
       acidPools: [],            // Vùng axit độc trên đất từ Quái Phun Độc & Boss Nữ Hoàng
       eliteTimer: 32,           // Đếm ngược xuất hiện Quái Tinh Anh (Elite)
@@ -3691,18 +3684,6 @@
       drops: [],
       pendingLevelUps: 0,
       lbTimer: 0,
-
-      initPedestals() {
-        const off = CONFIG.PEDESTAL_OFFSET;
-        const A = CONFIG.ARENA;
-        this.pedestals = [
-          { id: 0, x: off, y: off, hasOrb: false, orbX: off, orbY: off, pulse: 0 },
-          { id: 1, x: A - off, y: off, hasOrb: false, orbX: A - off, orbY: off, pulse: 1.5 },
-          { id: 2, x: off, y: A - off, hasOrb: false, orbX: off, orbY: A - off, pulse: 3.0 },
-          { id: 3, x: A - off, y: A - off, hasOrb: false, orbX: A - off, orbY: A - off, pulse: 4.5 }
-        ];
-        this.healTimer = CONFIG.HEAL_INTERVAL;
-      },
 
       getWaveTarget(w) {
         return 10 + (w - 1) * 4;
@@ -3851,8 +3832,6 @@
         this.mobs = [];
         this.drops = [];
         this.pendingLevelUps = 0;
-
-        this.initPedestals();
 
         const c = CONFIG.ARENA / 2;
         this.player = createTank(true, playerName || 'Tanker', c, c, 1);
@@ -4077,7 +4056,7 @@
           y: Math.max(60, Math.min(CONFIG.ARENA - 60, y)),
           kind,
           pulse: Math.random() * 6.28,
-          life: 45
+          life: kind === 'heal' ? 24 : 45
         });
       },
 
@@ -4249,6 +4228,33 @@
       }
     }
 
+    function maybeDropHealOrb(x, y, entity, isBot = false) {
+      let healCount = 0;
+      for (let i = 0; i < GAME.pickups.length; i++) {
+        if (GAME.pickups[i].kind === 'heal') healCount++;
+      }
+      if (healCount >= CONFIG.HEAL_ORB_MAX_ACTIVE) return;
+
+      let chance = 0;
+      if (isBot) {
+        chance = entity.isNemesis ? 1.0 : 0.35;
+      } else if (entity.isBoss || entity.isPvEBoss) {
+        chance = 1.0;
+      } else if (entity.isElite) {
+        chance = 0.40;
+      } else if (entity.kind === 'heavy') {
+        chance = 0.04;
+      } else if (entity.kind === 'fast' || entity.kind === 'splitter') {
+        chance = 0.015;
+      } else {
+        chance = 0.025;
+      }
+
+      if (Math.random() < chance) {
+        GAME.spawnPickup(x + (Math.random() - 0.5) * 26, y + (Math.random() - 0.5) * 26, 'heal');
+      }
+    }
+
     function killMob(idx, killerTank) {
       const m = GAME.mobs[idx];
       if (!m) return;
@@ -4276,6 +4282,7 @@
       } else if (m.isBoss) {
         GAME.spawnPickup(m.x, m.y, 'magnet_all');
       }
+      maybeDropHealOrb(m.x, m.y, m, false);
 
       if (killerTank) {
         killerTank.score += m.isPvEBoss ? (600 + (m.bossTier || 1) * 250) : (m.isBoss ? 500 : (m.isElite ? 180 : m.xp));
@@ -4339,6 +4346,7 @@
 
       const botScrap = (16 + bot.level * 4) * (bot.isNemesis ? 2 : 1) + Math.min(40, Math.floor((bot.scrap || 0) * 0.5));
       spawnScrap(bot.x, bot.y, botScrap, 4);
+      maybeDropHealOrb(bot.x, bot.y, bot, true);
 
       // CƠ CHẾ CƯỚP ĐỒ: Rụng 2-4 mô-đun đang gắn trên đối thủ (gồm cả Drone) ra đất!
       const equipped = [...bot.sockets.filter(Boolean), ...(bot.droneSlots ? bot.droneSlots.filter(Boolean) : [])];
@@ -4426,7 +4434,6 @@
       hudBotKillsPill: document.getElementById('hudBotKillsPill'),
       hudBossKills: document.getElementById('hudBossKills'),
       hudBossKillsPill: document.getElementById('hudBossKillsPill'),
-      hudHealTimer: document.getElementById('hudHealTimer'),
       leaderboardBox: document.getElementById('leaderboardBox'),
       pveWaveBox: document.getElementById('pveWaveBox'),
       pveWaveTitle: document.getElementById('pveWaveTitle'),
@@ -5164,15 +5171,15 @@
       } else if (bot.aiTimer <= 0) {
         bot.aiTimer = 0.35 + Math.random() * 0.45;
 
-        // 1. Máu thấp (< 58%): ưu tiên chạy thẳng về bục hồi máu đang có cục máu
+        // 1. Máu thấp (< 62%): ưu tiên chạy lại nhặt cục hồi máu rơi gần đó
         let targetHeal = null;
-        if (bot.hp < bot.maxHp * 0.58) {
-          let bestHealD = 1200;
-          for (let i = 0; i < GAME.pedestals.length; i++) {
-            const ped = GAME.pedestals[i];
-            if (!ped.hasOrb) continue;
-            const d = Math.hypot(ped.orbX - bot.x, ped.orbY - bot.y);
-            if (d < bestHealD) { bestHealD = d; targetHeal = ped; }
+        if (bot.hp < bot.maxHp * 0.62) {
+          let bestHealD = 750;
+          for (let i = 0; i < GAME.pickups.length; i++) {
+            const pk = GAME.pickups[i];
+            if (pk.kind !== 'heal') continue;
+            const d = Math.hypot(pk.x - bot.x, pk.y - bot.y);
+            if (d < bestHealD) { bestHealD = d; targetHeal = pk; }
           }
         }
 
@@ -5212,7 +5219,7 @@
         }
 
         if (targetHeal) {
-          bot.aiAngle = Math.atan2(targetHeal.orbY - bot.y, targetHeal.orbX - bot.x);
+          bot.aiAngle = Math.atan2(targetHeal.y - bot.y, targetHeal.x - bot.x);
         } else if (targetDrop && (targetDrop.tier >= 2 || !huntPlayer)) {
           bot.aiAngle = Math.atan2(targetDrop.y - bot.y, targetDrop.x - bot.x);
         } else if (wantCenter) {
@@ -5356,74 +5363,6 @@
         GAME.playerBounty = (p.level >= 3 && p.level >= maxBotLvl) || GAME.botKills >= 3;
         if (GAME.playerBounty && !wasBounty) {
           spawnText(p.x, p.y - 72, L('👑 YOU ARE WANTED #1!', '👑 BẠN ĐANG BỊ TRUY NÃ TOP 1!'), '#facc15', 19);
-        }
-      }
-
-      // 2b. Cập nhật 4 bục góc map & cục hồi máu mỗi 2 phút (cả 2 chế độ)
-      GAME.healTimer -= dt;
-      if (GAME.healTimer <= 0) {
-        GAME.healTimer = CONFIG.HEAL_INTERVAL;
-        let spawnedAny = false;
-        for (let i = 0; i < GAME.pedestals.length; i++) {
-          const ped = GAME.pedestals[i];
-          if (!ped.hasOrb) {
-            ped.hasOrb = true;
-            ped.orbX = ped.x;
-            ped.orbY = ped.y;
-            spawnedAny = true;
-            spawnParticles(ped.x, ped.y, '#4ade80', 18, 160, 4);
-          }
-        }
-        if (spawnedAny) {
-          AUDIO.heal();
-          spawnText(p.x, p.y - 60, L('💚 Heal Orbs spawned at all 4 corners!', '💚 Cục hồi máu đã rơi ở 4 góc map!'), '#4ade80', 17);
-        }
-      }
-
-      for (let i = 0; i < GAME.pedestals.length; i++) {
-        const ped = GAME.pedestals[i];
-        ped.pulse += dt * 4;
-        if (!ped.hasOrb) continue;
-
-        // Tìm tank gần nhất đang thiếu máu để hút & hồi máu
-        let receiver = null;
-        const pDist = Math.hypot(p.x - ped.orbX, p.y - ped.orbY);
-        if (p.hp < p.maxHp && pDist < CONFIG.HEAL_ORB_MAGNET + p.coreR) {
-          receiver = p;
-        } else if (GAME.mode === 'arena') {
-          let bestD = Infinity;
-          for (let k = 0; k < GAME.bots.length; k++) {
-            const bt = GAME.bots[k];
-            if (bt.hp >= bt.maxHp * 0.9) continue;
-            const d = Math.hypot(bt.x - ped.orbX, bt.y - ped.orbY);
-            if (d < CONFIG.HEAL_ORB_MAGNET + bt.coreR && d < bestD) {
-              bestD = d;
-              receiver = bt;
-            }
-          }
-        }
-
-        if (receiver) {
-          const dx = receiver.x - ped.orbX;
-          const dy = receiver.y - ped.orbY;
-          const d = Math.hypot(dx, dy) || 1;
-          ped.orbX += (dx / d) * 440 * dt;
-          ped.orbY += (dy / d) * 440 * dt;
-          if (d < receiver.coreR + CONFIG.HEAL_ORB_PICKUP) {
-            const healAmount = Math.max(70, Math.round(receiver.maxHp * CONFIG.HEAL_PERCENT));
-            const actualHeal = Math.min(receiver.maxHp - receiver.hp, healAmount);
-            receiver.hp = Math.min(receiver.maxHp, receiver.hp + healAmount);
-            ped.hasOrb = false;
-            ped.orbX = ped.x;
-            ped.orbY = ped.y;
-            spawnParticles(receiver.x, receiver.y, '#4ade80', 22, 200, 4.5);
-            spawnText(receiver.x, receiver.y - receiver.coreR - 20, `+${Math.ceil(actualHeal)} HP`, '#4ade80', 17);
-            if (receiver.isPlayer) AUDIO.heal();
-          }
-        } else {
-          // Kéo nhẹ cục hồi máu về lại tâm bục nếu chưa ai nhặt
-          ped.orbX += (ped.x - ped.orbX) * Math.min(1, dt * 6);
-          ped.orbY += (ped.y - ped.orbY) * Math.min(1, dt * 6);
         }
       }
 
@@ -6144,7 +6083,7 @@
       // 6. Hút XP, Phế Liệu & Vũ khí rơi (dùng chung cho cả trong trận và Demo sảnh)
       updateLootAndDrops(dt, true);
 
-      // 6c. Vật phẩm đặc biệt: Siêu Nam Châm Toàn Map & Bom Sóng Xung Kích
+      // 6c. Vật phẩm đặc biệt: Siêu Nam Châm, Bom Sóng Xung Kích & Cục Hồi Máu
       const techMagMult = 1 + (TECH_STATE.levels.mag || 0) * 0.12;
       const pXpRad = CONFIG.XP_MAGNET * (1 + p.mut.magnet * 0.6) * techMagMult;
       for (let i = GAME.pickups.length - 1; i >= 0; i--) {
@@ -6152,6 +6091,38 @@
         pk.pulse += dt * 5;
         pk.life -= dt;
         if (pk.life <= 0) { GAME.pickups.splice(i, 1); continue; }
+
+        if (pk.kind === 'heal') {
+          let receiver = null;
+          const dp = Math.hypot(p.x - pk.x, p.y - pk.y);
+          if (p.hp < p.maxHp && dp < pXpRad * 0.9) {
+            receiver = p;
+          } else if (GAME.mode === 'arena') {
+            let bestD = 150;
+            for (let k = 0; k < GAME.bots.length; k++) {
+              const bt = GAME.bots[k];
+              if (bt.hp >= bt.maxHp * 0.72) continue;
+              const d = Math.hypot(bt.x - pk.x, bt.y - pk.y);
+              if (d < bestD + bt.coreR) { bestD = d; receiver = bt; }
+            }
+          }
+          if (receiver) {
+            const dx = receiver.x - pk.x, dy = receiver.y - pk.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            pk.x += (dx / dist) * 460 * dt;
+            pk.y += (dy / dist) * 460 * dt;
+            if (dist < receiver.coreR + 24) {
+              const healAmt = Math.max(25, Math.round(receiver.maxHp * CONFIG.HEAL_ORB_PERCENT));
+              const actual = Math.min(receiver.maxHp - receiver.hp, healAmt);
+              receiver.hp = Math.min(receiver.maxHp, receiver.hp + healAmt);
+              spawnParticles(receiver.x, receiver.y, '#4ade80', 18, 180, 4);
+              if (actual > 0) spawnText(receiver.x, receiver.y - receiver.coreR - 18, `+${Math.ceil(actual)} HP`, '#4ade80', 16);
+              if (receiver.isPlayer) AUDIO.heal();
+              GAME.pickups.splice(i, 1);
+            }
+          }
+          continue;
+        }
 
         const d = Math.hypot(p.x - pk.x, p.y - pk.y);
         if (d < pXpRad * 0.85) {
@@ -6908,73 +6879,6 @@
         ctx.fillText(L(`⭐ 3-STAR DROP (${Math.ceil(GAME.centerDropWarning)}s)`, `⭐ VŨ KHÍ 3 SAO (${Math.ceil(GAME.centerDropWarning)}s)`), mid, mid + 5);
       }
 
-      // 4 Bục góc map & Cục hồi máu mỗi 2 phút
-      const healProgress = Math.max(0, Math.min(1, 1 - GAME.healTimer / CONFIG.HEAL_INTERVAL));
-      for (let i = 0; i < GAME.pedestals.length; i++) {
-        const ped = GAME.pedestals[i];
-        const pr = CONFIG.PEDESTAL_RADIUS;
-
-        // Nền bục bát giác công nghệ
-        ctx.fillStyle = ped.hasOrb ? 'rgba(34, 197, 94, 0.16)' : 'rgba(15, 23, 42, 0.78)';
-        ctx.strokeStyle = ped.hasOrb ? '#4ade80' : 'rgba(56, 189, 248, 0.42)';
-        ctx.lineWidth = ped.hasOrb ? 3 : 2;
-        drawPoly(ctx, ped.x, ped.y, pr, 8, Math.PI / 8);
-        ctx.fill();
-        ctx.stroke();
-
-        // Vòng lõi bục
-        ctx.strokeStyle = ped.hasOrb ? 'rgba(134, 239, 172, 0.55)' : 'rgba(148, 163, 184, 0.25)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(ped.x, ped.y, pr - 11, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Vòng tiến độ sạc 2 phút khi chưa có cục hồi máu
-        if (!ped.hasOrb) {
-          ctx.strokeStyle = '#22c55e';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.arc(ped.x, ped.y, pr - 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * healProgress);
-          ctx.stroke();
-
-          ctx.font = '700 11px "Segoe UI", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#94a3b8';
-          ctx.fillText(formatTime(GAME.healTimer), ped.x, ped.y + 4);
-        } else {
-          // Vẽ cục hồi máu nổi nhấp nhô trên bục (hoặc đang bay về tank)
-          const bob = Math.sin(ped.pulse) * 3.5;
-          const ox = ped.orbX;
-          const oy = ped.orbY + bob;
-
-          // Hào quang xanh lá phát sáng
-          ctx.fillStyle = 'rgba(34, 197, 94, 0.28)';
-          ctx.beginPath();
-          ctx.arc(ox, oy, 22 + Math.sin(ped.pulse * 1.4) * 3, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Viên năng lượng hồi máu
-          ctx.fillStyle = '#22c55e';
-          ctx.strokeStyle = '#dcfce7';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.arc(ox, oy, 14, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Dấu cộng (+) màu trắng ở giữa
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(ox - 7, oy - 2.5, 14, 5);
-          ctx.fillRect(ox - 2.5, oy - 7, 5, 14);
-        }
-
-        // Nhãn dưới bục
-        ctx.font = '700 10px "Segoe UI", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = ped.hasOrb ? '#86efac' : '#64748b';
-        ctx.fillText(ped.hasOrb ? L('HEAL ORB', 'HỒI MÁU') : L('HEAL PAD', 'BỤC HỒI MÁU'), ped.x, ped.y + pr + 14);
-      }
-
       // Kén Tiếp Tế Quỹ Đạo (Orbital Supply Pod)
       if (GAME.supplyPod) {
         const sp = GAME.supplyPod;
@@ -7093,9 +6997,25 @@
         ctx.fill(); ctx.stroke();
       }
 
-      // Vật phẩm đặc biệt: Siêu Nam Châm & Bom Sóng Xung Kích
+      // Vật phẩm đặc biệt: Siêu Nam Châm, Bom Sóng Xung Kích & Cục Hồi Máu
       for (let i = 0; i < GAME.pickups.length; i++) {
         const pk = GAME.pickups[i];
+        if (pk.x < vx0 - 30 || pk.x > vx1 + 30 || pk.y < vy0 - 30 || pk.y > vy1 + 30) continue;
+        if (pk.life < 4 && ((pk.life * 8) | 0) % 2 === 0) continue;
+        if (pk.kind === 'heal') {
+          const bob = Math.sin(pk.pulse) * 2.5;
+          const hy = pk.y + bob;
+          ctx.fillStyle = 'rgba(34, 197, 94, 0.25)';
+          ctx.beginPath(); ctx.arc(pk.x, hy, 18 + Math.sin(pk.pulse * 1.3) * 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#22c55e';
+          ctx.strokeStyle = '#dcfce7';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(pk.x, hy, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(pk.x - 5.5, hy - 2, 11, 4);
+          ctx.fillRect(pk.x - 2, hy - 5.5, 4, 11);
+          continue;
+        }
         const isMag = pk.kind === 'magnet_all';
         const pCol = isMag ? '#38bdf8' : '#fb923c';
         ctx.fillStyle = isMag ? 'rgba(56, 189, 248, 0.25)' : 'rgba(251, 146, 60, 0.25)';
@@ -7381,17 +7301,11 @@
       miniCtx.fillStyle = '#070b14';
       miniCtx.fillRect(0, 0, w, h);
 
-      // 4 Bục hồi máu ở 4 góc map
-      for (let i = 0; i < GAME.pedestals.length; i++) {
-        const ped = GAME.pedestals[i];
-        const px = ped.x * sc;
-        const py = ped.y * sc;
-        miniCtx.fillStyle = ped.hasOrb ? '#4ade80' : 'rgba(100, 116, 139, 0.55)';
-        miniCtx.fillRect(px - 3, py - 3, 6, 6);
-        if (ped.hasOrb) {
-          miniCtx.strokeStyle = '#ffffff';
-          miniCtx.lineWidth = 1;
-          miniCtx.strokeRect(px - 3.5, py - 3.5, 7, 7);
+      // Cục hồi máu rơi trên map (chấm xanh lá)
+      miniCtx.fillStyle = '#4ade80';
+      for (let i = 0; i < GAME.pickups.length; i++) {
+        if (GAME.pickups[i].kind === 'heal') {
+          miniCtx.beginPath(); miniCtx.arc(GAME.pickups[i].x * sc, GAME.pickups[i].y * sc, 2.2, 0, Math.PI * 2); miniCtx.fill();
         }
       }
 
@@ -7455,13 +7369,6 @@
       ui.hudTime.textContent = formatTime(GAME.time);
       ui.hudBotKills.textContent = GAME.botKills;
       ui.hudBossKills.textContent = GAME.bossKills;
-
-      // Trạng thái cục hồi máu 4 góc map
-      let readyOrbs = 0;
-      for (let i = 0; i < GAME.pedestals.length; i++) {
-        if (GAME.pedestals[i].hasOrb) readyOrbs++;
-      }
-      ui.hudHealTimer.textContent = readyOrbs > 0 ? L(`Ready (${readyOrbs})`, `Sẵn (${readyOrbs})`) : formatTime(GAME.healTimer);
 
       // Thanh máu Boss lớn ở trên cùng
       const activeBoss = (GAME.waveActiveBoss && GAME.mobs.includes(GAME.waveActiveBoss))
