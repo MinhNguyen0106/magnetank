@@ -2078,6 +2078,64 @@
       color: #082f49;
     }
 
+    .gfx-audio-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .gfx-slider-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(2, 6, 23, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 9px;
+      padding: 4px 8px;
+    }
+
+    .gfx-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 92px;
+      height: 5px;
+      border-radius: 99px;
+      background: #334155;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .gfx-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #f8fafc;
+      cursor: pointer;
+    }
+
+    .gfx-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #f8fafc;
+      cursor: pointer;
+    }
+
+    .gfx-slider-val {
+      min-width: 34px;
+      text-align: right;
+      font-size: 11px;
+      font-weight: 800;
+      color: #7dd3fc;
+      font-variant-numeric: tabular-nums;
+    }
+
     /* ==================== MODAL DANH SÁCH TỔNG HỢP ==================== */
     .compendium-tabs {
       display: flex;
@@ -2627,9 +2685,15 @@
             🔊 Sound Effects
             <small>Enable or mute weapon fire, hits, and alerts</small>
           </div>
-          <div id="gfxAudioSeg" class="gfx-seg">
-            <button type="button" class="gfx-seg-btn" data-audio="muted">🔇 Mute</button>
-            <button type="button" class="gfx-seg-btn active" data-audio="on">🔊 On</button>
+          <div class="gfx-audio-ctrl">
+            <div class="gfx-slider-wrap">
+              <input id="gfxSfxVol" class="gfx-slider" type="range" min="0" max="100" value="100" aria-label="Sound Effects Volume" />
+              <span id="gfxSfxVolVal" class="gfx-slider-val">100%</span>
+            </div>
+            <div id="gfxAudioSeg" class="gfx-seg">
+              <button type="button" class="gfx-seg-btn" data-audio="muted">🔇 Mute</button>
+              <button type="button" class="gfx-seg-btn active" data-audio="on">🔊 On</button>
+            </div>
           </div>
         </div>
         <div class="gfx-row">
@@ -2637,9 +2701,15 @@
             🎵 Background Music
             <small>Dynamic synth soundtrack for Lobby, Battle &amp; Bosses</small>
           </div>
-          <div id="gfxMusicSeg" class="gfx-seg">
-            <button type="button" class="gfx-seg-btn" data-music="off">🔇 Off</button>
-            <button type="button" class="gfx-seg-btn active" data-music="on">🎵 On</button>
+          <div class="gfx-audio-ctrl">
+            <div class="gfx-slider-wrap">
+              <input id="gfxMusicVol" class="gfx-slider" type="range" min="0" max="100" value="85" aria-label="Background Music Volume" />
+              <span id="gfxMusicVolVal" class="gfx-slider-val">85%</span>
+            </div>
+            <div id="gfxMusicSeg" class="gfx-seg">
+              <button type="button" class="gfx-seg-btn" data-music="off">🔇 Off</button>
+              <button type="button" class="gfx-seg-btn active" data-music="on">🎵 On</button>
+            </div>
           </div>
         </div>
       </div>
@@ -3331,6 +3401,8 @@
       ctx: null,
       muted: false,
       musicEnabled: true,
+      sfxVolume: 1,
+      musicVolume: 0.85,
       musicGain: null,
       noiseBuffer: null,
       bgmTimer: null,
@@ -3348,6 +3420,12 @@
             if (p && typeof p === 'object') {
               if (typeof p.muted === 'boolean') this.muted = p.muted;
               if (typeof p.musicEnabled === 'boolean') this.musicEnabled = p.musicEnabled;
+              if (typeof p.sfxVolume === 'number' && !Number.isNaN(p.sfxVolume)) {
+                this.sfxVolume = Math.max(0, Math.min(1, p.sfxVolume));
+              }
+              if (typeof p.musicVolume === 'number' && !Number.isNaN(p.musicVolume)) {
+                this.musicVolume = Math.max(0, Math.min(1, p.musicVolume));
+              }
             }
           }
         } catch (_) {}
@@ -3356,7 +3434,9 @@
         try {
           localStorage.setItem('magnetank_audio_v1', JSON.stringify({
             muted: this.muted,
-            musicEnabled: this.musicEnabled
+            musicEnabled: this.musicEnabled,
+            sfxVolume: this.sfxVolume,
+            musicVolume: this.musicVolume
           }));
         } catch (_) {}
       },
@@ -3366,7 +3446,7 @@
           if (AC) {
             this.ctx = new AC();
             this.musicGain = this.ctx.createGain();
-            this.musicGain.gain.value = (this.muted || !this.musicEnabled) ? 0 : 0.34;
+            this.musicGain.gain.value = (this.muted || !this.musicEnabled) ? 0 : 0.34 * this.musicVolume;
             this.musicGain.connect(this.ctx.destination);
             // Buffer nhiễu trắng dùng chung cho hi-hat & snare của nhạc nền
             const len = Math.floor(this.ctx.sampleRate * 0.25);
@@ -3395,11 +3475,25 @@
         if (this.musicEnabled) this.init();
         this.updateMusicVolume();
       },
+      setSfxVolume(val) {
+        this.sfxVolume = Math.max(0, Math.min(1, Number(val) || 0));
+        if (this.sfxVolume > 0 && this.muted) this.muted = false;
+        this.savePrefs();
+      },
+      setMusicVolume(val) {
+        this.musicVolume = Math.max(0, Math.min(1, Number(val) || 0));
+        if (this.musicVolume > 0 && !this.musicEnabled) this.musicEnabled = true;
+        if (this.musicVolume > 0 && this.muted) this.muted = false;
+        this.savePrefs();
+        this.init();
+        this.updateMusicVolume();
+      },
       updateMusicVolume() {
         if (!this.ctx || !this.musicGain) return;
         const t = this.ctx.currentTime;
         const pausedInModal = typeof GAME !== 'undefined' && ['mut', 'inv', 'chest', 'settings'].includes(GAME.status);
-        const target = (this.muted || !this.musicEnabled || document.hidden) ? 0 : (pausedInModal ? 0.14 : 0.34);
+        const base = pausedInModal ? 0.14 : 0.34;
+        const target = (this.muted || !this.musicEnabled || document.hidden) ? 0 : base * this.musicVolume;
         this.musicGain.gain.setTargetAtTime(target, t, 0.08);
       },
       getTrackState() {
@@ -3557,14 +3651,15 @@
         if (ln) this.playSynthNote(t, ln * (bar === 3 ? 1.122 : 1), stepDur * 1.9, 'sawtooth', 2900, 0.14);
       },
       tone(f1, f2, dur, type = 'sine', vol = 0.06) {
-        if (this.muted || !this.ctx) return;
+        if (this.muted || !this.ctx || this.sfxVolume <= 0) return;
+        const scaledVol = Math.max(0.001, vol * this.sfxVolume);
         const t = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         osc.type = type;
         osc.frequency.setValueAtTime(f1, t);
         if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(25, f2), t + dur);
-        g.gain.setValueAtTime(vol, t);
+        g.gain.setValueAtTime(scaledVol, t);
         g.gain.exponentialRampToValueAtTime(0.001, t + dur);
         osc.connect(g);
         g.connect(this.ctx.destination);
@@ -8123,7 +8218,7 @@
       ui.hud.classList.remove('hidden');
     }
 
-    // Đồng bộ trạng thái âm thanh & nhạc nền trong Cài đặt
+    // Đồng bộ trạng thái âm thanh, nhạc nền & thanh trượt âm lượng trong Cài đặt
     function syncMuteButtons() {
       const seg = document.getElementById('gfxAudioSeg');
       if (seg) {
@@ -8136,10 +8231,20 @@
       if (mSeg) {
         mSeg.querySelectorAll('.gfx-seg-btn').forEach((btn) => {
           const isOff = btn.dataset.music === 'off';
-          mSeg.classList.remove('disabled');
           btn.classList.toggle('active', AUDIO.musicEnabled ? !isOff : isOff);
         });
       }
+      const sfxSlider = document.getElementById('gfxSfxVol');
+      const sfxVal = document.getElementById('gfxSfxVolVal');
+      const sfxPct = Math.round(AUDIO.sfxVolume * 100);
+      if (sfxSlider) sfxSlider.value = sfxPct;
+      if (sfxVal) sfxVal.textContent = sfxPct + '%';
+
+      const musSlider = document.getElementById('gfxMusicVol');
+      const musVal = document.getElementById('gfxMusicVolVal');
+      const musPct = Math.round(AUDIO.musicVolume * 100);
+      if (musSlider) musSlider.value = musPct;
+      if (musVal) musVal.textContent = musPct + '%';
     }
 
     function refreshLobbyMeta() {
@@ -8610,6 +8715,24 @@
         syncMuteButtons();
       });
     });
+
+    const gfxSfxVol = document.getElementById('gfxSfxVol');
+    if (gfxSfxVol) {
+      gfxSfxVol.addEventListener('input', (e) => {
+        AUDIO.init();
+        AUDIO.setSfxVolume(Number(e.target.value) / 100);
+        syncMuteButtons();
+      });
+    }
+
+    const gfxMusicVol = document.getElementById('gfxMusicVol');
+    if (gfxMusicVol) {
+      gfxMusicVol.addEventListener('input', (e) => {
+        AUDIO.init();
+        AUDIO.setMusicVolume(Number(e.target.value) / 100);
+        syncMuteButtons();
+      });
+    }
 
     // Mở khóa Web Audio trên các sự kiện user activation hợp lệ (click / touchend / keydown)
     const unlockAudio = () => {
