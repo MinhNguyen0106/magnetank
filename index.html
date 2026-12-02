@@ -3855,15 +3855,15 @@
       },
 
       getWeaponBuyPrice(tier = 1) {
-        const base = Math.round(28 * Math.pow(1.32, this.shopPurchases));
-        return tier === 2 ? Math.round(base * 2.4) : base;
+        const base = Math.round(24 * Math.pow(1.16, this.shopPurchases));
+        return tier === 2 ? Math.round(base * 2.3) : base;
       },
 
       getWeaponSellPrice(tier = 1) {
-        const base = Math.round(28 * Math.pow(1.32, Math.max(0, this.shopPurchases - 1)));
-        if (tier >= 4) return Math.max(150, Math.round(base * 4.2));
-        if (tier === 3) return Math.max(70, Math.round(base * 2.1));
-        if (tier === 2) return Math.max(30, Math.round(base * 1.1));
+        const base = Math.round(24 * Math.pow(1.16, Math.max(0, this.shopPurchases - 1)));
+        if (tier >= 4) return Math.max(120, Math.round(base * 4.0));
+        if (tier === 3) return Math.max(60, Math.round(base * 2.0));
+        if (tier === 2) return Math.max(26, Math.round(base * 1.1));
         return Math.max(12, Math.round(base * 0.5));
       },
 
@@ -4109,7 +4109,7 @@
           boss:     { r: 48, hp: 1450 * scale * (1 + this.wave * 0.08), spd: Math.min(165, 86 + this.wave * 2.2), dmg: Math.round(48 * (1 + this.wave * 0.06)), xp: 160 + this.wave * 20, col: '#facc15', sides: 6, drop: 1.0 }
         }[kind];
 
-        const eliteMultHp = isElite ? 4.2 : 1;
+        const eliteMultHp = isElite ? 3.4 : 1;
         const eliteMultR = isElite ? 1.42 : 1;
         const eliteMultDmg = isElite ? 1.35 : 1;
 
@@ -4167,9 +4167,10 @@
         ];
         const arch = BOSS_ARCHETYPES[(bossTier - 1) % BOSS_ARCHETYPES.length];
 
-        // Máu trâu & sức mạnh tăng mạnh theo từng Round (this.wave) và cấp của tank (pLvl)
-        const waveMult = 1 + this.wave * 0.16 + Math.pow(Math.max(0, this.wave - 5), 1.35) * 0.04;
-        const hp = Math.round((1650 + pLvl * 520 + bossTier * 850) * (1 + pLvl * 0.10) * waveMult);
+        // Máu trâu & sức mạnh tăng mạnh theo từng Round (dốc mạnh từ Wave 6+) và cấp của tank (pLvl)
+        const extraWaves = Math.max(0, this.wave - 5);
+        const waveMult = 1 + extraWaves * 0.16 + Math.pow(extraWaves, 1.35) * 0.04;
+        const hp = Math.round((1300 + pLvl * 450 + bossTier * 750) * (1 + pLvl * 0.09) * waveMult);
         const dmg = Math.round((32 + pLvl * 4.5 + bossTier * 7) * (1 + this.wave * 0.05));
         const spd = Math.min(185, 76 + pLvl * 2.2 + this.wave * 1.6);
         const r = Math.min(72, 50 + bossTier * 3);
@@ -5559,16 +5560,16 @@
           GAME.spawnPvEBoss();
           GAME.waveBossSpawned = true;
         }
-        const maxMobs = isBossWave ? 12 : Math.min(70, 5 + Math.floor(GAME.wave * 2.2));
+        const maxMobs = isBossWave ? 12 : Math.min(70, 9 + Math.floor((GAME.wave - 1) * 2.2));
         GAME.spawnMobTimer -= dt;
         if (GAME.spawnMobTimer <= 0 && GAME.mobs.length < maxMobs) {
           GAME.spawnMob(false);
           GAME.spawnMobTimer = isBossWave
             ? Math.max(0.85, 1.8 - GAME.wave * 0.025)
-            : Math.max(0.32, 1.65 - GAME.wave * 0.045);
+            : Math.max(0.30, 1.25 - (GAME.wave - 1) * 0.04);
         }
-        // Quái Tinh Anh (Elite) xuất hiện định kỳ ở các hiệp thường (>= Hiệp 2)
-        if (!isBossWave && GAME.wave >= 2) {
+        // Quái Tinh Anh (Elite) xuất hiện định kỳ ở các hiệp thường (>= Hiệp 3)
+        if (!isBossWave && GAME.wave >= 3) {
           GAME.eliteTimer -= dt;
           if (GAME.eliteTimer <= 0) {
             GAME.eliteTimer = 38;
