@@ -2236,7 +2236,10 @@
         </div>
       </div>
 
-      <button id="btnCloseGfx" type="button" class="btn-primary">LƯU & ĐÓNG (ESC)</button>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="btnCloseGfx" type="button" class="btn-primary">LƯU & ĐÓNG (ESC)</button>
+        <button id="btnGfxExitMenu" type="button" class="btn-secondary hidden" style="border-color:rgba(244,63,94,0.45);color:#fda4af;">🏠 Thoát trận về sảnh (Menu)</button>
+      </div>
     </div>
   </div>
 
@@ -7380,15 +7383,21 @@
     });
 
     document.getElementById('btnRestart').addEventListener('click', startMatch);
-    document.getElementById('btnBackMenu').addEventListener('click', () => {
+    function returnToMenu() {
       GAME.status = 'menu';
+      gfxModal.classList.add('hidden');
       ui.gameOver.classList.add('hidden');
       ui.invModal.classList.add('hidden');
+      ui.mutModal.classList.add('hidden');
+      ui.bossChestModal.classList.add('hidden');
+      ui.bossAlertBanner.classList.add('hidden');
       ui.hud.classList.add('hidden');
       ui.start.classList.remove('hidden');
       initMenuDemo();
       refreshLobbyMeta();
-    });
+    }
+
+    document.getElementById('btnBackMenu').addEventListener('click', returnToMenu);
 
     document.getElementById('btnInventory').addEventListener('click', () => {
       AUDIO.init();
@@ -7425,6 +7434,7 @@
 
     // Modal Cài Đặt (Âm thanh & Đồ Họa)
     const gfxModal = document.getElementById('gfxModal');
+    const btnGfxExitMenu = document.getElementById('btnGfxExitMenu');
     let gfxPrevStatus = 'menu';
     function openGfxModal() {
       if (GAME.status === 'playing') {
@@ -7433,6 +7443,8 @@
       } else if (GAME.status !== 'settings') {
         gfxPrevStatus = GAME.status;
       }
+      const inMatch = ui.start.classList.contains('hidden');
+      if (btnGfxExitMenu) btnGfxExitMenu.classList.toggle('hidden', !inMatch);
       GFX_SETTINGS.syncUI();
       gfxModal.classList.remove('hidden');
     }
@@ -7445,6 +7457,7 @@
     document.getElementById('btnLobbyGfx').addEventListener('click', openGfxModal);
     document.getElementById('btnHudGfx').addEventListener('click', openGfxModal);
     document.getElementById('btnCloseGfx').addEventListener('click', closeGfxModal);
+    if (btnGfxExitMenu) btnGfxExitMenu.addEventListener('click', returnToMenu);
     gfxModal.addEventListener('click', (e) => { if (e.target === gfxModal) closeGfxModal(); });
 
     document.querySelectorAll('.gfx-preset-btn').forEach((btn) => {
