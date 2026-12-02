@@ -2209,6 +2209,16 @@
       <div class="gfx-list" style="margin-top:12px;margin-bottom:8px;">
         <div class="gfx-row">
           <div class="gfx-label">
+            <span id="langTitle">🌐 Language / Ngôn ngữ</span>
+            <small id="langDesc">Switch between English and Vietnamese</small>
+          </div>
+          <div id="gfxLangSeg" class="gfx-seg">
+            <button type="button" class="gfx-seg-btn active" data-lang="en">English</button>
+            <button type="button" class="gfx-seg-btn" data-lang="vi">Tiếng Việt</button>
+          </div>
+        </div>
+        <div class="gfx-row">
+          <div class="gfx-label">
             🔊 Sound Effects
             <small>Enable or mute weapon fire, hits, and alerts</small>
           </div>
@@ -2335,6 +2345,313 @@
     /* =========================================================================
        1b. CÀI ĐẶT ĐỒ HỌA & HIỆU NĂNG (LƯU LOCALSTORAGE)
        ========================================================================= */
+    /* =========================================================================
+       1a. HỆ THỐNG ĐA NGÔN NGỮ (ENGLISH / TIẾNG VIỆT)
+       ========================================================================= */
+    let currentLang = 'en';
+    function L(en, vi) { return currentLang === 'vi' ? vi : en; }
+
+    const I18N_DATA_VI = {
+      weapons: {
+        mg: { evo: 'Quá Tải Hỏa Lực', tiers: ['Súng Máy', 'Gatling', 'Pháo Plasma', 'Pháo Hủy Diệt (EVO)'] },
+        missile: { evo: 'Hiệu Ứng Domino', tiers: ['Ụ Tên Lửa', 'Tên Lửa Chùm', 'Bão Tên Lửa', 'Tên Lửa Hạt Nhân (EVO)'] },
+        tesla: { evo: 'Siêu Nam Châm', tiers: ['Lõi Sét', 'Tháp Sấm', 'Thần Sấm', 'Lưới Sét Vĩnh Cửu (EVO)'] },
+        molotov: { evo: 'Lõi Tái Tạo', tiers: ['Bom Xăng', 'Bom Napalm', 'Mưa Lửa Địa Ngục', 'Biển Lửa Lam (EVO)'] },
+        drone: { evo: 'Lõi Khuếch Đại', tiers: ['Drone Trinh Sát', 'Cặp Drone Tác Chiến', 'Phi Đội Drone', 'Siêu Drone Chiến Đấu (EVO)'] },
+        ball: { evo: 'Lõi Chí Mạng', tiers: ['Cầu Năng Lượng', 'Cầu Siêu Đàn Hồi', 'Cầu Phá Giáp', 'Cầu Lượng Tử (EVO)'] },
+        boomerang: { evo: 'Đạn Nảy', tiers: ['Đĩa Nam Châm', 'Đĩa Đôi Từ Trường', 'Siêu Đĩa Cắt', 'Đĩa Xoáy Từ Cực (EVO)'] }
+      },
+      weaponsEn: {
+        mg: { evo: 'Overclock', tiers: ['Machine Gun', 'Gatling Gun', 'Plasma Cannon', 'Annihilator (EVO)'] },
+        missile: { evo: 'Domino Blast', tiers: ['Missile Pod', 'Cluster Missiles', 'Missile Storm', 'Nuclear Barrage (EVO)'] },
+        tesla: { evo: 'Super Magnet', tiers: ['Tesla Coil', 'Thunder Tower', 'Storm Core', 'Eternal Arc Grid (EVO)'] },
+        molotov: { evo: 'Regen Core', tiers: ['Molotov', 'Napalm Bomb', 'Hellfire Rain', 'Blue Inferno (EVO)'] },
+        drone: { evo: 'HE Fuel', tiers: ['Scout Drone', 'Twin Drones', 'Drone Squadron', 'Destroyer Drone (EVO)'] },
+        ball: { evo: 'Crit Core', tiers: ['Energy Orb', 'Ricochet Orb', 'Armor-Piercing Orb', 'Quantum Orb (EVO)'] },
+        boomerang: { evo: 'Ricochet', tiers: ['Mag-Disc', 'Twin Mag-Disc', 'Hyper Saw-Disc', 'Polar Vortex Disc (EVO)'] }
+      },
+      tech: {
+        hp:  { en: ['Titan Core Armor', '+15 Base Max HP per level'], vi: ['Giáp Lõi Titan', '+15 Máu tối đa gốc mỗi cấp'] },
+        dmg: { en: ['Reactor Core', '+6% All Weapon Damage per level'], vi: ['Lõi Phản Ứng', '+6% Sát thương mọi vũ khí mỗi cấp'] },
+        spd: { en: ['Mag-Thruster', '+5% Move Speed per level'], vi: ['Động Cơ Từ Trường', '+5% Tốc độ di chuyển mỗi cấp'] },
+        mag: { en: ['Superconductor Coil', '+12% XP & Scrap Magnet Range per level'], vi: ['Cuộn Cảm Siêu Dẫn', '+12% Tầm hút XP & Phế Liệu mỗi cấp'] }
+      },
+      mutations: {
+        ricochet:   { en: ['Ricochet', 'Bullets bounce to another target or wall +1 extra time.'], vi: ['Đạn Nảy', 'Đạn nảy sang mục tiêu khác hoặc tường thêm +1 lần.'] },
+        spin:       { en: ['Orbiting Saw', 'Summons +1 Sawblade orbiting your tank (stacks count & speed).'], vi: ['Lưỡi Cưa Hộ Thể', 'Triệu hồi thêm +1 Lưỡi Cưa bay quay xung quanh xe tăng (chọn nhiều lần để tăng số lượng & tốc độ).'] },
+        domino:     { en: ['Domino Blast', 'Defeated enemies explode into 4 shrapnel bullets.'], vi: ['Hiệu Ứng Domino', 'Quái hoặc đối thủ khi nổ tung sẽ bắn ra 4 viên đạn xung quanh.'] },
+        magnet:     { en: ['Super Magnet', '+60% XP & Loot Magnet range, +12% Move Speed.'], vi: ['Siêu Nam Châm', 'Phạm vi hút XP & vũ khí +60%, tốc độ di chuyển +12%.'] },
+        overclock:  { en: ['Overclock', '+14% Fire Rate for all equipped weapons.'], vi: ['Quá Tải Hỏa Lực', 'Tăng tốc độ bắn của toàn bộ vũ khí +14%.'] },
+        shield:     { en: ['Reactive Armor', 'Instantly heals 25% Max HP and boosts Max HP by +18%.'], vi: ['Giáp Phản Đòn', 'Hồi ngay 25% máu tối đa và tăng máu tối đa +18%.'] },
+        pierce:     { en: ['Armor Piercing', 'Projectiles pierce through +1 additional target.'], vi: ['Đạn Xuyên Phá', 'Đạn xuyên qua thêm +1 mục tiêu trên đường bay.'] },
+        juggernaut: { en: ['Juggernaut', 'Increases tank size & ramming collision damage by +40%.'], vi: ['Lõi Cỡ Lớn', 'Tăng kích thước khung xe & sát thương húc va chạm +40%.'] },
+        forcefield: { en: ['Forcefield', 'Emits a purple energy field that burns & slows nearby enemies.'], vi: ['Vòng Bức Xạ', 'Tạo trường lực tím quanh xe đốt sát thương liên tục & làm chậm quái.'] },
+        regen:      { en: ['Regen Core', 'Passively regenerates +1.5% Max HP per second.'], vi: ['Lõi Tái Tạo', 'Tự động hồi +1.5% máu tối đa mỗi giây trong trận.'] },
+        crit:       { en: ['Crit Core', '+12% Critical Hit Chance (deals 2x damage).'], vi: ['Lõi Chí Mạng', 'Tăng +12% tỉ lệ đòn đánh chí mạng (gây x2 sát thương).'] },
+        hefuel:     { en: ['HE Fuel', '+15% Weapon Range, Blast Radius & Skill Area.'], vi: ['Lõi Khuếch Đại', 'Tăng +15% tầm bắn, kích thước vùng nổ & vùng kỹ năng.'] }
+      },
+      bosses: {
+        bull:    { en: '🐃 IRONCORE BULL',        vi: '🐃 BÒ TÓT LÕI THÉP' },
+        manager: { en: '🎯 BALLISTIC COMMANDER', vi: '🎯 CHỈ HUY ĐẠN ĐẠO' },
+        worm:    { en: '🪱 VOID DRILLER WORM',   vi: '🪱 SÂU KHOAN HƯ KHÔNG' },
+        queen:   { en: '☣️ TOXIC QUEEN',         vi: '☣️ NỮ HOÀNG ĐỘC TỐ' }
+      },
+      codexWeapons: {
+        mg:        { en: ['Machine Gun Branch', 'Rapid fire & steady DPS — EVO evolves into Annihilator'], vi: ['Nhánh Súng Máy', 'Bắn nhanh, sát thương ổn định — Tiến hóa EVO thành Pháo Hủy Diệt'] },
+        missile:   { en: ['Missile Branch', 'Homing AoE rockets — EVO evolves into Nuclear Barrage'], vi: ['Nhánh Tên Lửa', 'Tự động đuổi mục tiêu, nổ diện rộng — Tiến hóa EVO thành Tên Lửa Hạt Nhân'] },
+        tesla:     { en: ['Tesla Branch', 'Instant chain lightning — EVO evolves into Eternal Arc Grid'], vi: ['Nhánh Lõi Sét', 'Giật sét lan tức thì nhiều mục tiêu — Tiến hóa EVO thành Lưới Sét Vĩnh Cửu'] },
+        molotov:   { en: ['Molotov Branch', 'Creates burning fire zones — EVO evolves into Blue Inferno'], vi: ['Nhánh Bom Xăng', 'Tạo vùng lửa đốt liên tục diện rộng — Tiến hóa EVO thành Biển Lửa Lam'] },
+        drone:     { en: ['Drone Branch', 'Autonomous rapid-fire drones — EVO evolves into Destroyer Drone'], vi: ['Nhánh Trạm Drone', 'Xả mưa đạn liên thanh — Tiến hóa EVO thành Siêu Drone bắn tên lửa tự tìm'] },
+        ball:      { en: ['Energy Orb Branch', 'Bounces between mobs & walls — EVO evolves into Quantum Orb'], vi: ['Nhánh Cầu Năng Lượng', 'Nảy liên tục giữa quái & tường — Tiến hóa EVO thành Cầu Lượng Tử nổ sóng'] },
+        boomerang: { en: ['Mag-Disc Branch', 'Pierces & returns — EVO evolves into Polar Vortex Disc'], vi: ['Nhánh Đĩa Nam Châm', 'Xuyên qua hàng quái rồi quay về — Tiến hóa EVO thành Đĩa Xoáy Từ Cực'] }
+      },
+      mobs: {
+        fast:         { en: ['Blade Bug', 'From Wave 1', 'Fast swarm unit that rushes relentlessly.'], vi: ['Bọ Lưỡi Cắt', 'Từ Hiệp 1', 'Tốc độ cao, áp sát liên tục theo bầy đàn.'] },
+        splitter:     { en: ['Splitter Bug', 'From Wave 4', 'Splits into 3 fast Blade Bugs upon death.'], vi: ['Bọ Phân Tách', 'Từ Hiệp 4', 'Khi bị hạ sẽ tách thành 3 Bọ Lưỡi Cắt tốc độ cao.'] },
+        med:          { en: ['Armored Cube', 'From Wave 5', 'Sturdy plating with higher HP and heavier impact.'], vi: ['Khối Giáp Vuông', 'Từ Hiệp 5', 'Lớp vỏ cứng cáp, chịu đòn tốt và húc đau hơn.'] },
+        spitter:      { en: ['Acid Spitter', 'From Wave 8', 'Fires ranged acid bolts and leaves a corrosive pool on death.'], vi: ['Quái Phun Độc', 'Từ Hiệp 8', 'Bắn đạn axit từ xa và để lại vũng độc ăn mòn trên đất khi chết.'] },
+        shooter:      { en: ['Laser Sniper', 'From Wave 10', 'Keeps distance, strafes, and fires destructible red bolts.'], vi: ['Xạ Thủ Laze', 'Từ Hiệp 10', 'Giữ khoảng cách, lượn ngang và bắn đạn đỏ có máu riêng.'] },
+        shielder:     { en: ['Riot Shielder', 'From Wave 12', 'Front shield blocks 55% frontal bullet damage. Flank it or use Tesla/Saws!'], vi: ['Khiên Phản Đòn', 'Từ Hiệp 12', 'Tấm khiên phía trước giảm 55% sát thương đạn thẳng. Hãy đánh sườn hoặc dùng Sét/Lưỡi cưa!'] },
+        charger:      { en: ['Dash Striker', 'From Wave 15', 'Locks on with a red laser line then dashes at high speed.'], vi: ['Mũi Tên Lao Húc', 'Từ Hiệp 15', 'Khựng lại vẽ đường laser đỏ cảnh báo rồi lao xuyên cực nhanh.'] },
+        bomber:       { en: ['Kamikaze Bomber', 'From Wave 20', 'Explodes on contact or death, firing 6 radial bullets.'], vi: ['Bom Cảm Tử', 'Từ Hiệp 20', 'Chạm vào hoặc bị hạ đều phát nổ diện rộng & văng 6 viên đạn.'] },
+        heavy:        { en: ['Purple Juggernaut', 'From Wave 25', 'Massive tanky unit dropping rich XP & Scrap.'], vi: ['Kẻ Khổng Lồ Tím', 'Từ Hiệp 25', 'Sinh vật siêu trâu máu, thưởng nhiều XP & Phế Liệu.'] },
+        boss_bull:    { en: ['🐃 Ironcore Bull (BOSS)', 'Wave 5, 25...', 'Giant steel horns! Telegraphs a red laser path then charges rapidly and fires shockwave rings.'], vi: ['🐃 Bò Tót Lõi Thép (BOSS)', 'Hiệp 5, 25...', 'Cặp sừng thép khổng lồ! Vẽ đường laser đỏ cảnh báo rồi lao húc cực nhanh và bắn vòng đạn xung kích.'] },
+        boss_manager: { en: ['🎯 Ballistic Commander (BOSS)', 'Wave 10, 30...', '4 rotating turrets! Unleashes 6-way spiral barrages and bouncing energy orbs.'], vi: ['🎯 Chỉ Huy Đạn Đạo (BOSS)', 'Hiệp 10, 30...', '4 ụ pháo xoay tròn! Xả mưa đạn xoắn ốc 6 hướng và thả chùm cầu năng lượng nảy tường.'] },
+        boss_worm:    { en: ['🪱 Void Driller Worm (BOSS)', 'Wave 15, 35...', 'Segmented drill body! Burrows invulnerably underground, erupts in an AoE blast, and summons Splitters.'], vi: ['🪱 Sâu Khoan Hư Không (BOSS)', 'Hiệp 15, 35...', 'Thân nhiều đốt + hàm khoan! Độn thổ miễn nhiễm sát thương, trồi lên nổ AoE và gọi bầy Bọ Phân Tách.'] },
+        boss_queen:   { en: ['☣️ Toxic Queen (BOSS)', 'Wave 20, 40...', '6 bio-venom sacs! Leaves corrosive acid trails and fires 3-round toxic bursts.'], vi: ['☣️ Nữ Hoàng Độc Tố (BOSS)', 'Hiệp 20, 40...', '6 túi độc sinh học! Rải thảm vũng axit ăn mòn theo bước chạy và bắn chùm 3 đạn độc.'] }
+      }
+    };
+
+    function applyLanguageToData() {
+      const k = currentLang === 'vi' ? 'vi' : 'en';
+      const wMap = currentLang === 'vi' ? I18N_DATA_VI.weapons : I18N_DATA_VI.weaponsEn;
+      for (const wk of Object.keys(wMap)) {
+        if (!WEAPONS[wk]) continue;
+        WEAPONS[wk].evo.label = wMap[wk].evo;
+        for (let t = 1; t <= 4; t++) WEAPONS[wk].tiers[t].name = wMap[wk].tiers[t - 1];
+      }
+      if (typeof TECH_UPGRADES !== 'undefined') {
+        TECH_UPGRADES.forEach((u) => {
+          const item = I18N_DATA_VI.tech[u.id];
+          if (item) { u.name = item[k][0]; u.desc = item[k][1]; }
+        });
+      }
+      if (typeof MUTATIONS !== 'undefined') {
+        MUTATIONS.forEach((m) => {
+          const item = I18N_DATA_VI.mutations[m.id];
+          if (item) { m.name = item[k][0]; m.desc = item[k][1]; }
+        });
+      }
+      if (typeof BOSS_TYPES !== 'undefined') {
+        BOSS_TYPES.forEach((b) => {
+          const item = I18N_DATA_VI.bosses[b.bossType];
+          if (item) b.title = item[k];
+        });
+      }
+      if (typeof WEAPON_CODEX_META !== 'undefined') {
+        for (const wk of Object.keys(I18N_DATA_VI.codexWeapons)) {
+          if (WEAPON_CODEX_META[wk]) {
+            WEAPON_CODEX_META[wk].title = I18N_DATA_VI.codexWeapons[wk][k][0];
+            WEAPON_CODEX_META[wk].role = I18N_DATA_VI.codexWeapons[wk][k][1];
+          }
+        }
+      }
+      if (typeof MOB_CODEX_DATA !== 'undefined') {
+        MOB_CODEX_DATA.forEach((m) => {
+          const item = I18N_DATA_VI.mobs[m.kind];
+          if (item) { m.name = item[k][0]; m.unlock = item[k][1]; m.desc = item[k][2]; }
+        });
+      }
+      if (typeof codexBuilt !== 'undefined') codexBuilt = false;
+      if (typeof mobCodexBuilt !== 'undefined') mobCodexBuilt = false;
+      if (typeof skillCodexBuilt !== 'undefined') skillCodexBuilt = false;
+    }
+
+    function applyLanguageToDOM() {
+      const vi = currentLang === 'vi';
+      document.documentElement.lang = vi ? 'vi' : 'en';
+      document.title = vi ? 'MAGNETANK.IO — Đấu Trường Xe Tăng Nam Châm' : 'MAGNETANK.IO — Magnetic Tank Arena';
+
+      const setSel = (sel, en, v) => {
+        const el = document.querySelector(sel);
+        if (el) el.textContent = vi ? v : en;
+      };
+      const setHtml = (sel, en, v) => {
+        const el = document.querySelector(sel);
+        if (el) el.innerHTML = vi ? v : en;
+      };
+
+      // Settings modal
+      setSel('#gfxModal h2', '⚙️ Settings', '⚙️ Cài Đặt');
+      setSel('#gfxModal .gfx-box > div:first-child', 'SYSTEM SETTINGS', 'TÙY CHỈNH HỆ THỐNG');
+      setSel('#gfxModal .gfx-box > p', 'Toggle audio and tune graphics to boost FPS on low-end devices.', 'Bật/tắt âm thanh và tùy chỉnh đồ họa giúp máy yếu tăng FPS rõ rệt.');
+      setSel('#langTitle', '🌐 Language / Ngôn ngữ', '🌐 Ngôn ngữ / Language');
+      setSel('#langDesc', 'Switch between English and Vietnamese', 'Chuyển đổi giữa Tiếng Anh và Tiếng Việt');
+      setHtml('#gfxModal .gfx-list:first-of-type .gfx-row:nth-child(2) .gfx-label',
+        '🔊 Sound Effects<small>Enable or mute weapon fire, hits, and alerts</small>',
+        '🔊 Âm thanh hiệu ứng<small>Bật hoặc tắt tiếng súng, va chạm và thông báo</small>');
+      setSel('#gfxAudioSeg [data-audio="muted"]', '🔇 Mute', '🔇 Tắt');
+      setSel('#gfxAudioSeg [data-audio="on"]', '🔊 On', '🔊 Bật');
+      setHtml('[data-preset="low"]', '🚀 Ultra Smooth<small>Best for low-end PCs</small>', '🚀 Siêu mượt<small>Tốt nhất cho máy yếu</small>');
+      setHtml('[data-preset="med"]', '⚖️ Balanced (Default)<small>Smooth 60 FPS & sharp</small>', '⚖️ Cân bằng (Mặc định)<small>Mượt 60 FPS, vẫn rõ nét</small>');
+      setHtml('[data-preset="high"]', '✨ High (Strong PC)<small>2x Scale & Full particles</small>', '✨ Đẹp (Máy khỏe)<small>Scale 2x & Hạt đầy đủ</small>');
+
+      const gfxRows = document.querySelectorAll('#gfxModal .gfx-list:nth-of-type(2) .gfx-row .gfx-label');
+      if (gfxRows[0]) gfxRows[0].innerHTML = vi ? 'Độ phân giải (Scale)<small>Giảm số điểm ảnh GPU phải vẽ</small>' : 'Resolution Scale<small>Lower pixel count for GPU</small>';
+      if (gfxRows[1]) gfxRows[1].innerHTML = vi ? 'Hiệu ứng hạt nổ<small>Số lượng mảnh vỡ khi bắn & nổ</small>' : 'Particle Effects<small>Debris & spark density</small>';
+      if (gfxRows[2]) gfxRows[2].innerHTML = vi ? 'Chữ sát thương bay<small>Hiện số damage khi trúng đích</small>' : 'Floating Damage Text<small>Show hit numbers on impact</small>';
+      if (gfxRows[3]) gfxRows[3].innerHTML = vi ? 'Lưới nền & Demo sảnh<small>Tắt trận đấu nền ở sảnh chờ</small>' : 'Grid & Lobby Demo<small>Disable background lobby battle</small>';
+      if (gfxRows[4]) gfxRows[4].innerHTML = vi ? 'Hiện bộ đếm FPS<small>Kiểm tra độ mượt theo thời gian thực</small>' : 'Show FPS Counter<small>Monitor real-time frame rate</small>';
+
+      setSel('[data-gfx-key="dpr"] [data-val="max"]', 'Max', 'Tối đa');
+      setSel('[data-gfx-key="particles"] [data-val="low"]', 'Low', 'Ít');
+      setSel('[data-gfx-key="particles"] [data-val="med"]', 'Med', 'Vừa');
+      setSel('[data-gfx-key="particles"] [data-val="high"]', 'Full', 'Đầy đủ');
+      document.querySelectorAll('[data-gfx-key="floatingText"] [data-val="false"], [data-gfx-key="menuDemo"] [data-val="false"], [data-gfx-key="showFps"] [data-val="false"]').forEach(b => b.textContent = vi ? 'Tắt' : 'Off');
+      document.querySelectorAll('[data-gfx-key="floatingText"] [data-val="true"], [data-gfx-key="menuDemo"] [data-val="true"], [data-gfx-key="showFps"] [data-val="true"]').forEach(b => b.textContent = vi ? 'Bật' : 'On');
+      setSel('#btnCloseGfx', 'SAVE & CLOSE (ESC)', 'LƯU & ĐÓNG (ESC)');
+      setSel('#btnGfxExitMenu', '🏠 Exit Match to Lobby', '🏠 Thoát trận về sảnh (Menu)');
+
+      // Lobby
+      const pills = document.querySelectorAll('.lobby-top-actions .lobby-pill');
+      if (pills[0] && pills[0].firstChild) pills[0].firstChild.textContent = vi ? '🏆 Kỷ lục: ' : '🏆 Best: ';
+      if (pills[1] && pills[1].firstChild) pills[1].firstChild.textContent = vi ? '⚙️ Công nghệ: ' : '⚙️ Tech: ';
+      setSel('.live-dot', 'Live Arena Battle', 'Đấu trường đang diễn ra');
+      setSel('.showcase-head > span:last-child', 'Hover to test aim', 'Rê chuột để ngắm thử');
+      setSel('label[for="playerNameInput"]', 'PLAYER NAME', 'TÊN TĂNG THỦ');
+      const nameIn = document.getElementById('playerNameInput');
+      if (nameIn) {
+        nameIn.placeholder = vi ? 'Nhập tên tăng thủ...' : 'Enter nickname...';
+        if (nameIn.value === 'Tanker' && vi) nameIn.value = 'Tăng Thủ';
+        else if (nameIn.value === 'Tăng Thủ' && !vi) nameIn.value = 'Tanker';
+      }
+      setSel('.lobby-deploy > div:nth-child(2) .deploy-label', 'SELECT MODE TO PLAY', 'CHỌN CHẾ ĐỘ ĐỂ VÀO TRẬN');
+      setSel('.mode-btn[data-mode="pve"] .mode-desc', 'Survival • Boss / 5 Waves', 'Sinh tồn • Boss mỗi 5 hiệp');
+      setSel('.mode-btn[data-mode="arena"] .mode-desc', 'Free-For-All • Top Rank', 'Hỗn chiến • Đua Top');
+      setSel('#btnOpenTech span:last-child', 'Tech', 'Công nghệ');
+      setSel('#btnOpenCompendium span:last-child', 'Codex', 'Danh sách');
+      setSel('#btnLobbyGfx span:last-child', 'Settings', 'Cài đặt');
+      setSel('#btnOpenGuideTop span:last-child', 'Guide', 'Cách chơi');
+      setSel('.deploy-footer span', 'WASD / Joystick to move • Touch Hologram Pods to buy • B / E for Inventory', 'WASD / Cần ảo di chuyển • Chạm Bệ Hologram để mua • Phím B/E quản lý khớp');
+
+      // HUD
+      const lvlBadge = document.querySelector('.lvl-badge');
+      if (lvlBadge && lvlBadge.firstChild) lvlBadge.firstChild.textContent = vi ? 'LÕI ' : 'CORE ';
+      const hudPills = document.querySelectorAll('.mini-pills .pill');
+      if (hudPills[0] && hudPills[0].firstChild) hudPills[0].firstChild.textContent = vi ? 'Khớp: ' : 'Slots: ';
+      if (hudPills[1] && hudPills[1].firstChild) hudPills[1].firstChild.textContent = vi ? '🛸 Drone: ' : '🛸 Drones: ';
+      const bkPill = document.getElementById('hudBotKillsPill');
+      if (bkPill && bkPill.firstChild) bkPill.firstChild.textContent = vi ? 'Hạ gục: ' : 'Kills: ';
+      const bskPill = document.getElementById('hudBossKillsPill');
+      if (bskPill && bskPill.firstChild) bskPill.firstChild.textContent = vi ? 'Boss hạ: ' : 'Bosses: ';
+      setSel('#btnInventory', '🔧 Loadout', '🔧 Khớp đồ');
+      if (typeof INPUT !== 'undefined') setSel('#btnAimMode', INPUT.mouseAim ? L('🖱️ Mouse-aim', '🖱️ Ngắm chuột') : L('🎯 Auto-aim', '🎯 Tự ngắm'), INPUT.mouseAim ? '🖱️ Ngắm chuột' : '🎯 Tự ngắm');
+      setSel('#btnHudGfx', '⚙️ Settings', '⚙️ Cài đặt');
+      setHtml('.lb-title', '<span>TOP 5 LEADERS</span><span>LV</span>', '<span>TOP 5 CẤP ĐỘ</span><span>CẤP</span>');
+      setSel('.pve-wave-head span:first-child', 'WAVE SURVIVAL', 'SINH TỒN QUÁI');
+
+      // Modals
+      setSel('#guideModal .guide-modal-box > div:first-child', 'ROOKIE GUIDE', 'HƯỚNG DẪN TÂN THỦ');
+      setSel('#guideModal h2', 'How to Master MAGNETANK.IO', 'Cách làm chủ MAGNETANK.IO');
+      const gItems = document.querySelectorAll('#guideModal .guide-item');
+      if (gItems[0]) gItems[0].innerHTML = vi
+        ? '<strong>🏪 3 Bệ Hologram & 🛰️ Kén Tiếp Tế</strong>Lái xe chạm 1 trong 3 Bệ Hologram mọc trên sân để mua vũ khí bằng Phế Liệu (ô ? giảm 25%). Đứng trong vòng 🛰️ Kén Tiếp Tế 2.5s để nhận vũ khí miễn phí! Phím B/E để bán đồ cũ.'
+        : '<strong>🏪 3 Hologram Pods & 🛰️ Supply Pod</strong>Drive into one of 3 Hologram Pods to buy weapons with Scrap (? pod is 25% off). Stand inside the 🛰️ Supply Pod for 2.5s for a free weapon! Press B/E to sell spare gear.';
+      if (gItems[1]) gItems[1].innerHTML = vi
+        ? '<strong>⭐ Ghép 3 Sao & Biến Dị</strong>Gom đủ 3 vũ khí cùng loại sẽ tự ghép lên cấp cực mạnh (đạn to & trâu máu hơn). Lên cấp chọn thẻ Biến Dị mở rộng khung xe.'
+        : '<strong>⭐ 3-Star Merge & Mutations</strong>Collect 3 identical weapons to auto-merge into higher tiers (bigger & tougher bullets). Level up to pick Mutation cards and expand your tank frame.';
+      if (gItems[2]) gItems[2].innerHTML = vi
+        ? '<strong>💥 Đấu Đạn & Bắn Chặn</strong>Đạn có máu riêng và có thể phá hủy nhau: đạn to phá đạn bé và mất máu tương ứng. Không có địch xung quanh, tank tự bắn chặn đạn bay tới.'
+        : '<strong>💥 Bullet Clash & Interception</strong>Bullets have HP and clash mid-air: heavier rounds destroy smaller ones. When idle, your tank auto-intercepts incoming enemy fire.';
+      if (gItems[3]) gItems[3].innerHTML = vi
+        ? '<strong>💚 4 Bục Hồi Máu Góc Map</strong>Cả 2 chế độ đều có 4 bục hồi máu ở 4 góc bản đồ. Mỗi 2 phút rơi 1 cục hồi máu (sáng xanh trên Minimap), chạy lại gần để nhận.'
+        : '<strong>💚 4 Corner Heal Pedestals</strong>Both modes feature 4 corner pedestals that spawn a Heal Orb every 2 minutes (green dots on Minimap).';
+      setSel('#btnCloseGuide', 'GOT IT — BACK TO LOBBY', 'ĐÃ HIỂU — QUAY LẠI SẢNH');
+
+      // Compendium
+      setSel('#compendiumModal .codex-box > div:first-child', 'ARENA ENCYCLOPEDIA', 'BÁCH KHOA ĐẤU TRƯỜNG');
+      setSel('#compendiumModal h2', '📖 Game Codex', '📖 Danh Sách Trong Game');
+      setSel('.compendium-tab[data-tab="weapons"]', '🔫 Weapons', '🔫 Vũ khí');
+      setSel('.compendium-tab[data-tab="skills"]', '🧬 Skills', '🧬 Kỹ năng');
+      setSel('.compendium-tab[data-tab="mobs"]', '👾 Monsters', '👾 Quái vật');
+      setSel('#compTabWeapons .compendium-subdesc',
+        'Collect 3 identical parts of the same tier to auto-merge — larger bullets, higher durability, and superior firepower!',
+        'Gom đủ 3 món giống nhau cùng cấp sẽ tự động ghép lên bậc cao hơn — đạn to hơn, trâu máu hơn và uy lực vượt trội!');
+      setSel('#compTabSkills .compendium-subdesc',
+        'Each Core level-up lets you pick 1 of 3 random skill cards. Pair the right skill with a 3⭐ weapon to unlock Red EVO Evolution!',
+        'Mỗi khi thăng cấp Lõi, bạn được chọn 1 trong 3 thẻ kỹ năng ngẫu nhiên. Kết hợp đúng kỹ năng với vũ khí 3⭐ để kích hoạt Tiến Hóa EVO Đỏ!');
+      setSel('#compTabMobs .compendium-subdesc',
+        'Monsters unlock progressively by wave from weakest to strongest — HP and damage scale with both wave and tank level!',
+        'Quái vật xuất hiện lần lượt từng chủng loại từ yếu đến mạnh theo từng hiệp — máu & sát thương tiếp tục tăng theo hiệp và cấp của xe tăng!');
+      setSel('#btnCloseCompendium', 'CLOSE CODEX (ESC)', 'ĐÓNG DANH SÁCH (ESC)');
+
+      // Tech, Chest, Mutation, Inventory, GameOver
+      setSel('#techModal .codex-box > div:first-child > div:first-child > div:first-child', 'PERMANENT LOBBY UPGRADES', 'NÂNG CẤP VĨNH VIỄN NGOÀI SẢNH');
+      setSel('#techModal h2', '🛠️ Core Tech Tree', '🛠️ Cây Công Nghệ Lõi');
+      const techBadge = document.querySelector('#techModal .shop-scrap-badge');
+      if (techBadge && techBadge.firstChild) techBadge.firstChild.textContent = vi ? '⚙️ Điểm Công Nghệ: ' : '⚙️ Tech Points: ';
+      setSel('#techModal .codex-box > p',
+        'Every match rewards Tech Points (⚙️) to permanently boost your base stats for all future runs!',
+        'Mỗi trận đấu đều thưởng Điểm Công Nghệ (⚙️) để nâng cấp sức mạnh gốc vĩnh viễn cho mọi ván chơi sau!');
+      setSel('#btnCloseTech', 'BACK TO LOBBY', 'QUAY LẠI SẢNH');
+
+      setSel('#bossChestModal .mut-box > div:first-child', 'SPECIAL BOSS LOOT', 'CHIẾN LỢI PHẨM ĐẶC BIỆT');
+      setSel('#bossChestModal h2', '🎁 BOSS TREASURE CHEST', '🎁 RƯƠNG BÁU BOSS');
+      setSel('#bossChestModal p', 'Boss defeated! All rewards below have been unlocked:', 'Chúc mừng bạn đã hạ gục Boss! Toàn bộ phần thưởng dưới đây đã được mở khóa:');
+      setSel('#btnClaimChest', 'CLAIM & CONTINUE', 'NHẬN THƯỞNG & TIẾP TỤC');
+
+      setSel('#mutationModal .mut-box > div:first-child', 'CORE LEVEL UP!', 'LÕI XE TĂNG THĂNG CẤP!');
+      setSel('#mutationModal h2', 'CHOOSE 1 MUTATION CARD', 'CHỌN 1 THẺ BIẾN DỊ VẬT LÝ');
+
+      setSel('#shopSubtitle', 'LOADOUT MANAGER (PAUSED)', 'QUẢN LÝ TRANG BỊ (TẠM DỪNG)');
+      setSel('#shopTitle', '🔧 WEAPON & DRONE SLOTS', '🔧 KHỚP VŨ KHÍ & DRONE');
+      const scrapBadge = document.querySelector('#inventoryModal .shop-scrap-badge');
+      if (scrapBadge && scrapBadge.firstChild) scrapBadge.firstChild.textContent = vi ? '🔩 Phế Liệu: ' : '🔩 Scrap: ';
+      const invDivs = document.querySelectorAll('#inventoryModal .shop-divider');
+      if (invDivs[0]) invDivs[0].textContent = vi ? '🛸 KHAY DRONE BAY RIÊNG (TỐI ĐA 3 — KHÔNG CHIẾM KHỚP XE)' : '🛸 DEDICATED DRONE TRAY (MAX 3 — NO CHASSIS SLOTS USED)';
+      if (invDivs[1]) invDivs[1].textContent = vi ? 'KHỚP VŨ KHÍ ĐANG GẮN — BÁN LẠI ĐỂ HOÀN 50% PHẾ LIỆU' : 'EQUIPPED WEAPON SLOTS — SELL FOR 50% SCRAP REFUND';
+      setSel('#btnCloseInventory', 'RESUME BATTLE (B / ESC)', 'TIẾP TỤC CHIẾN ĐẤU (B / ESC)');
+
+      setSel('#gameOverScreen .gameover-box > div:first-child', 'TANK CORE DESTROYED', 'LÕI XE TĂNG ĐÃ NỔ');
+      const statLabels = document.querySelectorAll('#gameOverScreen .stat-label');
+      if (statLabels[0]) statLabels[0].textContent = vi ? 'Thời gian sống' : 'Survival Time';
+      if (statLabels[1]) statLabels[1].textContent = vi ? 'Cấp Lõi' : 'Core Level';
+      if (statLabels[3]) statLabels[3].textContent = vi ? 'Lần ghép sao' : 'Star Merges';
+      setSel('#btnShare', '📋 Copy Stats to Share', '📋 Sao chép thành tích khoe bạn bè');
+      setSel('#btnBackMenu', '🔄 Back to Lobby', '🔄 Đổi chế độ chơi');
+      setSel('#btnRestart', 'PLAY AGAIN', 'CHƠI LẠI NGAY');
+
+      document.querySelectorAll('#gfxLangSeg .gfx-seg-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.lang === currentLang);
+      });
+    }
+
+    function setLanguage(lang, save = true) {
+      currentLang = lang === 'vi' ? 'vi' : 'en';
+      if (save) {
+        try { localStorage.setItem('magnetank_lang_v1', currentLang); } catch (e) {}
+      }
+      applyLanguageToData();
+      applyLanguageToDOM();
+      if (typeof ui !== 'undefined') {
+        if (ui.techModal && !ui.techModal.classList.contains('hidden')) renderTechModal();
+        if (ui.invModal && !ui.invModal.classList.contains('hidden')) renderInventoryModal();
+        if (typeof compendiumModal !== 'undefined' && !compendiumModal.classList.contains('hidden')) {
+          const activeTab = document.querySelector('.compendium-tab.active');
+          switchCompendiumTab(activeTab ? activeTab.dataset.tab : 'weapons');
+        }
+        if (typeof refreshLobbyMeta === 'function') refreshLobbyMeta();
+      }
+    }
+
+    function loadLanguage() {
+      try {
+        const saved = localStorage.getItem('magnetank_lang_v1');
+        if (saved === 'vi' || saved === 'en') currentLang = saved;
+      } catch (e) {}
+      setLanguage(currentLang, false);
+    }
+
     const GFX_PRESETS = {
       low:  { dpr: '0.75', particles: 'low',  floatingText: false, menuDemo: false },
       med:  { dpr: '1',    particles: 'med',  floatingText: true,  menuDemo: true },
@@ -2904,7 +3221,7 @@
               if (tank.isPlayer) {
                 GAME.shake = Math.max(GAME.shake, newTier === 3 ? 11 : 7);
                 spawnParticles(tank.x, tank.y, WEAPONS[type].color, 26, 250, 5);
-                spawnText(tank.x, tank.y - tank.coreR - 26, `TIER ${newTier} MERGE!`, '#fde047', 19);
+                spawnText(tank.x, tank.y - tank.coreR - 26, L(`TIER ${newTier} MERGE!`, `GHÉP CẤP ${newTier}!`), '#fde047', 19);
                 AUDIO.merge(newTier);
               }
               merged = true;
@@ -2937,7 +3254,7 @@
             if (tank.isPlayer) {
               GAME.shake = Math.max(GAME.shake, 13);
               spawnParticles(tank.x, tank.y, '#ef4444', 34, 280, 6);
-              spawnText(tank.x, tank.y - tank.coreR - 34, `🔴 EVO UNLOCKED: ${w.tiers[4].name.replace(' (EVO)', '')}!`, '#fca5a5', 20);
+              spawnText(tank.x, tank.y - tank.coreR - 34, L(`🔴 EVO UNLOCKED: ${w.tiers[4].name.replace(' (EVO)', '')}!`, `🔴 TIẾN HÓA EVO: ${w.tiers[4].name.replace(' (EVO)', '')}!`), '#fca5a5', 20);
               AUDIO.merge(3);
             }
           }
@@ -2989,7 +3306,7 @@
           if (tank.isPlayer) {
             GAME.shake = Math.max(GAME.shake, 8);
             spawnParticles(tank.x, tank.y, WEAPONS[type].color, 26, 250, 5);
-            spawnText(tank.x, tank.y - tank.coreR - 26, `TIER ${newTier} MERGE!`, '#fde047', 19);
+            spawnText(tank.x, tank.y - tank.coreR - 26, L(`TIER ${newTier} MERGE!`, `GHÉP CẤP ${newTier}!`), '#fde047', 19);
             AUDIO.merge(newTier);
           }
           checkAutoMerge(tank);
@@ -3099,7 +3416,7 @@
             life: 32, pulse: i * 1.4, warnCd: 0
           });
         }
-        spawnText(p.x, p.y - p.coreR - 30, '🏪 3 HOLOGRAM PODS SPAWNED — DRIVE IN TO PICK!', '#38bdf8', 16);
+        spawnText(p.x, p.y - p.coreR - 30, L('🏪 3 HOLOGRAM PODS SPAWNED — DRIVE IN TO PICK!', '🏪 3 BỆ HOLOGRAM ĐÃ MỌC — LÁI XE CHẠM ĐỂ CHỌN!'), '#38bdf8', 16);
       },
 
       spawnSupplyPod() {
@@ -3113,7 +3430,7 @@
           x, y, r: 84, progress: 0, life: 45, pulse: 0
         };
         AUDIO.bossAlert();
-        spawnText(p.x, p.y - p.coreR - 32, '🛰️ ORBITAL SUPPLY POD INCOMING!', '#22d3ee', 17);
+        spawnText(p.x, p.y - p.coreR - 32, L('🛰️ ORBITAL SUPPLY POD INCOMING!', '🛰️ KÉN TIẾP TẾ QUỸ ĐẠO ĐANG CHỜ CHIẾM!'), '#22d3ee', 17);
       },
 
       advancePvEWave() {
@@ -3146,17 +3463,17 @@
 
         if (this.player) {
           if (this.wave % 5 === 0 && unlockNotice) {
-            spawnText(this.player.x, this.player.y - 68, `🔥 BOSS WAVE ${this.wave} • ${unlockNotice.toUpperCase()} UNLOCKED!`, '#facc15', 20);
+            spawnText(this.player.x, this.player.y - 68, L(`🔥 BOSS WAVE ${this.wave} • ${unlockNotice.toUpperCase()} UNLOCKED!`, `🔥 HIỆP BOSS ${this.wave} • MỞ KHÓA ${unlockNotice.toUpperCase()}!`), '#facc15', 20);
           } else if (this.wave % 5 === 0) {
-            spawnText(this.player.x, this.player.y - 68, `🔥 BOSS WAVE ${this.wave} INCOMING!`, '#facc15', 22);
+            spawnText(this.player.x, this.player.y - 68, L(`🔥 BOSS WAVE ${this.wave} INCOMING!`, `🔥 CHUẨN BỊ HIỆP BOSS ${this.wave}!`), '#facc15', 22);
           } else if (unlockNotice) {
-            spawnText(this.player.x, this.player.y - 62, `⚠️ WAVE ${this.wave}: ${unlockNotice.toUpperCase()} UNLOCKED!`, '#fb7185', 18);
+            spawnText(this.player.x, this.player.y - 62, L(`⚠️ WAVE ${this.wave}: ${unlockNotice.toUpperCase()} UNLOCKED!`, `⚠️ HIỆP ${this.wave}: MỞ KHÓA ${unlockNotice.toUpperCase()}!`), '#fb7185', 18);
           } else if (this.waveEvent === 'bullet_rain') {
-            spawnText(this.player.x, this.player.y - 62, `⚡ WAVE ${this.wave}: SNIPER BULLET RAIN!`, '#38bdf8', 19);
+            spawnText(this.player.x, this.player.y - 62, L(`⚡ WAVE ${this.wave}: SNIPER BULLET RAIN!`, `⚡ HIỆP ${this.wave}: MƯA ĐẠN XẠ THỦ!`), '#38bdf8', 19);
           } else if (this.waveEvent === 'kamikaze') {
-            spawnText(this.player.x, this.player.y - 62, `💣 WAVE ${this.wave}: KAMIKAZE & CHARGER SWARM!`, '#fb923c', 19);
+            spawnText(this.player.x, this.player.y - 62, L(`💣 WAVE ${this.wave}: KAMIKAZE & CHARGER SWARM!`, `💣 HIỆP ${this.wave}: BÃO CẢM TỬ & LAO HÚC!`), '#fb923c', 19);
           } else {
-            spawnText(this.player.x, this.player.y - 56, `✅ WAVE ${clearedWave} CLEARED → PICK A POD!`, '#4ade80', 18);
+            spawnText(this.player.x, this.player.y - 56, L(`✅ WAVE ${clearedWave} CLEARED → PICK A POD!`, `✅ XONG HIỆP ${clearedWave} → CHỌN BỆ VŨ KHÍ!`), '#4ade80', 18);
           }
         }
       },
@@ -3350,11 +3667,11 @@
 
         if (isBoss) {
           AUDIO.bossAlert();
-          showBossAlert('⚠️ WARNING: MINI-BOSS ENTERING THE ARENA ⚠️');
-          spawnText(p.x, p.y - 70, '⚠️ MINI-BOSS SPAWNED!', '#facc15', 20);
+          showBossAlert(L('⚠️ WARNING: MINI-BOSS ENTERING THE ARENA ⚠️', '⚠️ CẢNH BÁO: MINI-BOSS ĐANG TIẾN VÀO ĐẤU TRƯỜNG ⚠️'));
+          spawnText(p.x, p.y - 70, L('⚠️ MINI-BOSS SPAWNED!', '⚠️ MINI-BOSS XUẤT HIỆN!'), '#facc15', 20);
         } else if (isElite && p) {
           AUDIO.bossAlert();
-          spawnText(p.x, p.y - p.coreR - 36, '⚡ ELITE MONSTER SPAWNED!', '#c084fc', 18);
+          spawnText(p.x, p.y - p.coreR - 36, L('⚡ ELITE MONSTER SPAWNED!', '⚡ QUÁI TINH ANH XUẤT HIỆN!'), '#c084fc', 18);
         }
       },
 
@@ -3421,9 +3738,9 @@
         this.waveActiveBoss = boss;
         this.shake = Math.max(this.shake, 11);
         AUDIO.bossAlert();
-        showBossAlert(`🔥 WARNING: ${boss.name} INCOMING 🔥`);
+        showBossAlert(L(`🔥 WARNING: ${boss.name} INCOMING 🔥`, `🔥 CẢNH BÁO: ${boss.name} ĐANG XUẤT HIỆN 🔥`));
         spawnParticles(x, y, '#facc15', 36, 260, 6);
-        spawnText(p.x, p.y - 78, `🔥 ${boss.name} SPAWNED!`, '#facc15', 22);
+        spawnText(p.x, p.y - 78, L(`🔥 ${boss.name} SPAWNED!`, `🔥 ${boss.name} XUẤT HIỆN!`), '#facc15', 22);
       },
 
       spawnPickup(x, y, kind) {
@@ -3450,7 +3767,7 @@
             const sy = Math.max(70, Math.min(CONFIG.ARENA - 70, p.y + Math.sin(a) * rad));
             this.spawnMob(false, kind, sx, sy);
           }
-          spawnText(p.x, p.y - 68, '⚠️ MONSTER SWARM CLOSING IN!', '#fb7185', 19);
+          spawnText(p.x, p.y - 68, L('⚠️ MONSTER SWARM CLOSING IN!', '⚠️ VÒNG VÂY QUÁI ĐANG KHÉP LẠI!'), '#fb7185', 19);
         } else {
           const ang = Math.random() * Math.PI * 2;
           const perp = ang + Math.PI / 2;
@@ -3461,7 +3778,7 @@
             const sy = Math.max(70, Math.min(CONFIG.ARENA - 70, baseY + Math.sin(perp) * i * 44));
             this.spawnMob(false, 'fast', sx, sy);
           }
-          spawnText(p.x, p.y - 68, '⚡ BLADE SWARM INCOMING!', '#fbbf24', 18);
+          spawnText(p.x, p.y - 68, L('⚡ BLADE SWARM INCOMING!', '⚡ ĐÀN BỌ LƯỠI CẮT ĐANG LAO TỚI!'), '#fbbf24', 18);
         }
       }
     };
@@ -3622,7 +3939,7 @@
         const et = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
         const etier = (GAME.wave >= 6 && Math.random() < 0.45) ? 2 : 1;
         GAME.spawnDrop(m.x, m.y, et, etier);
-        spawnText(m.x, m.y - m.r - 18, '💎 ELITE CHEST!', '#c084fc', 16);
+        spawnText(m.x, m.y - m.r - 18, L('💎 ELITE CHEST!', '💎 RƯƠNG TINH ANH!'), '#c084fc', 16);
       }
 
       // Tỉ lệ rơi Vật Phẩm Đặc Biệt (Siêu Nam Châm / Bom Xung Kích) từ quái Khổng Lồ & Boss
@@ -3671,7 +3988,7 @@
           GAME.waveActiveBoss = null;
           GAME.shake = Math.max(GAME.shake, 12);
           AUDIO.explode();
-          spawnText(m.x, m.y - 34, `🏆 WAVE ${GAME.wave} BOSS DEFEATED!`, '#fde047', 21);
+          spawnText(m.x, m.y - 34, L(`🏆 WAVE ${GAME.wave} BOSS DEFEATED!`, `🏆 HẠ BOSS HIỆP ${GAME.wave}!`), '#fde047', 21);
           GAME.pendingChestTier = bossTierVal;
           GAME.advancePvEWave();
           if (GAME.status !== 'gameover') openBossChest(bossTierVal);
@@ -3716,9 +4033,9 @@
           AUDIO.explode();
           if (bot.isNemesis) {
             localStorage.removeItem('magnetank_nemesis');
-            spawnText(bot.x, bot.y - 36, `🔥 REVENGE ON ${bot.name}!`, '#fde047', 19);
+            spawnText(bot.x, bot.y - 36, L(`🔥 REVENGE ON ${bot.name}!`, `🔥 PHỤC THÙ ${bot.name}!`), '#fde047', 19);
           } else {
-            spawnText(bot.x, bot.y - 30, `KO ${bot.name}! LOOT GEAR!`, '#f0abfc', 17);
+            spawnText(bot.x, bot.y - 30, L(`KO ${bot.name}! LOOT GEAR!`, `HẠ ${bot.name}! CƯỚP ĐỒ!`), '#f0abfc', 17);
           }
         }
         if (killerTank.mut.domino > 0) spawnDominoBullets(bot.x, bot.y, killerTank);
@@ -4691,7 +5008,7 @@
         GAME.centerDropTimer -= dt;
         if (GAME.centerDropTimer <= 5 && GAME.centerDropWarning <= 0 && GAME.centerDropTimer > 0) {
           GAME.centerDropWarning = 5;
-          spawnText(p.x, p.y - 68, '⭐ 3-STAR WEAPON DROPPING AT CENTER!', '#fde047', 18);
+          spawnText(p.x, p.y - 68, L('⭐ 3-STAR WEAPON DROPPING AT CENTER!', '⭐ VŨ KHÍ 3 SAO SẮP RƠI GIỮA MAP!'), '#fde047', 18);
           AUDIO.bossAlert();
         }
         if (GAME.centerDropWarning > 0) GAME.centerDropWarning = Math.max(0, GAME.centerDropWarning - dt);
@@ -4702,7 +5019,7 @@
           const t3 = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
           GAME.spawnDrop(mid, mid, t3, 3);
           spawnParticles(mid, mid, '#fde047', 30, 220, 5);
-          spawnText(p.x, p.y - 68, `⭐ ${WEAPONS[t3].tiers[3].name} (3★) DROPPED AT CENTER!`, '#fde047', 19);
+          spawnText(p.x, p.y - 68, L(`⭐ ${WEAPONS[t3].tiers[3].name} (3★) DROPPED AT CENTER!`, `⭐ ${WEAPONS[t3].tiers[3].name} (3 SAO) ĐÃ RƠI GIỮA MAP!`), '#fde047', 19);
         }
 
         // Kiểm tra Truy Nã Top 1: người chơi đứng hạng 1 (từ Lv.3) hoặc hạ >= 3 Bot
@@ -4710,7 +5027,7 @@
         const wasBounty = GAME.playerBounty;
         GAME.playerBounty = (p.level >= 3 && p.level >= maxBotLvl) || GAME.botKills >= 3;
         if (GAME.playerBounty && !wasBounty) {
-          spawnText(p.x, p.y - 72, '👑 YOU ARE WANTED #1!', '#facc15', 19);
+          spawnText(p.x, p.y - 72, L('👑 YOU ARE WANTED #1!', '👑 BẠN ĐANG BỊ TRUY NÃ TOP 1!'), '#facc15', 19);
         }
       }
 
@@ -4731,7 +5048,7 @@
         }
         if (spawnedAny) {
           AUDIO.heal();
-          spawnText(p.x, p.y - 60, '💚 Heal Orbs spawned at all 4 corners!', '#4ade80', 17);
+          spawnText(p.x, p.y - 60, L('💚 Heal Orbs spawned at all 4 corners!', '💚 Cục hồi máu đã rơi ở 4 góc map!'), '#4ade80', 17);
         }
       }
 
@@ -4821,12 +5138,12 @@
           if (Math.hypot(p.x - pod.x, p.y - pod.y) < p.coreR + 28) {
             if (GAME.scrap < pod.cost) {
               if (pod.warnCd <= 0) {
-                spawnText(pod.x, pod.y - 34, `Need ${pod.cost - GAME.scrap} more 🔩!`, '#f87171', 14);
+                spawnText(pod.x, pod.y - 34, L(`Need ${pod.cost - GAME.scrap} more 🔩!`, `Thiếu ${pod.cost - GAME.scrap} 🔩!`), '#f87171', 14);
                 pod.warnCd = 1.4;
               }
             } else if (!canMagnetize(p, pod.type, pod.tier)) {
               if (pod.warnCd <= 0) {
-                spawnText(pod.x, pod.y - 34, pod.type === 'drone' ? 'Drone tray full!' : 'Slots full (Sell via B/E)!', '#fbbf24', 14);
+                spawnText(pod.x, pod.y - 34, pod.type === 'drone' ? L('Drone tray full!', 'Đầy khay Drone!') : L('Slots full (Sell via B/E)!', 'Đầy khớp (Bán bớt B/E)!'), '#fbbf24', 14);
                 pod.warnCd = 1.4;
               }
             } else {
@@ -4835,7 +5152,7 @@
               attachModule(p, pod.type, pod.tier);
               spawnParticles(pod.x, pod.y, WEAPONS[pod.type].color, 22, 220, 4.2);
               if (pod.isMystery) {
-                spawnText(p.x, p.y - p.coreR - 28, `❓ MYSTERY POD: ${WEAPONS[pod.type].tiers[pod.tier].name}!`, '#fde047', 17);
+                spawnText(p.x, p.y - p.coreR - 28, L(`❓ MYSTERY POD: ${WEAPONS[pod.type].tiers[pod.tier].name}!`, `❓ MỞ HỘP BÍ ẨN: ${WEAPONS[pod.type].tiers[pod.tier].name}!`), '#fde047', 17);
               }
               GAME.multishopPods = [];
               break;
@@ -4883,14 +5200,14 @@
             GAME.shake = Math.max(GAME.shake, 11);
             AUDIO.explode();
             spawnParticles(sp.x, sp.y, '#22d3ee', 34, 300, 5);
-            spawnText(sp.x, sp.y - 36, `🛰️ SUPPLY POD CAPTURED (+${bonusScrap} 🔩)!`, '#22d3ee', 19);
+            spawnText(sp.x, sp.y - 36, L(`🛰️ SUPPLY POD CAPTURED (+${bonusScrap} 🔩)!`, `🛰️ KÉN TIẾP TẾ HẠ CÁNH (+${bonusScrap} 🔩)!`), '#22d3ee', 19);
             GAME.supplyPod = null;
           }
         } else {
           sp.progress = Math.max(0, sp.progress - dt * 0.25);
           sp.life -= dt;
           if (sp.life <= 0) {
-            spawnText(sp.x, sp.y - 20, 'Supply Pod expired!', '#94a3b8', 14);
+            spawnText(sp.x, sp.y - 20, L('Supply Pod expired!', 'Kén tiếp tế hết hạn!'), '#94a3b8', 14);
             GAME.supplyPod = null;
           }
         }
@@ -5253,7 +5570,7 @@
             GAME.shake = Math.max(GAME.shake, 9);
             AUDIO.bossAlert();
             spawnParticles(m.x, m.y, '#ef4444', 32, 260, 5.5);
-            spawnText(m.x, m.y - m.r - 26, `🔥 ${m.name || 'BOSS'} ENRAGED!`, '#ef4444', 20);
+            spawnText(m.x, m.y - m.r - 26, L(`🔥 ${m.name || 'BOSS'} ENRAGED!`, `🔥 ${m.name || 'BOSS'} CUỒNG NỘ!`), '#ef4444', 20);
           }
 
           const enrageMult = m.enraged ? 1.35 : 1.0;
@@ -5297,7 +5614,7 @@
                 m.burrowX = Math.max(90, Math.min(CONFIG.ARENA - 90, nearestT.x));
                 m.burrowY = Math.max(90, Math.min(CONFIG.ARENA - 90, nearestT.y));
                 spawnParticles(m.x, m.y, '#a855f7', 18, 170, 4);
-                spawnText(m.burrowX, m.burrowY - 40, '⚠️ WORM BURROWING INCOMING!', '#c084fc', 16);
+                spawnText(m.burrowX, m.burrowY - 40, L('⚠️ WORM BURROWING INCOMING!', '⚠️ SÂU ĐANG ĐỘN THỔ TỚI!'), '#c084fc', 16);
               }
             }
           } else if (bType === 'manager') {
@@ -5397,7 +5714,7 @@
                 const sk = summonKinds[Math.floor(Math.random() * summonKinds.length)];
                 GAME.spawnMob(false, sk, m.x, m.y);
               }
-              spawnText(m.x, m.y - m.r - 20, '⚡ BOSS SUMMONED MINIONS!', '#fb923c', 16);
+              spawnText(m.x, m.y - m.r - 20, L('⚡ BOSS SUMMONED MINIONS!', '⚡ BOSS GỌI ĐỆ!'), '#fb923c', 16);
               m.summonCd = (bType === 'worm' ? 8.0 : 10.5) * cdMult;
             }
           }
@@ -5521,12 +5838,12 @@
             for (let j = 0; j < POOLS.scraps.active.length; j++) POOLS.scraps.active[j].magTo = p;
             AUDIO.levelUp();
             spawnParticles(p.x, p.y, '#38bdf8', 26, 240, 5);
-            spawnText(p.x, p.y - p.coreR - 28, '🧲 MAP-WIDE SUPER MAGNET!', '#38bdf8', 19);
+            spawnText(p.x, p.y - p.coreR - 28, L('🧲 MAP-WIDE SUPER MAGNET!', '🧲 SIÊU NAM CHÂM TOÀN MAP!'), '#38bdf8', 19);
           } else if (pk.kind === 'bomb') {
             GAME.shake = Math.max(GAME.shake, 14);
             AUDIO.explode();
             spawnParticles(p.x, p.y, '#fb923c', 42, 340, 6);
-            spawnText(p.x, p.y - p.coreR - 28, '💣 SHOCKWAVE BOMB!', '#fb923c', 20);
+            spawnText(p.x, p.y - p.coreR - 28, L('💣 SHOCKWAVE BOMB!', '💣 BOM SÓNG XUNG KÍCH!'), '#fb923c', 20);
             for (let j = GAME.mobs.length - 1; j >= 0; j--) {
               const m = GAME.mobs[j];
               const md = Math.hypot(m.x - p.x, m.y - p.y);
@@ -6204,7 +6521,7 @@
         c.textAlign = 'center';
         const prefix = (tank.isPlayer && GAME.playerBounty)
           ? '👑 '
-          : (tank.isNemesis ? '🎯 REVENGE: ' : '');
+          : (tank.isNemesis ? L('🎯 REVENGE: ', '🎯 PHỤC THÙ: ') : '');
         c.fillStyle = tank.isNemesis ? '#fde047' : (tank.isPlayer ? '#67e8f9' : '#fda4af');
         c.fillText(`${prefix}${tank.name} (Lv.${tank.level})`, tank.x, tank.y - tank.coreR - 14);
       }
@@ -6260,7 +6577,7 @@
         ctx.font = '900 14px "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fde047';
-        ctx.fillText(`⭐ 3-STAR DROP (${Math.ceil(GAME.centerDropWarning)}s)`, mid, mid + 5);
+        ctx.fillText(L(`⭐ 3-STAR DROP (${Math.ceil(GAME.centerDropWarning)}s)`, `⭐ VŨ KHÍ 3 SAO (${Math.ceil(GAME.centerDropWarning)}s)`), mid, mid + 5);
       }
 
       // 4 Bục góc map & Cục hồi máu mỗi 2 phút
@@ -6327,7 +6644,7 @@
         ctx.font = '700 10px "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = ped.hasOrb ? '#86efac' : '#64748b';
-        ctx.fillText(ped.hasOrb ? 'HEAL ORB' : 'HEAL PAD', ped.x, ped.y + pr + 14);
+        ctx.fillText(ped.hasOrb ? L('HEAL ORB', 'HỒI MÁU') : L('HEAL PAD', 'BỤC HỒI MÁU'), ped.x, ped.y + pr + 14);
       }
 
       // Kén Tiếp Tế Quỹ Đạo (Orbital Supply Pod)
@@ -6359,7 +6676,7 @@
         ctx.textAlign = 'center';
         ctx.font = '900 13px "Segoe UI", sans-serif';
         ctx.fillStyle = '#22d3ee';
-        ctx.fillText('🛰️ SUPPLY POD', sp.x, sp.y - 6);
+        ctx.fillText(L('🛰️ SUPPLY POD', '🛰️ KÉN TIẾP TẾ'), sp.x, sp.y - 6);
         ctx.font = '800 12px "Segoe UI", sans-serif';
         ctx.fillStyle = sp.progress > 0 ? '#fde047' : '#cbd5e1';
         ctx.fillText(
@@ -6404,13 +6721,13 @@
             ctx.fillText('?', pod.x, pod.y + 7);
             ctx.font = '800 10px "Segoe UI", sans-serif';
             ctx.fillStyle = '#fef08a';
-            ctx.fillText('MYSTERY -25%', pod.x, pod.y - 34);
+            ctx.fillText(L('MYSTERY -25%', 'BÍ ẨN -25%'), pod.x, pod.y - 34);
           } else {
             drawWeapon(ctx, pod.x, pod.y - 1, pod.type, pod.tier, -Math.PI / 4, pod.pulse * 0.4, 0);
             ctx.font = '800 10px "Segoe UI", sans-serif';
             ctx.fillStyle = willMerge ? '#fde047' : '#e2e8f0';
             ctx.fillText(
-              willMerge ? '✨ STAR MERGE!' : `${w.tiers[pod.tier].name} ${'⭐'.repeat(pod.tier)}`,
+              willMerge ? L('✨ STAR MERGE!', '✨ GHÉP SAO!') : `${w.tiers[pod.tier].name} ${'⭐'.repeat(pod.tier)}`,
               pod.x,
               pod.y - 34
             );
@@ -6527,7 +6844,7 @@
           ctx.font = '800 12px "Segoe UI", sans-serif';
           ctx.textAlign = 'center';
           ctx.fillStyle = '#e9d5ff';
-          ctx.fillText('⚠️ WORM EMERGING!', m.burrowX, m.burrowY - m.r - 30);
+          ctx.fillText(L('⚠️ WORM EMERGING!', '⚠️ SÂU SẮP TRỒI LÊN!'), m.burrowX, m.burrowY - m.r - 30);
           ctx.restore();
           continue;
         }
@@ -6816,7 +7133,7 @@
       for (let i = 0; i < GAME.pedestals.length; i++) {
         if (GAME.pedestals[i].hasOrb) readyOrbs++;
       }
-      ui.hudHealTimer.textContent = readyOrbs > 0 ? `Ready (${readyOrbs})` : formatTime(GAME.healTimer);
+      ui.hudHealTimer.textContent = readyOrbs > 0 ? L(`Ready (${readyOrbs})`, `Sẵn (${readyOrbs})`) : formatTime(GAME.healTimer);
 
       // Thanh máu Boss lớn ở trên cùng
       const activeBoss = (GAME.waveActiveBoss && GAME.mobs.includes(GAME.waveActiveBoss))
@@ -6837,10 +7154,10 @@
         const eventTag = GAME.waveEvent === 'bullet_rain' ? ' • ⚡ BULLET RAIN' : (GAME.waveEvent === 'kamikaze' ? ' • 💣 KAMIKAZE' : '');
         ui.pveWaveTitle.textContent = isBossWave ? `🔥 BOSS WAVE ${GAME.wave}` : `WAVE ${GAME.wave}${eventTag}`;
         ui.pveWaveTitle.classList.toggle('boss-wave', isBossWave || Boolean(GAME.waveEvent));
-        ui.pveBossCountdown.textContent = isBossWave ? 'BOSS ACTIVE!' : `Boss: Wave ${nextBossWave}`;
+        ui.pveBossCountdown.textContent = isBossWave ? L('BOSS ACTIVE!', 'ĐANG RA BOSS!') : L(`Boss: Wave ${nextBossWave}`, `Boss: Hiệp ${nextBossWave}`);
         ui.pveWaveProgress.textContent = isBossWave
-          ? `Defeat Boss (Lv.${activeBoss ? activeBoss.bossLevel : p.level}) to advance!`
-          : `Progress: ${GAME.waveKills} / ${GAME.waveTarget} mobs`;
+          ? L(`Defeat Boss (Lv.${activeBoss ? activeBoss.bossLevel : p.level}) to advance!`, `Hạ Boss (Cấp ${activeBoss ? activeBoss.bossLevel : p.level}) để qua hiệp!`)
+          : L(`Progress: ${GAME.waveKills} / ${GAME.waveTarget} mobs`, `Tiến độ: ${GAME.waveKills} / ${GAME.waveTarget} quái`);
       } else {
         // Bảng xếp hạng các tank có Lv cao nhất (chế độ Bot & Quái)
         GAME.lbTimer -= dt;
@@ -6939,11 +7256,11 @@
       document.getElementById('statTime').textContent = formatTime(GAME.time);
       document.getElementById('statLevel').textContent = p.level;
       if (GAME.mode === 'pve') {
-        document.getElementById('statKillsLabel').textContent = 'Bosses Defeated';
+        document.getElementById('statKillsLabel').textContent = L('Bosses Defeated', 'Boss đã hạ');
         document.getElementById('statBots').textContent = GAME.bossKills;
-        document.getElementById('statModeInfo').textContent = `PVE (Wave ${GAME.wave})`;
+        document.getElementById('statModeInfo').textContent = L(`PVE (Wave ${GAME.wave})`, `PVE (Hiệp ${GAME.wave})`);
       } else {
-        document.getElementById('statKillsLabel').textContent = 'Rivals Defeated';
+        document.getElementById('statKillsLabel').textContent = L('Rivals Defeated', 'Đối thủ đã hạ');
         document.getElementById('statBots').textContent = GAME.botKills;
         document.getElementById('statModeInfo').textContent = 'ARENA';
       }
@@ -7407,7 +7724,7 @@
             <div style="font-size:11.5px;color:#94a3b8;margin-top:5px;line-height:1.35;">${u.desc}</div>
           </div>
           <button type="button" class="tech-up-btn" ${(isMax || TECH_STATE.points < cost) ? 'disabled' : ''}>
-            ${isMax ? '✅ MAXED' : `Upgrade (${cost} ⚙️)`}
+            ${isMax ? L('✅ MAXED', '✅ ĐÃ TỐI ĐA') : L(`Upgrade (${cost} ⚙️)`, `Nâng cấp (${cost} ⚙️)`)}
           </button>
         `;
         card.querySelector('.tech-up-btn').addEventListener('click', () => {
@@ -7541,7 +7858,7 @@
     document.getElementById('btnAimMode').addEventListener('click', (e) => {
       INPUT.mouseAim = !INPUT.mouseAim;
       e.currentTarget.classList.toggle('active', INPUT.mouseAim);
-      e.currentTarget.textContent = INPUT.mouseAim ? '🖱️ Mouse-aim' : '🎯 Auto-aim';
+      e.currentTarget.textContent = INPUT.mouseAim ? L('🖱️ Mouse-aim', '🖱️ Ngắm chuột') : L('🎯 Auto-aim', '🎯 Tự ngắm');
     });
 
     document.getElementById('btnShare').addEventListener('click', () => {
@@ -7553,9 +7870,9 @@
       ta.select();
       try {
         document.execCommand('copy');
-        showToast('✅ Stats copied to clipboard!');
+        showToast(L('✅ Stats copied to clipboard!', '✅ Đã sao chép thành tích!'));
       } catch (_) {
-        showToast('Could not auto-copy on this browser.');
+        showToast(L('Could not auto-copy on this browser.', 'Không thể sao chép tự động trên trình duyệt này.'));
       }
       document.body.removeChild(ta);
     });
@@ -7948,6 +8265,7 @@
 
     window.addEventListener('resize', resize);
     window.onload = function () {
+      loadLanguage();
       GFX_SETTINGS.load();
       resize();
       INPUT.init(canvas);
