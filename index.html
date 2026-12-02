@@ -2496,7 +2496,8 @@
       setHtml('[data-preset="med"]', '⚖️ Balanced (Default)<small>Smooth 60 FPS & sharp</small>', '⚖️ Cân bằng (Mặc định)<small>Mượt 60 FPS, vẫn rõ nét</small>');
       setHtml('[data-preset="high"]', '✨ High (Strong PC)<small>2x Scale & Full particles</small>', '✨ Đẹp (Máy khỏe)<small>Scale 2x & Hạt đầy đủ</small>');
 
-      const gfxRows = document.querySelectorAll('#gfxModal .gfx-list:nth-of-type(2) .gfx-row .gfx-label');
+      const gfxLists = document.querySelectorAll('#gfxModal .gfx-list');
+      const gfxRows = gfxLists[1] ? gfxLists[1].querySelectorAll('.gfx-row .gfx-label') : [];
       if (gfxRows[0]) gfxRows[0].innerHTML = vi ? 'Độ phân giải (Scale)<small>Giảm số điểm ảnh GPU phải vẽ</small>' : 'Resolution Scale<small>Lower pixel count for GPU</small>';
       if (gfxRows[1]) gfxRows[1].innerHTML = vi ? 'Hiệu ứng hạt nổ<small>Số lượng mảnh vỡ khi bắn & nổ</small>' : 'Particle Effects<small>Debris & spark density</small>';
       if (gfxRows[2]) gfxRows[2].innerHTML = vi ? 'Chữ sát thương bay<small>Hiện số damage khi trúng đích</small>' : 'Floating Damage Text<small>Show hit numbers on impact</small>';
@@ -7798,6 +7799,12 @@
     });
 
     // Nút bật/tắt âm thanh trong Modal Cài đặt
+    document.querySelectorAll('#gfxLangSeg .gfx-seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setLanguage(btn.dataset.lang);
+      });
+    });
+
     document.querySelectorAll('#gfxAudioSeg .gfx-seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         AUDIO.init();
