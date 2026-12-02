@@ -5478,73 +5478,12 @@
         }
       }
 
-      // 6. Hút XP & Phế Liệu (Scrap) cho người chơi & Bot (cộng thêm tầm hút từ Cây Công Nghệ)
-      const techMagMult = 1 + (TECH_STATE.levels.mag || 0) * 0.12;
-      const pXpRad = CONFIG.XP_MAGNET * (1 + p.mut.magnet * 0.6) * techMagMult;
-      for (let i = POOLS.xp.active.length - 1; i >= 0; i--) {
-        const g = POOLS.xp.active[i];
-        g.life -= dt;
-        let collector = g.magTo;
-        if (!collector) {
-          if (g.life <= 0) { POOLS.xp.release(i); continue; }
-          const dp = Math.hypot(p.x - g.x, p.y - g.y);
-          if (dp < pXpRad) collector = p;
-          else {
-            for (let k = 0; k < GAME.bots.length; k++) {
-              if (Math.hypot(GAME.bots[k].x - g.x, GAME.bots[k].y - g.y) < 145) { collector = GAME.bots[k]; break; }
-            }
-          }
-        }
-        if (collector) {
-          const dx = collector.x - g.x, dy = collector.y - g.y;
-          const d = Math.hypot(dx, dy) || 1;
-          const pullSpd = g.magTo ? 840 : 500;
-          g.x += (dx / d) * pullSpd * dt; g.y += (dy / d) * pullSpd * dt;
-          if (d < collector.coreR + 14) {
-            giveXP(collector, g.val);
-            if (collector.isPlayer) AUDIO.xp();
-            POOLS.xp.release(i);
-          }
-        } else {
-          g.x += g.vx * dt; g.y += g.vy * dt; g.vx *= 0.92; g.vy *= 0.92;
-        }
-      }
-
-      // 6b. Hút Phế Liệu (Scrap) vật lý rơi trên đất (cả Người chơi & Bot)
-      for (let i = POOLS.scraps.active.length - 1; i >= 0; i--) {
-        const s = POOLS.scraps.active[i];
-        s.life -= dt;
-        let collector = s.magTo;
-        if (!collector) {
-          if (s.life <= 0) { POOLS.scraps.release(i); continue; }
-          const dp = Math.hypot(p.x - s.x, p.y - s.y);
-          if (dp < pXpRad) collector = p;
-          else {
-            for (let k = 0; k < GAME.bots.length; k++) {
-              if (Math.hypot(GAME.bots[k].x - s.x, GAME.bots[k].y - s.y) < 145) { collector = GAME.bots[k]; break; }
-            }
-          }
-        }
-        if (collector) {
-          const dx = collector.x - s.x, dy = collector.y - s.y;
-          const d = Math.hypot(dx, dy) || 1;
-          const pullSpd = s.magTo ? 860 : 520;
-          s.x += (dx / d) * pullSpd * dt; s.y += (dy / d) * pullSpd * dt;
-          if (d < collector.coreR + 16) {
-            if (collector.isPlayer) {
-              GAME.scrap += s.val;
-              AUDIO.xp();
-            } else {
-              collector.scrap = (collector.scrap || 0) + s.val;
-            }
-            POOLS.scraps.release(i);
-          }
-        } else {
-          s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.92; s.vy *= 0.92;
-        }
-      }
+      // 6. Hút XP, Phế Liệu & Vũ khí rơi (dùng chung cho cả trong trận và Demo sảnh)
+      updateLootAndDrops(dt, true);
 
       // 6c. Vật phẩm đặc biệt: Siêu Nam Châm Toàn Map & Bom Sóng Xung Kích
+      const techMagMult = 1 + (TECH_STATE.levels.mag || 0) * 0.12;
+      const pXpRad = CONFIG.XP_MAGNET * (1 + p.mut.magnet * 0.6) * techMagMult;
       for (let i = GAME.pickups.length - 1; i >= 0; i--) {
         const pk = GAME.pickups[i];
         pk.pulse += dt * 5;
@@ -5586,36 +5525,6 @@
             }
           }
           GAME.pickups.splice(i, 1);
-        }
-      }
-
-      // 7. Hút & lắp bộ phận vũ khí rơi
-      const pModRad = CONFIG.MOD_MAGNET * (1 + p.mut.magnet * 0.6);
-      for (let i = GAME.drops.length - 1; i >= 0; i--) {
-        const dm = GAME.drops[i];
-        dm.pulse += dt * 5;
-        dm.life -= dt;
-        if (dm.ignorePlayerTimer > 0) dm.ignorePlayerTimer = Math.max(0, dm.ignorePlayerTimer - dt);
-        if (dm.life <= 0) { GAME.drops.splice(i, 1); continue; }
-
-        let magTank = null;
-        if (dm.ignorePlayerTimer <= 0 && Math.hypot(p.x - dm.x, p.y - dm.y) < pModRad && canMagnetize(p, dm.type, dm.tier)) {
-          magTank = p;
-        } else {
-          for (let k = 0; k < GAME.bots.length; k++) {
-            const bt = GAME.bots[k];
-            if (Math.hypot(bt.x - dm.x, bt.y - dm.y) < 125 && canMagnetize(bt, dm.type, dm.tier)) {
-              magTank = bt; break;
-            }
-          }
-        }
-        if (magTank) {
-          const dx = magTank.x - dm.x, dy = magTank.y - dm.y;
-          const d = Math.hypot(dx, dy) || 1;
-          dm.x += (dx / d) * 520 * dt; dm.y += (dy / d) * 520 * dt;
-          if (d < magTank.coreR + 22 && attachModule(magTank, dm.type, dm.tier)) {
-            GAME.drops.splice(i, 1);
-          }
         }
       }
 
@@ -7650,6 +7559,101 @@
       }
     }
 
+    function updateLootAndDrops(dt, includePlayer = true) {
+      const p = GAME.player;
+      const techMagMult = 1 + (TECH_STATE.levels.mag || 0) * 0.12;
+      const pXpRad = p ? CONFIG.XP_MAGNET * (1 + p.mut.magnet * 0.6) * techMagMult : 0;
+      const pModRad = p ? CONFIG.MOD_MAGNET * (1 + p.mut.magnet * 0.6) : 0;
+
+      for (let i = POOLS.xp.active.length - 1; i >= 0; i--) {
+        const g = POOLS.xp.active[i];
+        g.life -= dt;
+        let collector = g.magTo;
+        if (!collector) {
+          if (g.life <= 0) { POOLS.xp.release(i); continue; }
+          if (includePlayer && p && Math.hypot(p.x - g.x, p.y - g.y) < pXpRad) collector = p;
+          else {
+            for (let k = 0; k < GAME.bots.length; k++) {
+              if (Math.hypot(GAME.bots[k].x - g.x, GAME.bots[k].y - g.y) < 150) { collector = GAME.bots[k]; break; }
+            }
+          }
+        }
+        if (collector) {
+          const dx = collector.x - g.x, dy = collector.y - g.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const pullSpd = g.magTo ? 840 : 500;
+          g.x += (dx / d) * pullSpd * dt; g.y += (dy / d) * pullSpd * dt;
+          if (d < collector.coreR + 14) {
+            giveXP(collector, g.val);
+            if (collector.isPlayer) AUDIO.xp();
+            POOLS.xp.release(i);
+          }
+        } else {
+          g.x += g.vx * dt; g.y += g.vy * dt; g.vx *= 0.92; g.vy *= 0.92;
+        }
+      }
+
+      for (let i = POOLS.scraps.active.length - 1; i >= 0; i--) {
+        const s = POOLS.scraps.active[i];
+        s.life -= dt;
+        let collector = s.magTo;
+        if (!collector) {
+          if (s.life <= 0) { POOLS.scraps.release(i); continue; }
+          if (includePlayer && p && Math.hypot(p.x - s.x, p.y - s.y) < pXpRad) collector = p;
+          else {
+            for (let k = 0; k < GAME.bots.length; k++) {
+              if (Math.hypot(GAME.bots[k].x - s.x, GAME.bots[k].y - s.y) < 150) { collector = GAME.bots[k]; break; }
+            }
+          }
+        }
+        if (collector) {
+          const dx = collector.x - s.x, dy = collector.y - s.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const pullSpd = s.magTo ? 860 : 520;
+          s.x += (dx / d) * pullSpd * dt; s.y += (dy / d) * pullSpd * dt;
+          if (d < collector.coreR + 16) {
+            if (collector.isPlayer) {
+              GAME.scrap += s.val;
+              AUDIO.xp();
+            } else {
+              collector.scrap = (collector.scrap || 0) + s.val;
+            }
+            POOLS.scraps.release(i);
+          }
+        } else {
+          s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.92; s.vy *= 0.92;
+        }
+      }
+
+      for (let i = GAME.drops.length - 1; i >= 0; i--) {
+        const dm = GAME.drops[i];
+        dm.pulse += dt * 5;
+        dm.life -= dt;
+        if (dm.ignorePlayerTimer > 0) dm.ignorePlayerTimer = Math.max(0, dm.ignorePlayerTimer - dt);
+        if (dm.life <= 0) { GAME.drops.splice(i, 1); continue; }
+
+        let magTank = null;
+        if (includePlayer && p && dm.ignorePlayerTimer <= 0 && Math.hypot(p.x - dm.x, p.y - dm.y) < pModRad && canMagnetize(p, dm.type, dm.tier)) {
+          magTank = p;
+        } else {
+          for (let k = 0; k < GAME.bots.length; k++) {
+            const bt = GAME.bots[k];
+            if (Math.hypot(bt.x - dm.x, bt.y - dm.y) < 135 && canMagnetize(bt, dm.type, dm.tier)) {
+              magTank = bt; break;
+            }
+          }
+        }
+        if (magTank) {
+          const dx = magTank.x - dm.x, dy = magTank.y - dm.y;
+          const d = Math.hypot(dx, dy) || 1;
+          dm.x += (dx / d) * 520 * dt; dm.y += (dy / d) * 520 * dt;
+          if (d < magTank.coreR + 22 && attachModule(magTank, dm.type, dm.tier)) {
+            GAME.drops.splice(i, 1);
+          }
+        }
+      }
+    }
+
     function updateMenuDemo(dt) {
       GAME.time += dt;
       const c = CONFIG.ARENA / 2;
@@ -7752,6 +7756,12 @@
         GAME.acidPools[i].life -= dt;
         if (GAME.acidPools[i].life <= 0) GAME.acidPools.splice(i, 1);
       }
+
+      // Cho Bot ở sảnh tự nhặt XP, Phế liệu, Vũ khí rơi & dọn đồ hết hạn
+      updateLootAndDrops(dt, false);
+      while (POOLS.xp.active.length > 35) POOLS.xp.release(0);
+      while (POOLS.scraps.active.length > 35) POOLS.scraps.release(0);
+      if (GAME.pickups.length > 0) GAME.pickups.length = 0;
     }
 
     // Mô hình xe tăng nam châm xoay 360° tương tác trên #heroTankCanvas
