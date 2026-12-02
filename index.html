@@ -4122,7 +4122,7 @@
           dmg: Math.round(cfg.dmg * eliteMultDmg),
           xp: cfg.xp * (isElite ? 4 : 1),
           col: cfg.col, sides: cfg.sides, drop: cfg.drop,
-          name: isBoss ? 'MINI-BOSS' : (isElite ? 'TINH ANH' : ''),
+          name: isBoss ? 'MINI-BOSS' : (isElite ? L('ELITE', 'TINH ANH') : ''),
           ang: 0, hitFlash: 0, cd: 0,
           // Trạng thái kỹ năng riêng cho Shooter / Charger / Spitter / Elite / Boss
           shootCd: 1.0 + Math.random() * 1.0,
@@ -4160,10 +4160,10 @@
         const bossTier = Math.max(1, Math.floor(this.wave / 5));
 
         const BOSS_ARCHETYPES = [
-          { bossType: 'bull',    title: '🐃 IRONCORE BULL',     col: '#ef4444', sides: 8 },
-          { bossType: 'manager', title: '🎯 BALLISTIC COMMANDER',      col: '#f59e0b', sides: 6 },
-          { bossType: 'worm',    title: '🪱 VOID DRILLER WORM',   col: '#a855f7', sides: 10 },
-          { bossType: 'queen',   title: '☣️ TOXIC QUEEN',      col: '#84cc16', sides: 7 }
+          { bossType: 'bull',    en: '🐃 IRONCORE BULL',        vi: '🐃 BÒ TÓT LÕI THÉP',    col: '#ef4444', sides: 8 },
+          { bossType: 'manager', en: '🎯 BALLISTIC COMMANDER',  vi: '🎯 CHỈ HUY ĐẠN ĐẠO',    col: '#f59e0b', sides: 6 },
+          { bossType: 'worm',    en: '🪱 VOID DRILLER WORM',    vi: '🪱 SÂU KHOAN HƯ KHÔNG', col: '#a855f7', sides: 10 },
+          { bossType: 'queen',   en: '☣️ TOXIC QUEEN',          vi: '☣️ NỮ HOÀNG ĐỘC TỐ',    col: '#84cc16', sides: 7 }
         ];
         const arch = BOSS_ARCHETYPES[(bossTier - 1) % BOSS_ARCHETYPES.length];
 
@@ -4184,7 +4184,7 @@
           isPvEBoss: true,
           bossTier,
           bossLevel: pLvl,
-          name: `${arch.title} (H.${this.wave})`,
+          name: `${L(arch.en, arch.vi)} (${L('W.', 'H.')}${this.wave})`,
           x, y, vx: 0, vy: 0,
           r, hp, maxHp: hp, spd, dmg, xp,
           col: arch.col,
@@ -4854,9 +4854,9 @@
         ? entries.map((e) => {
             const spec = WEAPONS[e.type].tiers[e.tier];
             const almost = e.tier < 3 && e.n === 2;
-            return `<span class="inv-chip ${almost ? 'almost' : ''}">${WEAPON_ICONS[e.type]} ${spec.name} ${'⭐'.repeat(e.tier)} ×${e.n}${almost ? ' (need 1 to merge!)' : ''}</span>`;
+            return `<span class="inv-chip ${almost ? 'almost' : ''}">${WEAPON_ICONS[e.type]} ${spec.name} ${'⭐'.repeat(e.tier)} ×${e.n}${almost ? L(' (need 1 to merge!)', ' (thiếu 1 ghép sao!)') : ''}</span>`;
           }).join('')
-        : '<span class="inv-chip">No weapons equipped yet — grab some from Hologram Pods!</span>';
+        : `<span class="inv-chip">${L('No weapons equipped yet — grab some from Hologram Pods!', 'Chưa gắn vũ khí nào — hãy chạm Bệ Hologram để mua!')}</span>`;
 
       // Khay Drone bay riêng (3 ô)
       ui.droneGrid.innerHTML = '';
@@ -4864,7 +4864,7 @@
         const cell = document.createElement('div');
         if (!mod) {
           cell.className = 'inv-slot empty';
-          cell.innerHTML = `<div class="inv-slot-idx">DRONE #${idx + 1}</div><div>Empty</div>`;
+          cell.innerHTML = `<div class="inv-slot-idx">DRONE #${idx + 1}</div><div>${L('Empty', 'Trống')}</div>`;
         } else {
           const w = WEAPONS[mod.type];
           const spec = w.tiers[mod.tier];
@@ -4876,7 +4876,7 @@
             <div style="font-size:20px;line-height:1;">${WEAPON_ICONS[mod.type]}</div>
             <div class="inv-slot-name" style="color:${mod.tier === 4 ? '#fca5a5' : w.color};">${spec.name}</div>
             <div class="inv-slot-stars">${mod.tier === 4 ? '🔴 EVO' : '⭐'.repeat(mod.tier)}</div>
-            <button type="button" class="inv-detach-btn">Sell (+${sellVal} 🔩)</button>
+            <button type="button" class="inv-detach-btn">${L('Sell', 'Bán')} (+${sellVal} 🔩)</button>
           `;
           cell.querySelector('.inv-detach-btn').addEventListener('click', () => sellPlayerModule(idx, true));
         }
@@ -4889,7 +4889,7 @@
         const cell = document.createElement('div');
         if (!mod) {
           cell.className = 'inv-slot empty';
-          cell.innerHTML = `<div class="inv-slot-idx">SLOT #${idx + 1}</div><div>Empty</div>`;
+          cell.innerHTML = `<div class="inv-slot-idx">${L('SLOT', 'KHỚP')} #${idx + 1}</div><div>${L('Empty', 'Trống')}</div>`;
         } else {
           const w = WEAPONS[mod.type];
           const spec = w.tiers[mod.tier];
@@ -4897,11 +4897,11 @@
           cell.className = 'inv-slot';
           cell.style.borderColor = mod.tier === 4 ? '#ef4444' : w.color;
           cell.innerHTML = `
-            <div class="inv-slot-idx">SLOT #${idx + 1}</div>
+            <div class="inv-slot-idx">${L('SLOT', 'KHỚP')} #${idx + 1}</div>
             <div style="font-size:20px;line-height:1;">${WEAPON_ICONS[mod.type]}</div>
             <div class="inv-slot-name" style="color:${mod.tier === 4 ? '#fca5a5' : w.color};">${spec.name}</div>
             <div class="inv-slot-stars">${mod.tier === 4 ? '🔴 EVO' : '⭐'.repeat(mod.tier)}</div>
-            <button type="button" class="inv-detach-btn">Sell (+${sellVal} 🔩)</button>
+            <button type="button" class="inv-detach-btn">${L('Sell', 'Bán')} (+${sellVal} 🔩)</button>
           `;
           cell.querySelector('.inv-detach-btn').addEventListener('click', () => sellPlayerModule(idx, false));
         }
@@ -7039,18 +7039,25 @@
       // Vòng Bức Xạ (Forcefield) bao quanh xe tăng
       if (tank.mut && tank.mut.forcefield > 0) {
         const heMult = 1 + (tank.mut.hefuel || 0) * 0.15;
-        const ffRad = (tank.coreR + 85 + tank.mut.forcefield * 18) * heMult;
-        c.fillStyle = 'rgba(168, 85, 247, 0.1)';
+        const ffLvl = tank.mut.forcefield;
+        const isMaxFf = ffLvl >= 3;
+        const ffRad = (tank.coreR + 85 + ffLvl * 18) * heMult;
+        c.fillStyle = isMaxFf ? 'rgba(192, 132, 252, 0.16)' : 'rgba(168, 85, 247, 0.1)';
         c.beginPath(); c.arc(tank.x, tank.y, ffRad, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = 'rgba(192, 132, 252, 0.45)';
-        c.lineWidth = 2;
+        c.strokeStyle = isMaxFf ? '#e879f9' : 'rgba(192, 132, 252, 0.45)';
+        c.lineWidth = isMaxFf ? 2.8 : 2;
         c.beginPath(); c.arc(tank.x, tank.y, ffRad, 0, Math.PI * 2); c.stroke();
+        if (isMaxFf) {
+          c.strokeStyle = 'rgba(240, 171, 252, 0.35)';
+          c.lineWidth = 1.5;
+          c.beginPath(); c.arc(tank.x, tank.y, ffRad * 0.65, 0, Math.PI * 2); c.stroke();
+        }
       }
 
       // Lưỡi Cưa Hộ Thể bay xoay xung quanh xe tăng
       if (tank.mut && tank.mut.spin > 0) {
         const sawCount = tank.mut.spin;
-        const isEvoSaw = sawCount >= 5;
+        const isEvoSaw = sawCount >= 3;
         const orbitR = tank.coreR + 54;
         const sawR = 16 + Math.min(10, sawCount * 1.5);
         c.strokeStyle = isEvoSaw ? 'rgba(239, 68, 68, 0.2)' : 'rgba(251, 146, 60, 0.16)';
@@ -7576,7 +7583,11 @@
       renderMinimap();
     }
 
+    let lastMinimapTs = 0;
     function renderMinimap() {
+      const now = performance.now();
+      if (now - lastMinimapTs < 85) return;
+      lastMinimapTs = now;
       const w = 112, h = 112, sc = w / CONFIG.ARENA;
       miniCtx.fillStyle = '#070b14';
       miniCtx.fillRect(0, 0, w, h);
@@ -7632,7 +7643,11 @@
       return `${Math.floor(s / 60).toString().padStart(2, '0')}:${Math.floor(s % 60).toString().padStart(2, '0')}`;
     }
 
+    let hudUpdateTimer = 0;
     function updateHUD(dt) {
+      hudUpdateTimer -= dt;
+      if (hudUpdateTimer > 0) return;
+      hudUpdateTimer = 0.09;
       const p = GAME.player;
       ui.hudLevel.textContent = p.level;
       if (p.level >= CONFIG.MAX_PLAYER_LEVEL) {
@@ -7703,17 +7718,17 @@
     function computeFunnyTitle() {
       const counts = { mg: 0, missile: 0, tesla: 0, molotov: 0, drone: 0, ball: 0, boomerang: 0 };
       [...GAME.player.sockets, ...(GAME.player.droneSlots || [])].forEach((m) => { if (m && counts[m.type] !== undefined) counts[m.type] += m.tier; });
-      if (GAME.botKills >= 4) return '🏴‍☠️ Master Loot Raider';
-      if (GAME.player.mut.spin >= 3) return '🪚 Sawblade Cyclone';
+      if (GAME.botKills >= 4) return L('🏴‍☠️ Master Loot Raider', '🏴‍☠️ Kẻ Cướp Đồ Chuyên Nghiệp');
+      if (GAME.player.mut.spin >= 3) return L('🪚 Sawblade Cyclone', '🪚 Cơn Lốc Lưỡi Cưa');
       const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
-      if (!top || top[1] === 0) return '🔩 Rookie Iron Core';
-      if (top[0] === 'missile') return '🚀 Missile Hedgehog';
-      if (top[0] === 'tesla') return '⚡ Ironcore Thunder God';
-      if (top[0] === 'molotov') return '🔥 Eternal Hellfire';
-      if (top[0] === 'drone') return '🛸 Drone Fleet Commander';
-      if (top[0] === 'ball') return '⚽ Quantum Orb Master';
-      if (top[0] === 'boomerang') return '🪃 Mag-Disc Hunter';
-      return '🔫 Unstoppable Bulletstorm';
+      if (!top || top[1] === 0) return L('🔩 Rookie Iron Core', '🔩 Lõi Sắt Tập Sự');
+      if (top[0] === 'missile') return L('🚀 Missile Hedgehog', '🚀 Nhím Tên Lửa Hủy Diệt');
+      if (top[0] === 'tesla') return L('⚡ Ironcore Thunder God', '⚡ Thần Sấm Lõi Thép');
+      if (top[0] === 'molotov') return L('🔥 Eternal Hellfire', '🔥 Hỏa Ngục Không Tàn');
+      if (top[0] === 'drone') return L('🛸 Drone Fleet Commander', '🛸 Chỉ Huy Phi Đội Drone');
+      if (top[0] === 'ball') return L('⚽ Quantum Orb Master', '⚽ Bậc Thầy Bi Lượng Tử');
+      if (top[0] === 'boomerang') return L('🪃 Mag-Disc Hunter', '🪃 Thợ Săn Đĩa Từ Trường');
+      return L('🔫 Unstoppable Bulletstorm', '🔫 Bão Đạn Không Phanh');
     }
 
     function renderFinalTankPreview() {
@@ -7752,20 +7767,35 @@
       if (GAME.lastKiller) {
         const k = GAME.lastKiller;
         if (k.kind === 'bot') {
-          revHtml = `💀 Defeated by <strong>${k.name} (Lv.${k.level})</strong> — Only <strong>${k.hpPct}% HP</strong> left!<br>Marked as <strong>🎯 REVENGE</strong> next run (2x XP + 2⭐ weapon)!`;
+          revHtml = L(
+            `💀 Defeated by <strong>${k.name} (Lv.${k.level})</strong> — Only <strong>${k.hpPct}% HP</strong> left!<br>Marked as <strong>🎯 REVENGE</strong> next run (2x XP + 2⭐ weapon)!`,
+            `💀 Bạn bị hạ bởi <strong>${k.name} (Lv.${k.level})</strong> — Hắn chỉ còn <strong>${k.hpPct}% máu</strong>!<br>Ván sau hắn sẽ bị đánh dấu <strong>🎯 PHỤC THÙ</strong> (x2 XP + vũ khí 2⭐)!`
+          );
         } else if (k.kind === 'boss') {
-          revHtml = `🔥 <strong>${k.name}</strong> had only <strong>${k.hpPct}% HP</strong> left! Jump back in for revenge!`;
+          revHtml = L(
+            `🔥 <strong>${k.name}</strong> had only <strong>${k.hpPct}% HP</strong> left! Jump back in for revenge!`,
+            `🔥 <strong>${k.name}</strong> chỉ còn <strong>${k.hpPct}% máu</strong> nữa là gục! Quay lại phục thù ngay!`
+          );
         } else if (GAME.mode === 'pve') {
           const remain = Math.max(1, GAME.waveTarget - GAME.waveKills);
-          revHtml = `⚔️ Defeated by <strong>${k.name}</strong> — Only <strong>${remain} mobs</strong> away from clearing Wave ${GAME.wave}!`;
+          revHtml = L(
+            `⚔️ Defeated by <strong>${k.name}</strong> — Only <strong>${remain} mobs</strong> away from clearing Wave ${GAME.wave}!`,
+            `⚔️ Bạn bị hạ bởi <strong>${k.name}</strong> — Chỉ thiếu <strong>${remain} quái</strong> nữa là qua Hiệp ${GAME.wave}!`
+          );
         } else {
-          revHtml = `💥 Defeated by <strong>${k.name}</strong> in the arena!`;
+          revHtml = L(
+            `💥 Defeated by <strong>${k.name}</strong> in the arena!`,
+            `💥 Bạn bị hạ bởi <strong>${k.name}</strong> ngay giữa đấu trường!`
+          );
         }
       }
       if (GAME.mode === 'arena') {
         const topBot = GAME.bots.reduce((best, b) => (!best || b.level > best.level ? b : best), null);
         if (topBot && topBot.level > p.level && topBot.level - p.level <= 2) {
-          revHtml += `${revHtml ? '<br>' : ''}👑 You were only <strong>${topBot.level - p.level} level(s)</strong> behind #1 (<strong>${topBot.name}</strong>)!`;
+          revHtml += `${revHtml ? '<br>' : ''}` + L(
+            `👑 You were only <strong>${topBot.level - p.level} level(s)</strong> behind #1 (<strong>${topBot.name}</strong>)!`,
+            `👑 Bạn chỉ kém Top 1 (<strong>${topBot.name}</strong>) đúng <strong>${topBot.level - p.level} cấp</strong>!`
+          );
         }
       }
       if (revHtml) {
@@ -7796,21 +7826,21 @@
       const totalDmg = Object.values(GAME.dmgStats).reduce((s, v) => s + v, 0);
       if (totalDmg > 0) {
         const dmgLabels = [
-          { key: 'mg', label: '🔫 Machine Gun', col: '#38bdf8' },
-          { key: 'missile', label: '🚀 Missiles', col: '#e879f9' },
-          { key: 'tesla', label: '⚡ Tesla Coil', col: '#facc15' },
-          { key: 'molotov', label: '🔥 Molotov', col: '#f97316' },
-          { key: 'drone', label: '🛸 Drones', col: '#2dd4bf' },
-          { key: 'ball', label: '⚽ Energy Orb', col: '#a3e635' },
-          { key: 'boomerang', label: '🪃 Mag-Disc', col: '#f472b6' },
-          { key: 'saw', label: '🪚 Orbit Saw', col: '#fb923c' },
-          { key: 'forcefield', label: '🟣 Forcefield', col: '#c084fc' }
+          { key: 'mg', label: L('🔫 Machine Gun', '🔫 Súng Máy'), col: '#38bdf8' },
+          { key: 'missile', label: L('🚀 Missiles', '🚀 Tên Lửa'), col: '#e879f9' },
+          { key: 'tesla', label: L('⚡ Tesla Coil', '⚡ Lõi Sét'), col: '#facc15' },
+          { key: 'molotov', label: L('🔥 Molotov', '🔥 Bom Xăng'), col: '#f97316' },
+          { key: 'drone', label: L('🛸 Drones', '🛸 Drone'), col: '#2dd4bf' },
+          { key: 'ball', label: L('⚽ Energy Orb', '⚽ Cầu Nảy'), col: '#a3e635' },
+          { key: 'boomerang', label: L('🪃 Mag-Disc', '🪃 Đĩa Từ'), col: '#f472b6' },
+          { key: 'saw', label: L('🪚 Orbit Saw', '🪚 Cưa Xoay'), col: '#fb923c' },
+          { key: 'forcefield', label: L('🟣 Forcefield', '🟣 Bức Xạ'), col: '#c084fc' }
         ];
         const rows = dmgLabels
           .map((d) => ({ ...d, val: GAME.dmgStats[d.key] || 0 }))
           .filter((d) => d.val > 0)
           .sort((a, b) => b.val - a.val);
-        dmgBox.innerHTML = `<div style="font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:0.05em;">WEAPON DAMAGE BREAKDOWN</div>` +
+        dmgBox.innerHTML = `<div style="font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:0.05em;">${L('WEAPON DAMAGE BREAKDOWN', 'THỐNG KÊ SÁT THƯƠNG VŨ KHÍ')}</div>` +
           rows.map((r) => {
             const pct = Math.max(1, Math.round((r.val / totalDmg) * 100));
             return `
