@@ -1942,7 +1942,7 @@
           </div>
 
           <div>
-            <span class="deploy-label">Chọn chế độ chiến đấu</span>
+            <span class="deploy-label">Chọn chế độ để vào trận ngay</span>
             <div class="mode-selector">
               <button type="button" class="mode-btn selected" data-mode="pve">
                 <span class="mode-badge">Mỗi 5 hiệp 1 Boss</span>
@@ -1956,8 +1956,6 @@
               </button>
             </div>
           </div>
-
-          <button id="btnStart" class="btn-play-hero">⚡ VÀO TRẬN NGAY</button>
 
           <div class="deploy-actions-grid">
             <button id="btnOpenTech" type="button" class="deploy-action-btn" title="Nâng cấp chỉ số vĩnh viễn bằng Điểm Công Nghệ">
@@ -6949,7 +6947,7 @@
       setTimeout(() => ui.toast.classList.add('hidden'), 2000);
     }
 
-    // Chọn chế độ chơi ở Start Screen
+    // Chọn chế độ chơi ở Start Screen -> bấm trực tiếp PVE hoặc ARENA để vào trận ngay
     let selectedMode = 'pve';
     const modeButtons = document.querySelectorAll('.mode-btn');
     modeButtons.forEach((btn) => {
@@ -6957,6 +6955,7 @@
         selectedMode = btn.dataset.mode;
         modeButtons.forEach((b) => b.classList.toggle('selected', b.dataset.mode === selectedMode));
         refreshLobbyMeta();
+        startMatch();
       });
     });
 
@@ -7380,7 +7379,6 @@
       if (e.key === 'Enter' && GAME.status === 'menu') startMatch();
     });
 
-    document.getElementById('btnStart').addEventListener('click', startMatch);
     document.getElementById('btnRestart').addEventListener('click', startMatch);
     document.getElementById('btnBackMenu').addEventListener('click', () => {
       GAME.status = 'menu';
