@@ -2293,6 +2293,14 @@
           </div>
         </div>
 
+        <div class="guide-card" style="padding:10px 12px;border-color:rgba(56,189,248,0.28);">
+          <div class="guide-card-ico" style="width:36px;height:36px;font-size:18px;">📱</div>
+          <div id="guideMobileCard" class="guide-card-body">
+            <strong>Mobile / Touch Controls</strong>
+            <span><b style="color:#67e8f9">Touch & Drag</b> anywhere for Floating Joystick • <b style="color:#fde047">Auto-Aim</b> fires automatically • Tap <b style="color:#e2e8f0">🔧 Loadout</b> on top-right to sell spare gear.</span>
+          </div>
+        </div>
+
         <div class="guide-flow">
           <div class="guide-step">
             <div class="guide-step-num">STEP 1</div>
@@ -2863,6 +2871,9 @@
       setHtml('#guideKeyMove', 'Move Tank<small>Or Arrows / Touch Joystick</small>', 'Di chuyển xe<small>Hoặc Phím mũi tên / Cần ảo</small>');
       setHtml('#guideKeyInv', 'Loadout & Sell<small>Refund 50% Scrap anytime</small>', 'Khớp đồ & Bán<small>Hoàn 50% Phế Liệu mọi lúc</small>');
       setHtml('#guideKeyAim', 'Aim Mode<small>Auto-target or Cursor aim</small>', 'Chế độ ngắm<small>Tự động hoặc Ngắm chuột</small>');
+      setHtml('#guideMobileCard',
+        '<strong>Mobile / Touch Controls</strong><span><b style="color:#67e8f9">Touch & Drag</b> anywhere for Floating Joystick • <b style="color:#fde047">Auto-Aim</b> fires automatically • Tap <b style="color:#e2e8f0">🔧 Loadout</b> on top-right to sell spare gear.</span>',
+        '<strong>Điều Khiển Trên Điện Thoại (Mobile)</strong><span><b style="color:#67e8f9">Chạm & Vuốt</b> bất kỳ đâu để hiện Cần ảo • <b style="color:#fde047">Tự động ngắm bắn</b> • Bấm nút <b style="color:#e2e8f0">🔧 Khớp đồ</b> góc trên phải để bán vũ khí dư.</span>');
       const stepNums = document.querySelectorAll('#guidePanelControls .guide-step-num');
       if (stepNums[0]) stepNums[0].textContent = vi ? 'BƯỚC 1' : 'STEP 1';
       if (stepNums[1]) stepNums[1].textContent = vi ? 'BƯỚC 2' : 'STEP 2';
