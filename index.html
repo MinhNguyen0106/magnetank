@@ -2712,6 +2712,18 @@
             </div>
           </div>
         </div>
+        <div class="gfx-row">
+          <div id="gfxPreviewLabel" class="gfx-label">
+            🎧 Audition Tracks
+            <small>Preview each dynamic soundtrack live</small>
+          </div>
+          <div id="gfxMusicPreview" class="gfx-seg">
+            <button type="button" class="gfx-seg-btn active" data-preview="auto">Auto</button>
+            <button type="button" class="gfx-seg-btn" data-preview="lobby">Lobby</button>
+            <button type="button" class="gfx-seg-btn" data-preview="battle">Battle</button>
+            <button type="button" class="gfx-seg-btn" data-preview="boss">Boss</button>
+          </div>
+        </div>
       </div>
 
       <div class="gfx-presets">
@@ -2979,6 +2991,13 @@
         '🎵 Nhạc nền (BGM)<small>Nhạc synth động theo Sảnh chờ, Chiến đấu &amp; Boss</small>');
       setSel('#gfxMusicSeg [data-music="off"]', '🔇 Off', '🔇 Tắt');
       setSel('#gfxMusicSeg [data-music="on"]', '🎵 On', '🎵 Bật');
+      setHtml('#gfxPreviewLabel',
+        '🎧 Audition Tracks<small>Preview each dynamic soundtrack live</small>',
+        '🎧 Nghe thử nhạc<small>Chọn nhanh từng bản nhạc để nghe thử</small>');
+      setSel('#gfxMusicPreview [data-preview="auto"]', 'Auto', 'Tự động');
+      setSel('#gfxMusicPreview [data-preview="lobby"]', 'Lobby', 'Sảnh chờ');
+      setSel('#gfxMusicPreview [data-preview="battle"]', 'Battle', 'Chiến đấu');
+      setSel('#gfxMusicPreview [data-preview="boss"]', 'Boss', 'Boss');
       setHtml('[data-preset="low"]', '🚀 Ultra Smooth<small>Best for low-end PCs</small>', '🚀 Siêu mượt<small>Tốt nhất cho máy yếu</small>');
       setHtml('[data-preset="med"]', '⚖️ Balanced (Default)<small>Smooth 60 FPS & sharp</small>', '⚖️ Cân bằng (Mặc định)<small>Mượt 60 FPS, vẫn rõ nét</small>');
       setHtml('[data-preset="high"]', '✨ High (Strong PC)<small>2x Scale & Full particles</small>', '✨ Đẹp (Máy khỏe)<small>Scale 2x & Hạt đầy đủ</small>');
@@ -3403,12 +3422,19 @@
       musicEnabled: true,
       sfxVolume: 1,
       musicVolume: 0.85,
+      previewTrack: 'auto',
       musicGain: null,
+      musicDuck: null,
+      musicFilter: null,
+      reverbSend: null,
+      delaySend: null,
+      delayNode: null,
       masterComp: null,
       noiseBuffer: null,
       bgmTimer: null,
       nextNoteTime: 0,
       step: 0,
+      loopCount: 0,
       currentTrack: 'lobby',
       xpCombo: 0,
       lastXp: 0,
@@ -3446,23 +3472,89 @@
           const AC = window.AudioContext || window.webkitAudioContext;
           if (AC) {
             this.ctx = new AC();
+            const now = this.ctx.currentTime;
+            // Master Limiter giữ âm thanh dày, không rè
             this.masterComp = this.ctx.createDynamicsCompressor();
-            this.masterComp.threshold.setValueAtTime(-14, this.ctx.currentTime);
-            this.masterComp.knee.setValueAtTime(12, this.ctx.currentTime);
-            this.masterComp.ratio.setValueAtTime(6, this.ctx.currentTime);
-            this.masterComp.attack.setValueAtTime(0.005, this.ctx.currentTime);
-            this.masterComp.release.setValueAtTime(0.15, this.ctx.currentTime);
+            this.masterComp.threshold.setValueAtTime(-12, now);
+            this.masterComp.knee.setValueAtTime(10, now);
+            this.masterComp.ratio.setValueAtTime(6, now);
+            this.masterComp.attack.setValueAtTime(0.004, now);
+            this.masterComp.release.setValueAtTime(0.15, now);
             this.masterComp.connect(this.ctx.destination);
 
             this.musicGain = this.ctx.createGain();
             this.musicGain.gain.value = (this.muted || !this.musicEnabled) ? 0 : 0.85 * this.musicVolume;
             this.musicGain.connect(this.masterComp);
-            // Buffer nhiễu trắng dùng chung cho hi-hat & snare của nhạc nền
-            const len = Math.floor(this.ctx.sampleRate * 0.25);
-            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-            const data = buf.getChannelData(0);
-            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-            this.noiseBuffer = buf;
+
+            // Sidechain Duck Bus (nhún theo Kick & tiếng nổ lớn)
+            this.musicDuck = this.ctx.createGain();
+            this.musicDuck.gain.value = 1.0;
+            this.musicDuck.connect(this.musicGain);
+
+            // Bộ lọc chuyển động chậm (0.045 Hz LFO) giúp nhạc không bị tĩnh
+            this.musicFilter = this.ctx.createBiquadFilter();
+            this.musicFilter.type = 'lowpass';
+            this.musicFilter.frequency.setValueAtTime(7600, now);
+            this.musicFilter.connect(this.musicDuck);
+            const lfo = this.ctx.createOscillator();
+            const lfoGain = this.ctx.createGain();
+            lfo.type = 'sine';
+            lfo.frequency.setValueAtTime(0.045, now);
+            lfoGain.gain.setValueAtTime(1400, now);
+            lfo.connect(lfoGain);
+            lfoGain.connect(this.musicFilter.frequency);
+            lfo.start(now);
+
+            // Buffer nhiễu trắng 2 giây dùng chung cho trống
+            const nLen = Math.floor(this.ctx.sampleRate * 2.0);
+            const nBuf = this.ctx.createBuffer(1, nLen, this.ctx.sampleRate);
+            const nData = nBuf.getChannelData(0);
+            for (let i = 0; i < nLen; i++) nData[i] = Math.random() * 2 - 1;
+            this.noiseBuffer = nBuf;
+
+            // Procedural Stereo Reverb (1.3s + 12ms pre-delay + Lowpass wet)
+            const irLen = Math.floor(this.ctx.sampleRate * 1.3);
+            const preDelay = Math.floor(this.ctx.sampleRate * 0.012);
+            const irBuf = this.ctx.createBuffer(2, irLen, this.ctx.sampleRate);
+            for (let ch = 0; ch < 2; ch++) {
+              const chData = irBuf.getChannelData(ch);
+              for (let i = preDelay; i < irLen; i++) {
+                const k = (i - preDelay) / (irLen - preDelay);
+                chData[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 2.7);
+              }
+            }
+            const convolver = this.ctx.createConvolver();
+            convolver.buffer = irBuf;
+            const revLp = this.ctx.createBiquadFilter();
+            revLp.type = 'lowpass';
+            revLp.frequency.setValueAtTime(4200, now);
+            const revWet = this.ctx.createGain();
+            revWet.gain.value = 0.28;
+            this.reverbSend = this.ctx.createGain();
+            this.reverbSend.gain.value = 1.0;
+            this.reverbSend.connect(convolver);
+            convolver.connect(revLp);
+            revLp.connect(revWet);
+            revWet.connect(this.musicDuck);
+
+            // Tempo-Synced Filtered Delay (nhịp chấm dôi 0.75 * beat)
+            this.delayNode = this.ctx.createDelay(1.0);
+            this.delayNode.delayTime.setValueAtTime(0.357, now);
+            const delFb = this.ctx.createGain();
+            delFb.gain.value = 0.26;
+            const delLp = this.ctx.createBiquadFilter();
+            delLp.type = 'lowpass';
+            delLp.frequency.setValueAtTime(2600, now);
+            const delWet = this.ctx.createGain();
+            delWet.gain.value = 0.26;
+            this.delaySend = this.ctx.createGain();
+            this.delaySend.gain.value = 1.0;
+            this.delaySend.connect(this.delayNode);
+            this.delayNode.connect(delLp);
+            delLp.connect(delFb);
+            delFb.connect(this.delayNode);
+            delLp.connect(delWet);
+            delWet.connect(this.musicDuck);
           }
         }
         if (this.ctx && this.ctx.state === 'suspended') {
@@ -3497,15 +3589,35 @@
         this.init();
         this.updateMusicVolume();
       },
+      setPreviewTrack(track) {
+        this.previewTrack = track || 'auto';
+        this.step = 0;
+        this.loopCount = 0;
+        if (this.previewTrack !== 'auto') {
+          this.musicEnabled = true;
+          this.muted = false;
+          this.init();
+        }
+        this.updateMusicVolume();
+      },
       updateMusicVolume() {
         if (!this.ctx || !this.musicGain) return;
         const t = this.ctx.currentTime;
-        const pausedInModal = typeof GAME !== 'undefined' && ['mut', 'inv', 'chest', 'settings'].includes(GAME.status);
+        const pausedInModal = this.previewTrack === 'auto' && typeof GAME !== 'undefined' && ['mut', 'inv', 'chest', 'settings'].includes(GAME.status);
         const base = pausedInModal ? 0.38 : 0.85;
         const target = (this.muted || !this.musicEnabled || document.hidden) ? 0 : base * this.musicVolume;
         this.musicGain.gain.setTargetAtTime(target, t, 0.08);
       },
+      triggerDuck(t, depth = 0.44, release = 0.14) {
+        if (!this.musicDuck) return;
+        const g = this.musicDuck.gain;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(Math.max(0.2, g.value), t);
+        g.setTargetAtTime(depth, t, 0.012);
+        g.setTargetAtTime(1.0, t + 0.03, release / 3);
+      },
       getTrackState() {
+        if (this.previewTrack && this.previewTrack !== 'auto') return this.previewTrack;
         if (typeof GAME === 'undefined') return 'lobby';
         if (GAME.status === 'gameover') return 'gameover';
         const inMatch = typeof ui !== 'undefined' && ui.start && ui.start.classList.contains('hidden');
@@ -3516,7 +3628,7 @@
       startBGM() {
         if (this.bgmTimer || !this.ctx) return;
         this.nextNoteTime = this.ctx.currentTime + 0.06;
-        this.bgmTimer = setInterval(() => this.tickBGM(), 45);
+        this.bgmTimer = setInterval(() => this.tickBGM(), 40);
       },
       tickBGM() {
         if (!this.ctx || this.ctx.state !== 'running' || document.hidden) return;
@@ -3529,135 +3641,350 @@
         if (track !== this.currentTrack) {
           this.currentTrack = track;
           this.step = 0;
+          this.loopCount = 0;
         }
-        const bpm = track === 'boss' ? 138 : (track === 'battle' ? 128 : (track === 'gameover' ? 84 : 108));
+        const bpm = track === 'boss' ? 138 : (track === 'battle' ? 126 : (track === 'gameover' ? 84 : 104));
         const secPer16th = 60 / bpm / 4;
+        if (this.delayNode) {
+          const dotted8th = (60 / bpm) * 0.75;
+          this.delayNode.delayTime.setTargetAtTime(Math.min(0.95, dotted8th), this.ctx.currentTime, 0.05);
+        }
+        // Bar-aligned tab-throttle recovery: tránh dồn nốt liên thanh khi chuyển tab
         if (this.nextNoteTime < this.ctx.currentTime - 0.25) {
+          const rem = 16 - (this.step % 16);
+          this.step = (this.step + rem) % 256;
           this.nextNoteTime = this.ctx.currentTime + 0.05;
         }
-        while (this.nextNoteTime < this.ctx.currentTime + 0.14) {
+        while (this.nextNoteTime < this.ctx.currentTime + 0.16) {
           this.scheduleStep(this.step, this.nextNoteTime, track, secPer16th);
           this.nextNoteTime += secPer16th;
-          this.step = (this.step + 1) % 64;
+          this.step++;
+          if (this.step >= 256) {
+            this.step = 0;
+            this.loopCount++;
+          }
         }
       },
-      playKick(t, vol = 0.52) {
+      playKick(t, vol = 0.56, duck = true) {
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(128, t);
-        osc.frequency.exponentialRampToValueAtTime(38, t + 0.12);
+        osc.frequency.setValueAtTime(132, t);
+        osc.frequency.exponentialRampToValueAtTime(44, t + 0.075);
         g.gain.setValueAtTime(vol, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
         osc.connect(g); g.connect(this.musicGain);
-        osc.start(t); osc.stop(t + 0.16);
+        osc.onended = () => { osc.disconnect(); g.disconnect(); };
+        osc.start(t); osc.stop(t + 0.17);
+        // Transient click 20ms giúp tiếng kick rõ trên loa laptop
+        if (this.noiseBuffer) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(2200, t);
+          const cg = this.ctx.createGain();
+          cg.gain.setValueAtTime(vol * 0.28, t);
+          cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.022);
+          src.connect(lp); lp.connect(cg); cg.connect(this.musicGain);
+          src.onended = () => { src.disconnect(); lp.disconnect(); cg.disconnect(); };
+          src.start(t, Math.random() * 1.5, 0.025);
+        }
+        if (duck) this.triggerDuck(t, 0.44, 0.14);
       },
-      playSnare(t, vol = 0.22) {
+      playSnare(t, vol = 0.24, revAmount = 0.65) {
         if (!this.noiseBuffer) return;
         const src = this.ctx.createBufferSource();
         src.buffer = this.noiseBuffer;
-        const hp = this.ctx.createBiquadFilter();
-        hp.type = 'bandpass';
-        hp.frequency.setValueAtTime(1750, t);
-        hp.Q.value = 0.9;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1900, t);
+        bp.Q.value = 0.85;
         const g = this.ctx.createGain();
         g.gain.setValueAtTime(vol, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
-        src.connect(hp); hp.connect(g); g.connect(this.musicGain);
-        src.start(t); src.stop(t + 0.12);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+        src.connect(bp); bp.connect(g); g.connect(this.musicDuck || this.musicGain);
+        if (this.reverbSend && revAmount > 0) {
+          const rg = this.ctx.createGain();
+          rg.gain.value = revAmount;
+          g.connect(rg); rg.connect(this.reverbSend);
+        }
+        src.onended = () => { src.disconnect(); bp.disconnect(); g.disconnect(); };
+        src.start(t, Math.random() * 1.5, 0.15);
       },
-      playHat(t, open = false, vol = 0.09) {
+      playHat(t, open = false, vol = 0.085) {
         if (!this.noiseBuffer) return;
         const src = this.ctx.createBufferSource();
         src.buffer = this.noiseBuffer;
         const hp = this.ctx.createBiquadFilter();
         hp.type = 'highpass';
-        hp.frequency.setValueAtTime(6500, t);
-        const dur = open ? 0.11 : 0.038;
+        hp.frequency.setValueAtTime(6400, t);
+        const dur = open ? 0.13 : 0.04;
         const g = this.ctx.createGain();
         g.gain.setValueAtTime(vol, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        src.connect(hp); hp.connect(g); g.connect(this.musicGain);
-        src.start(t); src.stop(t + dur + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(hp); hp.connect(g); g.connect(this.musicDuck || this.musicGain);
+        src.onended = () => { src.disconnect(); hp.disconnect(); g.disconnect(); };
+        src.start(t, Math.random() * 1.5, dur + 0.01);
       },
-      playSynthNote(t, freq, dur, type, cutoff, vol) {
+      playSubBass(t, freq, dur, vol = 0.26) {
         if (!freq) return;
         const osc = this.ctx.createOscillator();
-        const flt = this.ctx.createBiquadFilter();
         const g = this.ctx.createGain();
-        osc.type = type;
+        osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, t);
-        flt.type = 'lowpass';
-        flt.frequency.setValueAtTime(cutoff, t);
-        flt.frequency.exponentialRampToValueAtTime(Math.max(220, cutoff * 0.45), t + dur);
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(vol, t + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        osc.connect(flt); flt.connect(g); g.connect(this.musicGain);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g); g.connect(this.musicDuck || this.musicGain);
+        osc.onended = () => { osc.disconnect(); g.disconnect(); };
         osc.start(t); osc.stop(t + dur + 0.02);
+      },
+      playUnisonSynth(t, freq, dur, type, cutoffStart, cutoffEnd, vol, detuneCents = 9, fxSend = false) {
+        if (!freq) return;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.Q.value = 1.4;
+        flt.frequency.setValueAtTime(cutoffStart, t);
+        flt.frequency.exponentialRampToValueAtTime(Math.max(180, cutoffEnd), t + dur);
+
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.014);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        osc1.type = type; osc2.type = type;
+        osc1.frequency.setValueAtTime(freq, t);
+        osc2.frequency.setValueAtTime(freq, t);
+        osc1.detune.setValueAtTime(-detuneCents, t);
+        osc2.detune.setValueAtTime(detuneCents, t);
+        const og = this.ctx.createGain();
+        og.gain.value = 0.5;
+        osc1.connect(og); osc2.connect(og);
+        og.connect(flt); flt.connect(g);
+        g.connect(this.musicFilter || this.musicDuck || this.musicGain);
+        if (fxSend) {
+          if (this.delaySend) g.connect(this.delaySend);
+          if (this.reverbSend) g.connect(this.reverbSend);
+        }
+        osc2.onended = () => { osc1.disconnect(); osc2.disconnect(); og.disconnect(); flt.disconnect(); g.disconnect(); };
+        osc1.start(t); osc2.start(t);
+        osc1.stop(t + dur + 0.02); osc2.stop(t + dur + 0.02);
+      },
+      playFMBell(t, freq, dur, ratio = 2.01, modIndex = 1.6, vol = 0.14, sendDelay = true) {
+        if (!freq) return;
+        const mod = this.ctx.createOscillator();
+        const modGain = this.ctx.createGain();
+        const car = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        mod.type = 'sine'; car.type = 'sine';
+        mod.frequency.setValueAtTime(freq * ratio, t);
+        car.frequency.setValueAtTime(freq, t);
+        modGain.gain.setValueAtTime(freq * modIndex, t);
+        modGain.gain.exponentialRampToValueAtTime(1, t + dur * 0.7);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        mod.connect(modGain); modGain.connect(car.frequency);
+        car.connect(g);
+        g.connect(this.musicFilter || this.musicDuck || this.musicGain);
+        if (sendDelay && this.delaySend) g.connect(this.delaySend);
+        if (this.reverbSend) g.connect(this.reverbSend);
+        car.onended = () => { mod.disconnect(); modGain.disconnect(); car.disconnect(); g.disconnect(); };
+        mod.start(t); car.start(t);
+        mod.stop(t + dur + 0.02); car.stop(t + dur + 0.02);
+      },
+      playPadChord(t, freqs, dur, cutoff = 1200, vol = 0.09) {
+        const hpf = this.ctx.createBiquadFilter();
+        hpf.type = 'highpass';
+        hpf.frequency.setValueAtTime(160, t);
+        const lpf = this.ctx.createBiquadFilter();
+        lpf.type = 'lowpass';
+        lpf.frequency.setValueAtTime(cutoff, t);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + dur * 0.18);
+        g.gain.setValueAtTime(vol * 0.85, t + dur * 0.75);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        hpf.connect(lpf); lpf.connect(g);
+        g.connect(this.musicFilter || this.musicDuck || this.musicGain);
+        if (this.reverbSend) g.connect(this.reverbSend);
+        const oscs = [];
+        freqs.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(f, t);
+          osc.detune.setValueAtTime((idx % 2 === 0 ? -7 : 7), t);
+          osc.connect(hpf);
+          osc.start(t);
+          osc.stop(t + dur + 0.03);
+          oscs.push(osc);
+        });
+        if (oscs.length) {
+          oscs[oscs.length - 1].onended = () => {
+            oscs.forEach(o => o.disconnect());
+            hpf.disconnect(); lpf.disconnect(); g.disconnect();
+          };
+        }
       },
       scheduleStep(step, t, track, stepDur) {
         const s16 = step % 16;
-        const bar = Math.floor(step / 16);
-        if (track === 'gameover') {
-          // Pad trầm lắng khi kết thúc trận
-          const padRoots = [146.83, 130.81, 116.54, 110.0];
-          if (s16 === 0) {
-            const root = padRoots[bar];
-            this.playSynthNote(t, root, stepDur * 14, 'triangle', 650, 0.22);
-            this.playSynthNote(t, root * 1.5, stepDur * 14, 'sine', 900, 0.12);
-          }
-          return;
-        }
-        if (track === 'lobby') {
-          // Nhạc sảnh chờ Synthwave D-minor êm ái nhưng rõ nét
-          const roots = [146.83, 174.61, 196.0, 233.08]; // D3, F3, G3, Bb3 (rõ trên loa laptop)
-          const root = roots[bar];
-          if (s16 === 0) this.playSynthNote(t, root * 0.5, stepDur * 14, 'sawtooth', 620, 0.3);
-          if (s16 === 8) this.playSynthNote(t, root, stepDur * 6, 'triangle', 900, 0.22);
-          const arpMults = [2, 3, 2.4, 4, 3, 2.4, 2, 3];
-          if (step % 2 === 0) {
-            const m = arpMults[(step >> 1) % arpMults.length];
-            this.playSynthNote(t, root * m, stepDur * 1.8, 'triangle', 2400, 0.2);
-          }
-          if (s16 === 0) this.playKick(t, 0.38);
-          if (s16 % 4 === 2) this.playHat(t, false, 0.08);
-          return;
-        }
-        if (track === 'battle') {
-          // Nhạc chiến đấu 128 BPM: Bassline 16th + Trống 4-on-the-floor + Lead 4 ô nhịp
-          const bassRoots = [73.42, 58.27, 65.41, 55.0]; // D2, Bb1, C2, A1
-          const root = bassRoots[bar];
-          const bassOct = (s16 % 4 === 2 || s16 % 4 === 3) ? root * 2 : root;
-          if (s16 % 2 === 0 || s16 === 15) {
-            this.playSynthNote(t, bassOct, stepDur * 1.5, 'sawtooth', 760, 0.24);
-          }
-          if (s16 % 4 === 0) this.playKick(t, 0.5);
-          if (s16 === 4 || s16 === 12) this.playSnare(t, 0.22);
-          if (s16 % 2 === 1) this.playHat(t, s16 === 11, s16 === 11 ? 0.11 : 0.075);
+        const bar = Math.floor(step / 16); // 0..15 (16 ô nhịp)
+        const cycle = this.loopCount & 3;
+        const isSectionB = bar >= 8;
+        const isFillBar = (bar & 3) === 3;
 
-          // Giai điệu Lead Arcade (D5=587.33, F5=698.46, G5=783.99, A5=880, Bb5=932.33, C6=1046.5, E5=659.25)
-          const leadBars = [
-            [587.33, 0, 698.46, 0, 880.0, 0, 783.99, 0, 698.46, 0, 659.25, 0, 587.33, 0, 0, 0],
-            [466.16, 0, 587.33, 0, 698.46, 0, 880.0, 0, 783.99, 0, 698.46, 0, 587.33, 0, 0, 0],
-            [523.25, 0, 659.25, 0, 783.99, 0, 1046.5, 0, 880.0, 0, 783.99, 0, 659.25, 0, 0, 0],
-            [880.0, 0, 783.99, 698.46, 659.25, 0, 587.33, 0, 659.25, 0, 698.46, 0, 880.0, 0, 1046.5, 0]
+        if (track === 'gameover') {
+          const padChords = [
+            [130.81, 155.56, 196.0], // Cm
+            [103.83, 130.81, 155.56], // Ab
+            [116.54, 146.83, 174.61], // Bb
+            [98.0, 123.47, 146.83] // G
           ];
-          const note = leadBars[bar][s16];
-          if (note) this.playSynthNote(t, note, stepDur * 2.2, 'square', 2300, 0.12);
+          if (s16 === 0 && bar % 2 === 0) {
+            this.playPadChord(t, padChords[(bar >> 1) % 4], stepDur * 30, 820, 0.11);
+          }
           return;
         }
-        // Track 'boss': 138 BPM D Phrygian dồn dập
-        const bossRoots = [73.42, 77.78, 98.0, 82.41]; // D2, Eb2, G2, E2
-        const root = bossRoots[bar];
-        const bFreq = (s16 % 2 === 1) ? root * 2 : root;
-        this.playSynthNote(t, bFreq, stepDur * 1.15, 'sawtooth', 980, 0.25);
-        if (s16 % 4 === 0 || (bar % 2 === 1 && s16 === 14)) this.playKick(t, 0.56);
-        if (s16 === 4 || s16 === 12) this.playSnare(t, 0.26);
-        this.playHat(t, s16 % 4 === 2, 0.08);
-        const bossLead = [587.33, 0, 622.25, 0, 739.99, 0, 880.0, 0, 932.33, 0, 880.0, 0, 739.99, 622.25, 587.33, 0];
-        const ln = bossLead[s16];
-        if (ln) this.playSynthNote(t, ln * (bar === 3 ? 1.122 : 1), stepDur * 1.9, 'sawtooth', 2900, 0.14);
+
+        if (track === 'lobby') {
+          // 104 BPM — Synthwave C-minor 16 ô nhịp (A: Cm-Ab-Bb-Fm | B: Ab-Bb-Cm-G7)
+          const chordsA = [
+            [261.63, 311.13, 392.0],       // Cm
+            [207.65, 261.63, 311.13, 392], // Abmaj7
+            [233.08, 293.66, 349.23],      // Bb
+            [174.61, 207.65, 261.63]       // Fm
+          ];
+          const chordsB = [
+            [207.65, 261.63, 311.13, 392], // Abmaj7
+            [233.08, 293.66, 349.23],      // Bb
+            [261.63, 311.13, 392.0],       // Cm
+            [196.0, 246.94, 293.66]        // G
+          ];
+          const roots = isSectionB ? [103.83, 116.54, 130.81, 98.0] : [130.81, 103.83, 116.54, 87.31];
+          const chord = (isSectionB ? chordsB : chordsA)[bar % 4];
+          const root = roots[bar % 4];
+
+          if (s16 === 0) {
+            const padCut = isSectionB ? 1650 : (cycle % 2 === 0 ? 1100 : 1380);
+            this.playPadChord(t, chord, stepDur * 15.5, padCut, 0.085);
+            this.playSubBass(t, root * 0.5, stepDur * 12, 0.24);
+          }
+          if (s16 === 6 || s16 === 12) this.playSubBass(t, root, stepDur * 3.5, 0.14);
+
+          // Arp chuông FM từ trường — đổi 2 nốt cuối ở ô nhịp 2 và 6 để không bị lặp đơn điệu
+          if (step % 2 === 0) {
+            const idx = (s16 >> 1) % 8;
+            const arpOrder = (bar % 4 === 1 || bar % 4 === 3) ? [0, 1, 2, 1, 0, 2, 1, 2] : [0, 1, 2, 0, 1, 2, 2, 1];
+            const baseFreq = chord[arpOrder[idx] % chord.length];
+            const mult = (isSectionB && (cycle & 1) && idx >= 4) ? 2 : 1;
+            this.playFMBell(t, baseFreq * mult, stepDur * 2.2, 2.01, 1.3, 0.11, true);
+          }
+          if (s16 === 0 || (isSectionB && s16 === 10)) this.playKick(t, 0.34, true);
+          if (isSectionB && s16 === 8) this.playSnare(t, 0.13, 0.75);
+          if (s16 % 4 === 2) this.playHat(t, isSectionB && s16 === 14, 0.055);
+          return;
+        }
+
+        if (track === 'battle') {
+          // 126 BPM — 16 ô nhịp A-B-A-C + 4 chu kỳ phối khí
+          // Đoạn A (0..7): Cm - Ab - Bb - Gm | Cm - Ab - Bb - G
+          // Đoạn B (8..15): Ab - Bb - Cm - Eb | Ab - Fm - Gsus4 - G
+          const rootsA = [65.41, 51.91, 58.27, 49.0, 65.41, 51.91, 58.27, 49.0];
+          const rootsB = [51.91, 58.27, 65.41, 77.78, 51.91, 43.65, 49.0, 49.0];
+          const root = isSectionB ? rootsB[bar - 8] : rootsA[bar];
+
+          // Sub-bass sạch + Mid-bass detuned tạo lực
+          if (s16 === 0 || s16 === 8) this.playSubBass(t, root, stepDur * 6.5, 0.25);
+          const bassHit = isSectionB ? (s16 % 3 === 0 || s16 === 14) : (s16 % 2 === 0 || s16 === 15);
+          if (bassHit) {
+            const oct = (s16 % 4 >= 2) ? root * 2 : root;
+            this.playUnisonSynth(t, oct, stepDur * 1.5, 'sawtooth', 1100, 260, 0.18, 7, false);
+          }
+
+          // Trống 4-on-the-floor + Drum Fill ở ô nhịp thứ 4, 8, 12, 16
+          if (isFillBar && s16 >= 12) {
+            if (s16 === 12 || s16 === 14) this.playSnare(t, 0.24, 0.7);
+            if (s16 === 13 || s16 === 15) this.playKick(t, 0.45, false);
+          } else {
+            if (s16 % 4 === 0) this.playKick(t, 0.56, true);
+            if (s16 === 4 || s16 === 12) this.playSnare(t, 0.22, 0.65);
+          }
+          if (s16 % 2 === 1) {
+            const accent = (bar & 1) ? (s16 === 11) : (s16 === 7 || s16 === 15);
+            this.playHat(t, accent, accent ? 0.11 : 0.068);
+          }
+
+          // Pad nền nâng chiều sâu ở đầu mỗi 2 ô nhịp
+          if (s16 === 0 && (bar % 2 === 0)) {
+            const padF = [root * 4, root * 4.757, root * 6]; // hợp âm thứ/trưởng theo root
+            this.playPadChord(t, padF, stepDur * 28, isSectionB ? 1600 : 1050, 0.065);
+          }
+
+          // Giai điệu Lead 16 ô nhịp: Statement -> Answer -> Lift -> Resolve
+          // C5=523.25, D5=587.33, Eb5=622.25, F5=698.46, G5=783.99, Ab5=830.61, Bb5=932.33, C6=1046.5
+          const melodyA = [
+            [523.25, 0, 622.25, 0, 783.99, 0, 698.46, 0, 622.25, 0, 587.33, 0, 523.25, 0, 0, 0],
+            [415.30, 0, 523.25, 0, 622.25, 0, 783.99, 0, 698.46, 0, 622.25, 0, 587.33, 0, 0, 0],
+            [466.16, 0, 587.33, 0, 698.46, 0, 932.33, 0, 783.99, 0, 698.46, 0, 622.25, 0, 0, 0],
+            [783.99, 0, 698.46, 622.25, 587.33, 0, 523.25, 0, 587.33, 0, 622.25, 0, 783.99, 0, 0, 0],
+            [523.25, 0, 783.99, 0, 932.33, 0, 783.99, 0, 698.46, 0, 622.25, 0, 587.33, 0, 622.25, 0],
+            [830.61, 0, 783.99, 0, 698.46, 0, 622.25, 0, 587.33, 0, 622.25, 0, 698.46, 0, 0, 0],
+            [932.33, 0, 783.99, 0, 698.46, 0, 622.25, 0, 783.99, 0, 932.33, 0, 1046.5, 0, 0, 0],
+            [987.77, 0, 783.99, 0, 698.46, 0, 587.33, 0, 783.99, 0, 987.77, 0, 1046.5, 0, 987.77, 0]
+          ];
+          const melodyB = [
+            [830.61, 0, 0, 783.99, 0, 0, 622.25, 0, 523.25, 0, 622.25, 0, 783.99, 0, 0, 0],
+            [932.33, 0, 0, 783.99, 0, 0, 698.46, 0, 587.33, 0, 698.46, 0, 932.33, 0, 0, 0],
+            [1046.5, 0, 932.33, 0, 783.99, 0, 622.25, 0, 523.25, 0, 622.25, 0, 783.99, 0, 932.33, 0],
+            [783.99, 0, 622.25, 0, 523.25, 0, 622.25, 0, 783.99, 0, 932.33, 0, 1046.5, 0, 0, 0],
+            [830.61, 0, 783.99, 0, 622.25, 0, 523.25, 0, 622.25, 0, 783.99, 0, 830.61, 0, 0, 0],
+            [698.46, 0, 622.25, 0, 523.25, 0, 415.30, 0, 523.25, 0, 622.25, 0, 698.46, 0, 0, 0],
+            [783.99, 0, 698.46, 0, 587.33, 0, 493.88, 0, 587.33, 0, 698.46, 0, 783.99, 0, 932.33, 0],
+            [987.77, 0, 932.33, 0, 783.99, 0, 698.46, 0, 587.33, 0, 698.46, 0, 783.99, 0, 987.77, 0]
+          ];
+          const note = isSectionB ? melodyB[bar - 8][s16] : melodyA[bar][s16];
+          if (note) {
+            const leadType = cycle === 2 ? 'square' : 'sawtooth';
+            const leadCut = cycle === 3 ? 3400 : 2400;
+            this.playUnisonSynth(t, note, stepDur * 2.5, leadType, leadCut, 900, 0.13, 11, true);
+            if (cycle === 1 || cycle === 3) {
+              this.playFMBell(t, note * (cycle === 3 ? 2 : 1), stepDur * 2.0, 2.01, 1.4, 0.065, true);
+            }
+          }
+          // Arp lấp khoảng trống ở chu kỳ 1 & 3
+          if ((cycle & 1) && s16 % 4 === 2 && !note) {
+            this.playFMBell(t, root * 4, stepDur * 1.4, 3.01, 1.1, 0.055, true);
+          }
+          return;
+        }
+
+        // Track 'boss': 138 BPM — D Phrygian / Neapolitan bII (Dm - Eb - Gm - A7) 16 ô nhịp
+        const bossRoots = [73.42, 77.78, 98.0, 55.0, 73.42, 77.78, 87.31, 55.0];
+        const bRoot = bossRoots[bar % 8];
+        if (s16 === 0 || s16 === 8) this.playSubBass(t, bRoot, stepDur * 5, 0.28);
+        const bFreq = (s16 % 2 === 1) ? bRoot * 2 : bRoot;
+        this.playUnisonSynth(t, bFreq, stepDur * 1.2, 'sawtooth', 1450, 320, 0.19, 8, false);
+
+        if (isFillBar && s16 >= 10) {
+          if (s16 % 2 === 0) this.playSnare(t, 0.28, 0.75);
+          if (s16 % 2 === 1) this.playKick(t, 0.52, false);
+        } else {
+          if (s16 % 4 === 0 || ((bar & 1) && s16 === 14)) this.playKick(t, 0.6, true);
+          if (s16 === 4 || s16 === 12) this.playSnare(t, 0.25, 0.7);
+        }
+        this.playHat(t, s16 % 4 === 2, 0.075);
+
+        const bossRiffA = [587.33, 0, 622.25, 0, 739.99, 0, 880.0, 0, 932.33, 0, 880.0, 0, 739.99, 622.25, 587.33, 0];
+        const bossRiffB = [880.0, 0, 932.33, 0, 1174.66, 0, 1046.5, 0, 932.33, 0, 880.0, 0, 739.99, 0, 880.0, 0];
+        const ln = (isSectionB ? bossRiffB : bossRiffA)[s16];
+        if (ln) {
+          const shift = (bar % 4 === 3) ? 1.122 : 1;
+          this.playUnisonSynth(t, ln * shift, stepDur * 2.0, 'sawtooth', 3200, 1100, 0.14, 14, true);
+          if (cycle & 1) this.playFMBell(t, ln * shift * 2, stepDur * 1.5, 2.01, 1.8, 0.06, true);
+        }
       },
       tone(f1, f2, dur, type = 'sine', vol = 0.06) {
         if (this.muted || !this.ctx || this.sfxVolume <= 0) return;
@@ -8214,6 +8541,10 @@
     // Sự kiện nút bấm
     function startMatch() {
       AUDIO.init();
+      if (AUDIO.previewTrack !== 'auto') {
+        AUDIO.setPreviewTrack('auto');
+        syncMuteButtons();
+      }
       const name = document.getElementById('playerNameInput').value.trim() || 'Tanker';
       GAME.reset(name, selectedMode);
       GAME.status = 'playing';
@@ -8254,6 +8585,13 @@
       const musPct = Math.round(AUDIO.musicVolume * 100);
       if (musSlider) musSlider.value = musPct;
       if (musVal) musVal.textContent = musPct + '%';
+
+      const prevSeg = document.getElementById('gfxMusicPreview');
+      if (prevSeg) {
+        prevSeg.querySelectorAll('.gfx-seg-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.preview === AUDIO.previewTrack);
+        });
+      }
     }
 
     function refreshLobbyMeta() {
@@ -8742,6 +9080,13 @@
         syncMuteButtons();
       });
     }
+
+    document.querySelectorAll('#gfxMusicPreview .gfx-seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        AUDIO.setPreviewTrack(btn.dataset.preview);
+        syncMuteButtons();
+      });
+    });
 
     // Mở khóa Web Audio trên các sự kiện user activation hợp lệ (click / touchend / keydown)
     const unlockAudio = () => {
