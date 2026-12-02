@@ -3561,6 +3561,7 @@
           g.val = Math.ceil(totalVal / count);
           g.col = col;
           g.magTo = null;
+          g.life = 28;
         });
       }
     }
@@ -3574,6 +3575,7 @@
           s.vy = (Math.random() - 0.5) * 110;
           s.val = Math.max(1, Math.ceil(totalVal / count));
           s.magTo = null;
+          s.life = 28;
         });
       }
     }
@@ -3672,7 +3674,7 @@
       const xpReward = (65 + bot.level * 22) * (bot.isNemesis ? 2 : 1);
       spawnXP(bot.x, bot.y, xpReward, bot.isNemesis ? 8 : 5, bot.isNemesis ? '#fde047' : '#f0abfc');
 
-      const botScrap = (16 + bot.level * 4) * (bot.isNemesis ? 2 : 1);
+      const botScrap = (16 + bot.level * 4) * (bot.isNemesis ? 2 : 1) + Math.min(40, Math.floor((bot.scrap || 0) * 0.5));
       spawnScrap(bot.x, bot.y, botScrap, 4);
 
       // CƠ CHẾ CƯỚP ĐỒ: Rụng 2-4 mô-đun đang gắn trên đối thủ (gồm cả Drone) ra đất!
@@ -4524,11 +4526,26 @@
         );
 
         // 4. Tìm bộ phận rơi ngon ở gần nếu còn khớp trống
-        let targetDrop = null, bestDropD = 380;
+        let targetDrop = null, bestDropD = 520;
         for (let i = 0; i < GAME.drops.length; i++) {
           const dm = GAME.drops[i];
           const d = Math.hypot(dm.x - bot.x, dm.y - bot.y);
           if (d < bestDropD && canMagnetize(bot, dm.type, dm.tier)) { bestDropD = d; targetDrop = dm; }
+        }
+
+        // 4b. Tìm Phế Liệu hoặc Ngọc XP gần để chạy lại nhặt
+        let targetLoot = null, bestLootD = 320;
+        if (!targetDrop && !targetHeal) {
+          for (let i = 0; i < POOLS.scraps.active.length; i++) {
+            const s = POOLS.scraps.active[i];
+            const d = Math.hypot(s.x - bot.x, s.y - bot.y);
+            if (d < bestLootD) { bestLootD = d; targetLoot = s; }
+          }
+          for (let i = 0; i < POOLS.xp.active.length; i++) {
+            const g = POOLS.xp.active[i];
+            const d = Math.hypot(g.x - bot.x, g.y - bot.y);
+            if (d < bestLootD) { bestLootD = d; targetLoot = g; }
+          }
         }
 
         if (targetHeal) {
@@ -4546,6 +4563,8 @@
         } else if (p && distToPlayer < 360 && bot.level + 2 <= p.level) {
           // Yếu hơn người chơi nhiều thì né lùi
           bot.aiAngle = Math.atan2(bot.y - p.y, bot.x - p.x) + (Math.random() - 0.5) * 0.5;
+        } else if (targetLoot) {
+          bot.aiAngle = Math.atan2(targetLoot.y - bot.y, targetLoot.x - bot.x);
         } else {
           bot.aiAngle += (Math.random() - 0.5) * 1.25;
         }
@@ -5464,13 +5483,15 @@
       const pXpRad = CONFIG.XP_MAGNET * (1 + p.mut.magnet * 0.6) * techMagMult;
       for (let i = POOLS.xp.active.length - 1; i >= 0; i--) {
         const g = POOLS.xp.active[i];
+        g.life -= dt;
         let collector = g.magTo;
         if (!collector) {
+          if (g.life <= 0) { POOLS.xp.release(i); continue; }
           const dp = Math.hypot(p.x - g.x, p.y - g.y);
           if (dp < pXpRad) collector = p;
           else {
             for (let k = 0; k < GAME.bots.length; k++) {
-              if (Math.hypot(GAME.bots[k].x - g.x, GAME.bots[k].y - g.y) < 120) { collector = GAME.bots[k]; break; }
+              if (Math.hypot(GAME.bots[k].x - g.x, GAME.bots[k].y - g.y) < 145) { collector = GAME.bots[k]; break; }
             }
           }
         }
@@ -5489,18 +5510,33 @@
         }
       }
 
-      // 6b. Hút Phế Liệu (Scrap) vật lý rơi trên đất
+      // 6b. Hút Phế Liệu (Scrap) vật lý rơi trên đất (cả Người chơi & Bot)
       for (let i = POOLS.scraps.active.length - 1; i >= 0; i--) {
         const s = POOLS.scraps.active[i];
-        const dp = Math.hypot(p.x - s.x, p.y - s.y);
-        if (s.magTo === p || dp < pXpRad) {
-          const dx = p.x - s.x, dy = p.y - s.y;
+        s.life -= dt;
+        let collector = s.magTo;
+        if (!collector) {
+          if (s.life <= 0) { POOLS.scraps.release(i); continue; }
+          const dp = Math.hypot(p.x - s.x, p.y - s.y);
+          if (dp < pXpRad) collector = p;
+          else {
+            for (let k = 0; k < GAME.bots.length; k++) {
+              if (Math.hypot(GAME.bots[k].x - s.x, GAME.bots[k].y - s.y) < 145) { collector = GAME.bots[k]; break; }
+            }
+          }
+        }
+        if (collector) {
+          const dx = collector.x - s.x, dy = collector.y - s.y;
           const d = Math.hypot(dx, dy) || 1;
           const pullSpd = s.magTo ? 860 : 520;
           s.x += (dx / d) * pullSpd * dt; s.y += (dy / d) * pullSpd * dt;
-          if (d < p.coreR + 16) {
-            GAME.scrap += s.val;
-            AUDIO.xp();
+          if (d < collector.coreR + 16) {
+            if (collector.isPlayer) {
+              GAME.scrap += s.val;
+              AUDIO.xp();
+            } else {
+              collector.scrap = (collector.scrap || 0) + s.val;
+            }
             POOLS.scraps.release(i);
           }
         } else {
@@ -6464,6 +6500,7 @@
       for (let i = 0; i < POOLS.xp.active.length; i++) {
         const g = POOLS.xp.active[i];
         if (g.x < vx0 || g.x > vx1 || g.y < vy0 || g.y > vy1) continue;
+        if (g.life < 4 && ((g.life * 8) | 0) % 2 === 0) continue;
         ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
         ctx.beginPath(); ctx.arc(g.x, g.y, 9, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = g.col;
@@ -6474,6 +6511,7 @@
       for (let i = 0; i < POOLS.scraps.active.length; i++) {
         const s = POOLS.scraps.active[i];
         if (s.x < vx0 || s.x > vx1 || s.y < vy0 || s.y > vy1) continue;
+        if (s.life < 4 && ((s.life * 8) | 0) % 2 === 0) continue;
         ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
         ctx.beginPath(); ctx.arc(s.x, s.y, 9.5, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#fbbf24';
