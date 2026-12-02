@@ -3366,7 +3366,7 @@
           if (AC) {
             this.ctx = new AC();
             this.musicGain = this.ctx.createGain();
-            this.musicGain.gain.value = (this.muted || !this.musicEnabled) ? 0 : 0.16;
+            this.musicGain.gain.value = (this.muted || !this.musicEnabled) ? 0 : 0.34;
             this.musicGain.connect(this.ctx.destination);
             // Buffer nhiễu trắng dùng chung cho hi-hat & snare của nhạc nền
             const len = Math.floor(this.ctx.sampleRate * 0.25);
@@ -3376,7 +3376,12 @@
             this.noiseBuffer = buf;
           }
         }
-        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().then(() => {
+            this.updateMusicVolume();
+            this.startBGM();
+          }).catch(() => {});
+        }
         this.startBGM();
       },
       setMuted(val) {
@@ -3394,7 +3399,7 @@
         if (!this.ctx || !this.musicGain) return;
         const t = this.ctx.currentTime;
         const pausedInModal = typeof GAME !== 'undefined' && ['mut', 'inv', 'chest', 'settings'].includes(GAME.status);
-        const target = (this.muted || !this.musicEnabled || document.hidden) ? 0 : (pausedInModal ? 0.06 : 0.16);
+        const target = (this.muted || !this.musicEnabled || document.hidden) ? 0 : (pausedInModal ? 0.14 : 0.34);
         this.musicGain.gain.setTargetAtTime(target, t, 0.08);
       },
       getTrackState() {
@@ -3502,18 +3507,18 @@
           return;
         }
         if (track === 'lobby') {
-          // Nhạc sảnh chờ Synthwave D-minor êm ái, không gây chói
-          const roots = [73.42, 87.31, 98.0, 116.54]; // D2, F2, G2, Bb2
+          // Nhạc sảnh chờ Synthwave D-minor êm ái nhưng rõ nét
+          const roots = [146.83, 174.61, 196.0, 233.08]; // D3, F3, G3, Bb3 (rõ trên loa laptop)
           const root = roots[bar];
-          if (s16 === 0) this.playSynthNote(t, root, stepDur * 14, 'sawtooth', 420, 0.22);
-          if (s16 === 8) this.playSynthNote(t, root * 2, stepDur * 6, 'triangle', 520, 0.14);
-          const arpMults = [4, 6, 4.8, 8, 6, 4.8, 4, 6];
+          if (s16 === 0) this.playSynthNote(t, root * 0.5, stepDur * 14, 'sawtooth', 620, 0.3);
+          if (s16 === 8) this.playSynthNote(t, root, stepDur * 6, 'triangle', 900, 0.22);
+          const arpMults = [2, 3, 2.4, 4, 3, 2.4, 2, 3];
           if (step % 2 === 0) {
             const m = arpMults[(step >> 1) % arpMults.length];
-            this.playSynthNote(t, root * m, stepDur * 1.8, 'triangle', 1650, 0.11);
+            this.playSynthNote(t, root * m, stepDur * 1.8, 'triangle', 2400, 0.2);
           }
-          if (s16 === 0) this.playKick(t, 0.28);
-          if (s16 % 4 === 2) this.playHat(t, false, 0.045);
+          if (s16 === 0) this.playKick(t, 0.38);
+          if (s16 % 4 === 2) this.playHat(t, false, 0.08);
           return;
         }
         if (track === 'battle') {
@@ -8606,14 +8611,18 @@
       });
     });
 
-    // Mở khóa Web Audio ngay lần chạm/nhấn phím đầu tiên để phát nhạc nền tự động
-    const unlockAudioOnce = () => {
+    // Mở khóa Web Audio trên các sự kiện user activation hợp lệ (click / touchend / keydown)
+    const unlockAudio = () => {
       AUDIO.init();
-      window.removeEventListener('pointerdown', unlockAudioOnce);
-      window.removeEventListener('keydown', unlockAudioOnce);
+      if (AUDIO.ctx && AUDIO.ctx.state === 'running') {
+        window.removeEventListener('click', unlockAudio);
+        window.removeEventListener('touchend', unlockAudio);
+        window.removeEventListener('keydown', unlockAudio);
+      }
     };
-    window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
-    window.addEventListener('keydown', unlockAudioOnce, { passive: true });
+    window.addEventListener('click', unlockAudio, { passive: true });
+    window.addEventListener('touchend', unlockAudio, { passive: true });
+    window.addEventListener('keydown', unlockAudio, { passive: true });
     document.addEventListener('visibilitychange', () => AUDIO.updateMusicVolume());
 
     // Modal Cài Đặt (Âm thanh & Đồ Họa)
