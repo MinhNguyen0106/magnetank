@@ -1632,12 +1632,147 @@
         padding: 12px;
       }
     }
+
+    /* ==================== CÀI ĐẶT ĐỒ HỌA & FPS ==================== */
+    body.gfx-no-blur .glass,
+    body.gfx-no-blur .overlay,
+    body.gfx-no-blur #startScreen.lobby-overlay,
+    body.gfx-no-blur .lobby-showcase,
+    body.gfx-no-blur .lobby-deploy {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    body.gfx-no-blur .glass { background: rgba(11, 17, 32, 0.94); }
+    body.gfx-no-blur .overlay { background: rgba(5, 8, 16, 0.92); }
+    body.gfx-no-blur #startScreen.lobby-overlay { background: rgba(5, 8, 16, 0.96); }
+    body.gfx-no-blur .lobby-showcase,
+    body.gfx-no-blur .lobby-deploy { background: rgba(9, 14, 28, 0.96); }
+
+    #fpsCounter {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      pointer-events: none;
+      background: rgba(11, 17, 32, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      padding: 3px 11px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #4ade80;
+      letter-spacing: 0.04em;
+    }
+
+    .gfx-box {
+      width: 100%;
+      max-width: 520px;
+      padding: 20px 22px;
+      border-radius: 22px;
+      text-align: left;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .gfx-presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+
+    .gfx-preset-btn {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+      border-radius: 12px;
+      padding: 9px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+
+    .gfx-preset-btn small {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .gfx-preset-btn.active {
+      background: rgba(6, 182, 212, 0.2);
+      border-color: #22d3ee;
+      color: #67e8f9;
+    }
+
+    .gfx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .gfx-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .gfx-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    .gfx-label small {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .gfx-seg {
+      display: inline-flex;
+      background: rgba(2, 6, 23, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .gfx-seg-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .gfx-seg-btn.active {
+      background: #0ea5e9;
+      color: #082f49;
+    }
   </style>
 </head>
 <body>
 
   <!-- Canvas chính -->
   <canvas id="gameCanvas"></canvas>
+  <div id="fpsCounter" class="hidden">FPS: 60</div>
 
   <!-- ==================== HUD TRONG TRẬN ==================== -->
   <div id="hud" class="hidden">
@@ -1674,6 +1809,7 @@
           <button id="btnInventory" class="icon-btn" title="Xem & bán vũ khí dư lấy Phế Liệu (Phím B hoặc E)">🔧 Khớp đồ</button>
           <button id="btnAimMode" class="icon-btn" title="Chuyển chế độ ngắm chuột / tự động">🎯 Tự ngắm</button>
           <button id="btnMute" class="icon-btn" title="Bật / Tắt âm thanh">🔊 Âm thanh</button>
+          <button id="btnHudGfx" class="icon-btn" title="Cài đặt đồ họa (Giảm lag máy yếu)">⚙️ Đồ họa</button>
         </div>
         <div id="leaderboardBox" class="glass leaderboard">
           <div class="lb-title"><span>TOP 5 CẤP ĐỘ</span><span>CẤP</span></div>
@@ -1727,6 +1863,7 @@
           <button id="btnOpenSkillCodex" type="button" class="icon-btn" title="Xem toàn bộ kỹ năng & thẻ biến dị lên cấp">🧬 Kho kỹ năng</button>
           <button id="btnOpenMobCodex" type="button" class="icon-btn" title="Xem Sổ Tay Quái Vật theo thứ tự từ yếu đến mạnh">👾 Sổ tay quái</button>
           <button id="btnLobbyMute" type="button" class="icon-btn" title="Bật / Tắt âm thanh">🔊 Âm thanh</button>
+          <button id="btnLobbyGfx" type="button" class="icon-btn" title="Cài đặt đồ họa & hiệu năng">⚙️ Đồ họa</button>
           <button id="btnOpenGuideTop" type="button" class="icon-btn" title="Xem nhanh cách chơi">❓ Cách chơi</button>
         </div>
       </div>
@@ -1941,6 +2078,104 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL CÀI ĐẶT ĐỒ HỌA ==================== -->
+  <div id="gfxModal" class="overlay hidden">
+    <div class="glass gfx-box">
+      <div style="font-size:12px;font-weight:800;color:#38bdf8;letter-spacing:0.06em;">TÙY CHỈNH HIỆU NĂNG</div>
+      <h2 style="font-size:21px;font-weight:900;margin-top:2px;">⚙️ Cài Đặt Đồ Họa</h2>
+      <p style="font-size:12px;color:#94a3b8;margin-top:4px;">
+        Giảm hiệu ứng mờ kính và độ phân giải giúp máy yếu hoặc laptop cũ tăng FPS rõ rệt.
+      </p>
+
+      <div class="gfx-presets">
+        <button type="button" class="gfx-preset-btn" data-preset="low">
+          🚀 Siêu mượt
+          <small>Tốt nhất cho máy yếu</small>
+        </button>
+        <button type="button" class="gfx-preset-btn" data-preset="med">
+          ⚖️ Cân bằng
+          <small>Nhẹ nhưng vẫn rõ nét</small>
+        </button>
+        <button type="button" class="gfx-preset-btn" data-preset="high">
+          ✨ Đẹp (Mặc định)
+          <small>Đầy đủ hiệu ứng</small>
+        </button>
+      </div>
+
+      <div class="gfx-list">
+        <div class="gfx-row">
+          <div class="gfx-label">
+            Độ phân giải (Scale)
+            <small>Giảm số điểm ảnh GPU phải vẽ</small>
+          </div>
+          <div class="gfx-seg" data-gfx-key="dpr">
+            <button type="button" class="gfx-seg-btn" data-val="0.75">0.75x</button>
+            <button type="button" class="gfx-seg-btn" data-val="1">1.0x</button>
+            <button type="button" class="gfx-seg-btn" data-val="max">Tối đa</button>
+          </div>
+        </div>
+
+        <div class="gfx-row">
+          <div class="gfx-label">
+            Làm mờ kính (Blur)
+            <small>Tắt để tăng FPS mạnh nhất</small>
+          </div>
+          <div class="gfx-seg" data-gfx-key="blur">
+            <button type="button" class="gfx-seg-btn" data-val="false">Tắt</button>
+            <button type="button" class="gfx-seg-btn" data-val="true">Bật</button>
+          </div>
+        </div>
+
+        <div class="gfx-row">
+          <div class="gfx-label">
+            Hiệu ứng hạt nổ
+            <small>Số lượng mảnh vỡ khi bắn & nổ</small>
+          </div>
+          <div class="gfx-seg" data-gfx-key="particles">
+            <button type="button" class="gfx-seg-btn" data-val="low">Ít</button>
+            <button type="button" class="gfx-seg-btn" data-val="med">Vừa</button>
+            <button type="button" class="gfx-seg-btn" data-val="high">Đầy đủ</button>
+          </div>
+        </div>
+
+        <div class="gfx-row">
+          <div class="gfx-label">
+            Chữ sát thương bay
+            <small>Hiện số damage khi trúng đích</small>
+          </div>
+          <div class="gfx-seg" data-gfx-key="floatingText">
+            <button type="button" class="gfx-seg-btn" data-val="false">Tắt</button>
+            <button type="button" class="gfx-seg-btn" data-val="true">Bật</button>
+          </div>
+        </div>
+
+        <div class="gfx-row">
+          <div class="gfx-label">
+            Lưới nền & Demo sảnh
+            <small>Tắt trận đấu nền ở sảnh chờ</small>
+          </div>
+          <div class="gfx-seg" data-gfx-key="menuDemo">
+            <button type="button" class="gfx-seg-btn" data-val="false">Tắt</button>
+            <button type="button" class="gfx-seg-btn" data-val="true">Bật</button>
+          </div>
+        </div>
+
+        <div class="gfx-row">
+          <div class="gfx-label">
+            Hiện bộ đếm FPS
+            <small>Kiểm tra độ mượt theo thời gian thực</small>
+          </div>
+          <div class="gfx-seg" data-gfx-key="showFps">
+            <button type="button" class="gfx-seg-btn" data-val="false">Tắt</button>
+            <button type="button" class="gfx-seg-btn" data-val="true">Bật</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="btnCloseGfx" type="button" class="btn-primary">LƯU & ĐÓNG (ESC)</button>
+    </div>
+  </div>
+
   <div id="toast" class="hidden">Đã sao chép thành tích!</div>
 
   <script>
@@ -1971,6 +2206,116 @@
         'BãoTênLửa', 'TăngLiều', 'CyberFox', 'HảiTặcThép', 'KẻHủyDiệt',
         'HuyGaming', 'NamPro2k', 'LinhCute', 'DucAnh_VN', 'MinhTăng', 'SniperVN'
       ]
+    };
+
+    /* =========================================================================
+       1b. CÀI ĐẶT ĐỒ HỌA & HIỆU NĂNG (LƯU LOCALSTORAGE)
+       ========================================================================= */
+    const GFX_PRESETS = {
+      low:  { dpr: '0.75', blur: false, particles: 'low',  floatingText: false, menuDemo: false },
+      med:  { dpr: '1',    blur: false, particles: 'med',  floatingText: true,  menuDemo: true },
+      high: { dpr: 'max',  blur: true,  particles: 'high', floatingText: true,  menuDemo: true }
+    };
+
+    const GFX_SETTINGS = {
+      dpr: 'max',
+      blur: true,
+      particles: 'high',
+      floatingText: true,
+      menuDemo: true,
+      showFps: false,
+
+      load() {
+        try {
+          const raw = localStorage.getItem('magnetank_gfx_v1');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              if (['0.75', '1', 'max'].includes(String(parsed.dpr))) this.dpr = String(parsed.dpr);
+              if (typeof parsed.blur === 'boolean') this.blur = parsed.blur;
+              if (['low', 'med', 'high'].includes(parsed.particles)) this.particles = parsed.particles;
+              if (typeof parsed.floatingText === 'boolean') this.floatingText = parsed.floatingText;
+              if (typeof parsed.menuDemo === 'boolean') this.menuDemo = parsed.menuDemo;
+              if (typeof parsed.showFps === 'boolean') this.showFps = parsed.showFps;
+            }
+          }
+        } catch (err) {
+          console.warn('Không đọc được cấu hình đồ họa:', err);
+        }
+        this.apply();
+      },
+
+      save() {
+        try {
+          localStorage.setItem('magnetank_gfx_v1', JSON.stringify({
+            dpr: this.dpr,
+            blur: this.blur,
+            particles: this.particles,
+            floatingText: this.floatingText,
+            menuDemo: this.menuDemo,
+            showFps: this.showFps
+          }));
+        } catch (err) {
+          console.warn('Không lưu được cấu hình đồ họa:', err);
+        }
+      },
+
+      getEffectiveDpr() {
+        if (this.dpr === '0.75') return 0.75;
+        if (this.dpr === '1') return 1;
+        return Math.min(window.devicePixelRatio || 1, CONFIG.MAX_DPR);
+      },
+
+      detectPreset() {
+        for (const key of ['low', 'med', 'high']) {
+          const p = GFX_PRESETS[key];
+          if (this.dpr === p.dpr && this.blur === p.blur && this.particles === p.particles
+              && this.floatingText === p.floatingText && this.menuDemo === p.menuDemo) {
+            return key;
+          }
+        }
+        return 'custom';
+      },
+
+      applyPreset(key) {
+        const p = GFX_PRESETS[key];
+        if (!p) return;
+        this.dpr = p.dpr;
+        this.blur = p.blur;
+        this.particles = p.particles;
+        this.floatingText = p.floatingText;
+        this.menuDemo = p.menuDemo;
+        this.apply();
+        this.save();
+      },
+
+      apply() {
+        document.body.classList.toggle('gfx-no-blur', !this.blur);
+        const fpsEl = document.getElementById('fpsCounter');
+        if (fpsEl) fpsEl.classList.toggle('hidden', !this.showFps);
+        if (typeof resize === 'function' && typeof canvas !== 'undefined') resize();
+        if (typeof HERO_SHOWCASE !== 'undefined' && HERO_SHOWCASE.canvas && HERO_SHOWCASE.ctx) {
+          const hdpr = Math.max(0.75, Math.min(this.getEffectiveDpr(), 2));
+          HERO_SHOWCASE.canvas.width = Math.floor(248 * hdpr);
+          HERO_SHOWCASE.canvas.height = Math.floor(248 * hdpr);
+          HERO_SHOWCASE.ctx.setTransform(hdpr, 0, 0, hdpr, 0, 0);
+        }
+        this.syncUI();
+      },
+
+      syncUI() {
+        const activePreset = this.detectPreset();
+        document.querySelectorAll('.gfx-preset-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.preset === activePreset);
+        });
+        document.querySelectorAll('.gfx-seg').forEach((seg) => {
+          const k = seg.dataset.gfxKey;
+          const valStr = String(this[k]);
+          seg.querySelectorAll('.gfx-seg-btn').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.val === valStr);
+          });
+        });
+      }
     };
 
     const WEAPONS = {
@@ -3006,7 +3351,15 @@
        7. HIỆU ỨNG HẠT, CHỮ BAY & SÁT THƯƠNG
        ========================================================================= */
     function spawnParticles(x, y, col, count = 10, spd = 150, r = 3.5) {
-      for (let i = 0; i < count; i++) {
+      let actualCount = count;
+      if (GFX_SETTINGS.particles === 'low') {
+        if (POOLS.particles.active.length > 45) return;
+        actualCount = Math.max(1, Math.round(count * 0.25));
+      } else if (GFX_SETTINGS.particles === 'med') {
+        if (POOLS.particles.active.length > 130) return;
+        actualCount = Math.max(1, Math.round(count * 0.5));
+      }
+      for (let i = 0; i < actualCount; i++) {
         const a = Math.random() * Math.PI * 2;
         const s = spd * (0.35 + Math.random() * 0.85);
         POOLS.particles.spawn((pt) => {
@@ -3018,6 +3371,7 @@
     }
 
     function spawnText(x, y, txt, col = '#fff', size = 14) {
+      if (!GFX_SETTINGS.floatingText) return;
       POOLS.texts.spawn((ft) => {
         ft.x = x; ft.y = y; ft.vy = -48; ft.txt = txt; ft.col = col;
         ft.size = size; ft.maxLife = 0.9; ft.life = ft.maxLife;
@@ -5159,9 +5513,9 @@
 
     function resize() {
       viewW = window.innerWidth; viewH = window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.MAX_DPR);
-      canvas.width = Math.floor(viewW * dpr);
-      canvas.height = Math.floor(viewH * dpr);
+      const dpr = GFX_SETTINGS.getEffectiveDpr();
+      canvas.width = Math.max(1, Math.floor(viewW * dpr));
+      canvas.height = Math.max(1, Math.floor(viewH * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       GAME.cam.zoom = Math.min(viewW, viewH) / CONFIG.BASE_VIEW;
     }
@@ -5808,17 +6162,21 @@
 
       // Lưới tọa độ
       const hw = (viewW / 2) / cam.zoom + 120, hh = (viewH / 2) / cam.zoom + 120;
-      const x0 = Math.max(0, Math.floor((cam.x - hw) / CONFIG.GRID) * CONFIG.GRID);
-      const x1 = Math.min(CONFIG.ARENA, Math.ceil((cam.x + hw) / CONFIG.GRID) * CONFIG.GRID);
-      const y0 = Math.max(0, Math.floor((cam.y - hh) / CONFIG.GRID) * CONFIG.GRID);
-      const y1 = Math.min(CONFIG.ARENA, Math.ceil((cam.y + hh) / CONFIG.GRID) * CONFIG.GRID);
+      const vx0 = cam.x - hw, vx1 = cam.x + hw;
+      const vy0 = cam.y - hh, vy1 = cam.y + hh;
+      if (GFX_SETTINGS.menuDemo) {
+        const x0 = Math.max(0, Math.floor(vx0 / CONFIG.GRID) * CONFIG.GRID);
+        const x1 = Math.min(CONFIG.ARENA, Math.ceil(vx1 / CONFIG.GRID) * CONFIG.GRID);
+        const y0 = Math.max(0, Math.floor(vy0 / CONFIG.GRID) * CONFIG.GRID);
+        const y1 = Math.min(CONFIG.ARENA, Math.ceil(vy1 / CONFIG.GRID) * CONFIG.GRID);
 
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      for (let x = x0; x <= x1; x += CONFIG.GRID) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
-      for (let y = y0; y <= y1; y += CONFIG.GRID) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
-      ctx.stroke();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let x = x0; x <= x1; x += CONFIG.GRID) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
+        for (let y = y0; y <= y1; y += CONFIG.GRID) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
+        ctx.stroke();
+      }
 
       // Tường bo phát sáng
       ctx.strokeStyle = 'rgba(244, 63, 94, 0.22)'; ctx.lineWidth = 20;
@@ -6004,6 +6362,7 @@
       // Ngọc XP
       for (let i = 0; i < POOLS.xp.active.length; i++) {
         const g = POOLS.xp.active[i];
+        if (g.x < vx0 || g.x > vx1 || g.y < vy0 || g.y > vy1) continue;
         ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
         ctx.beginPath(); ctx.arc(g.x, g.y, 9, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = g.col;
@@ -6013,6 +6372,7 @@
       // Phế Liệu (Scrap) vật lý rơi trên đất
       for (let i = 0; i < POOLS.scraps.active.length; i++) {
         const s = POOLS.scraps.active[i];
+        if (s.x < vx0 || s.x > vx1 || s.y < vy0 || s.y > vy1) continue;
         ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
         ctx.beginPath(); ctx.arc(s.x, s.y, 9.5, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#fbbf24';
@@ -6087,6 +6447,7 @@
       // Quái & Boss
       for (let i = 0; i < GAME.mobs.length; i++) {
         const m = GAME.mobs[i];
+        if (!m.isBoss && m.dashState !== 'telegraph' && (m.x + m.r < vx0 || m.x - m.r > vx1 || m.y + m.r < vy0 || m.y - m.r > vy1)) continue;
 
         // Boss Sâu Khoan Hư Không đang độn thổ: chỉ vẽ vòng cảnh báo đỏ ở điểm trồi lên
         if (m.burrowState === 'burrowed') {
@@ -6165,6 +6526,7 @@
       // Đạn (kích thước theo cấp vũ khí + vòng máu khi bị sứt mẻ do đấu đạn)
       for (let i = 0; i < POOLS.bullets.active.length; i++) {
         const b = POOLS.bullets.active[i];
+        if (b.x + b.r < vx0 || b.x - b.r > vx1 || b.y + b.r < vy0 || b.y - b.r > vy1) continue;
         if (b.type === 'boomerang') {
           ctx.save();
           ctx.translate(b.x, b.y);
@@ -6226,6 +6588,7 @@
       // Hạt & Chữ bay
       for (let i = 0; i < POOLS.particles.active.length; i++) {
         const pt = POOLS.particles.active[i];
+        if (pt.x < vx0 || pt.x > vx1 || pt.y < vy0 || pt.y > vy1) continue;
         ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
         ctx.fillStyle = pt.col;
         ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
@@ -6235,6 +6598,7 @@
       ctx.textAlign = 'center';
       for (let i = 0; i < POOLS.texts.active.length; i++) {
         const ft = POOLS.texts.active[i];
+        if (ft.x < vx0 || ft.x > vx1 || ft.y < vy0 || ft.y > vy1) continue;
         ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
         ctx.font = `800 ${ft.size}px "Segoe UI", sans-serif`;
         ctx.fillStyle = '#070b14'; ctx.fillText(ft.txt, ft.x + 1.5, ft.y + 1.5);
@@ -7037,7 +7401,8 @@
         if (GAME.status === 'playing') openInventoryModal();
         else if (GAME.status === 'inventory') closeInventoryModal();
       } else if (e.code === 'Escape') {
-        if (!ui.techModal.classList.contains('hidden')) closeTechModal();
+        if (!gfxModal.classList.contains('hidden')) closeGfxModal();
+        else if (!ui.techModal.classList.contains('hidden')) closeTechModal();
         else if (!skillCodexModal.classList.contains('hidden')) closeSkillCodex();
         else if (!mobCodexModal.classList.contains('hidden')) closeMobCodex();
         else if (!weaponCodexModal.classList.contains('hidden')) closeWeaponCodex();
@@ -7055,6 +7420,51 @@
       AUDIO.init();
       AUDIO.muted = !AUDIO.muted;
       syncMuteButtons();
+    });
+
+    // Modal Cài Đặt Đồ Họa
+    const gfxModal = document.getElementById('gfxModal');
+    let gfxPrevStatus = 'menu';
+    function openGfxModal() {
+      if (GAME.status === 'playing') {
+        gfxPrevStatus = 'playing';
+        GAME.status = 'settings';
+      } else if (GAME.status !== 'settings') {
+        gfxPrevStatus = GAME.status;
+      }
+      GFX_SETTINGS.syncUI();
+      gfxModal.classList.remove('hidden');
+    }
+    function closeGfxModal() {
+      gfxModal.classList.add('hidden');
+      if (GAME.status === 'settings') {
+        GAME.status = gfxPrevStatus || 'playing';
+      }
+    }
+    document.getElementById('btnLobbyGfx').addEventListener('click', openGfxModal);
+    document.getElementById('btnHudGfx').addEventListener('click', openGfxModal);
+    document.getElementById('btnCloseGfx').addEventListener('click', closeGfxModal);
+    gfxModal.addEventListener('click', (e) => { if (e.target === gfxModal) closeGfxModal(); });
+
+    document.querySelectorAll('.gfx-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        GFX_SETTINGS.applyPreset(btn.dataset.preset);
+      });
+    });
+    document.querySelectorAll('.gfx-seg').forEach((seg) => {
+      const key = seg.dataset.gfxKey;
+      seg.querySelectorAll('.gfx-seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const rawVal = btn.dataset.val;
+          if (rawVal === 'true' || rawVal === 'false') {
+            GFX_SETTINGS[key] = rawVal === 'true';
+          } else {
+            GFX_SETTINGS[key] = rawVal;
+          }
+          GFX_SETTINGS.apply();
+          GFX_SETTINGS.save();
+        });
+      });
     });
 
     document.getElementById('btnAimMode').addEventListener('click', (e) => {
@@ -7308,14 +7718,37 @@
        12. KHỞI CHẠY VÒNG LẶP 60 FPS
        ========================================================================= */
     let lastTs = 0;
+    let fpsFrames = 0;
+    let fpsAccum = 0;
+    const fpsCounterEl = document.getElementById('fpsCounter');
+
     function loop(ts) {
       requestAnimationFrame(loop);
-      const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
+      const rawDt = (ts - lastTs) / 1000 || 0;
+      const dt = Math.min(0.05, rawDt);
       lastTs = ts;
+
+      if (GFX_SETTINGS.showFps && fpsCounterEl) {
+        fpsFrames++;
+        fpsAccum += rawDt;
+        if (fpsAccum >= 0.5) {
+          const fps = Math.round(fpsFrames / fpsAccum);
+          fpsCounterEl.textContent = `FPS: ${fps}`;
+          fpsCounterEl.style.color = fps >= 50 ? '#4ade80' : (fps >= 30 ? '#facc15' : '#fb7185');
+          fpsFrames = 0;
+          fpsAccum = 0;
+        }
+      }
+
       try {
         if (GAME.status === 'menu') {
-          updateMenuDemo(dt);
-          renderGame();
+          if (GFX_SETTINGS.menuDemo) {
+            updateMenuDemo(dt);
+            renderGame();
+          } else {
+            ctx.fillStyle = '#070b14';
+            ctx.fillRect(0, 0, viewW, viewH);
+          }
           HERO_SHOWCASE.render(dt);
         } else {
           updateGame(dt);
@@ -7328,6 +7761,7 @@
 
     window.addEventListener('resize', resize);
     window.onload = function () {
+      GFX_SETTINGS.load();
       resize();
       INPUT.init(canvas);
       HERO_SHOWCASE.init();
