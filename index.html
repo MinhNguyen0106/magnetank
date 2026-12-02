@@ -2291,48 +2291,41 @@
         </div>
       </div>
 
-      <!-- Khung chính 2 cột -->
-      <div class="lobby-main-grid">
-        <!-- Cột trái: Mô hình xe tăng 360° tương tác -->
-        <div class="lobby-showcase">
-          <div class="showcase-head">
-            <span class="live-dot">Live Arena Battle</span>
-            <span>Hover to test aim</span>
-          </div>
-
+      <!-- Trung tâm thuần .io: Xe tăng tự do + Nhập tên + 2 nút chế độ nổi -->
+      <div class="lobby-center-stage">
+        <div class="lobby-tank-stage">
           <canvas id="heroTankCanvas" width="248" height="248"></canvas>
-
+          <span class="lobby-tank-hint">Hover to test aim</span>
           <div id="lobbyNemesisBox" class="lobby-nemesis hidden">
             🎯 Revenge (ARENA): <strong id="lobbyNemesisName"></strong> — Defeat for 2x XP & 2⭐ weapon!
           </div>
         </div>
 
-        <!-- Cột phải: Bảng Xuất Kích -->
-        <div class="lobby-deploy">
+        <div class="lobby-play-cluster">
           <div>
-            <label for="playerNameInput" class="deploy-label">PLAYER NAME</label>
+            <label id="lobbyNameLabel" for="playerNameInput" class="deploy-label">PLAYER NAME</label>
             <div class="name-input-wrap">
               <input id="playerNameInput" class="name-input" type="text" maxlength="14" placeholder="Enter nickname..." value="Tanker" />
             </div>
           </div>
 
           <div>
-            <span class="deploy-label">SELECT MODE TO PLAY</span>
+            <span id="lobbyModeLabel" class="deploy-label">SELECT MODE TO PLAY</span>
             <div class="mode-selector">
-              <button type="button" class="mode-btn selected" data-mode="pve" style="text-align:center;padding:16px 12px;">
+              <button type="button" class="mode-btn selected" data-mode="pve">
                 <div class="mode-title-row" style="color:#fde047;">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2.2" stroke-linejoin="round">
-                    <path d="M12 2L4 5.5v6.2c0 5 3.4 9.6 8 10.8 4.6-1.2 8-5.8 8-10.8V5.5L12 2z" fill="rgba(250,204,21,0.16)"/>
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2.2" stroke-linejoin="round">
+                    <path d="M12 2L4 5.5v6.2c0 5 3.4 9.6 8 10.8 4.6-1.2 8-5.8 8-10.8V5.5L12 2z" fill="rgba(250,204,21,0.18)"/>
                     <path d="M9 12l2 2 4-4" stroke-linecap="round"/>
                   </svg>
                   <span>PVE</span>
                 </div>
                 <div class="mode-desc">Survival • Boss / 5 Waves</div>
               </button>
-              <button type="button" class="mode-btn" data-mode="arena" style="text-align:center;padding:16px 12px;">
+              <button type="button" class="mode-btn" data-mode="arena">
                 <div class="mode-title-row" style="color:#67e8f9;">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="7" fill="rgba(56,189,248,0.14)"/>
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="7" fill="rgba(56,189,248,0.16)"/>
                     <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
                     <circle cx="12" cy="12" r="2" fill="#f43f5e" stroke="none"/>
                   </svg>
@@ -2342,50 +2335,52 @@
               </button>
             </div>
           </div>
+        </div>
+      </div>
 
-          <div class="deploy-actions-grid">
-            <button id="btnOpenTech" type="button" class="deploy-action-btn" title="Permanent Tech Upgrades">
-              <span class="act-ico">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="rgba(250,204,21,0.18)"/>
-                </svg>
-              </span>
-              <span>Tech</span>
-            </button>
-            <button id="btnOpenCompendium" type="button" class="deploy-action-btn" title="Weapons, Skills & Monsters">
-              <span class="act-ico">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" fill="rgba(56,189,248,0.14)"/>
-                  <path d="M8 7h8M8 11h6"/>
-                </svg>
-              </span>
-              <span>Codex</span>
-            </button>
-            <button id="btnLobbyGfx" type="button" class="deploy-action-btn" title="Audio & Graphics Settings">
-              <span class="act-ico">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="3" fill="rgba(203,213,225,0.2)"/>
-                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                </svg>
-              </span>
-              <span>Settings</span>
-            </button>
-            <button id="btnOpenGuideTop" type="button" class="deploy-action-btn" title="How to Play & Rules">
-              <span class="act-ico">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" fill="rgba(244,63,94,0.14)"/>
-                  <path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.2-2.5 3.8"/>
-                  <circle cx="12" cy="17.2" r="0.9" fill="#f43f5e" stroke="none"/>
-                </svg>
-              </span>
-              <span>Guide</span>
-            </button>
-          </div>
-
-          <div class="deploy-footer">
-            <span>WASD / Joystick to move • Touch Hologram Pods to buy • B / E for Inventory</span>
-          </div>
+      <!-- Thanh Dock 4 nút chức năng ở mép dưới -->
+      <div class="lobby-bottom-dock">
+        <div class="deploy-actions-grid">
+          <button id="btnOpenTech" type="button" class="deploy-action-btn" title="Permanent Tech Upgrades">
+            <span class="act-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="rgba(250,204,21,0.18)"/>
+              </svg>
+            </span>
+            <span>Tech</span>
+          </button>
+          <button id="btnOpenCompendium" type="button" class="deploy-action-btn" title="Weapons, Skills & Monsters">
+            <span class="act-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" fill="rgba(56,189,248,0.14)"/>
+                <path d="M8 7h8M8 11h6"/>
+              </svg>
+            </span>
+            <span>Codex</span>
+          </button>
+          <button id="btnLobbyGfx" type="button" class="deploy-action-btn" title="Audio & Graphics Settings">
+            <span class="act-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3" fill="rgba(203,213,225,0.2)"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+            </span>
+            <span>Settings</span>
+          </button>
+          <button id="btnOpenGuideTop" type="button" class="deploy-action-btn" title="How to Play & Rules">
+            <span class="act-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" fill="rgba(244,63,94,0.14)"/>
+                <path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.2-2.5 3.8"/>
+                <circle cx="12" cy="17.2" r="0.9" fill="#f43f5e" stroke="none"/>
+              </svg>
+            </span>
+            <span>Guide</span>
+          </button>
+        </div>
+        <div class="deploy-footer">
+          <span>WASD / Joystick to move • Touch Hologram Pods to buy • B / E for Inventory</span>
         </div>
       </div>
     </div>
@@ -2970,16 +2965,15 @@
       const pills = document.querySelectorAll('.lobby-top-actions .lobby-pill');
       if (pills[0] && pills[0].firstChild) pills[0].firstChild.textContent = vi ? '🏆 Kỷ lục: ' : '🏆 Best: ';
       if (pills[1] && pills[1].firstChild) pills[1].firstChild.textContent = vi ? '⚙️ Công nghệ: ' : '⚙️ Tech: ';
-      setSel('.live-dot', 'Live Arena Battle', 'Đấu trường đang diễn ra');
-      setSel('.showcase-head > span:last-child', 'Hover to test aim', 'Rê chuột để ngắm thử');
-      setSel('label[for="playerNameInput"]', 'PLAYER NAME', 'TÊN TĂNG THỦ');
+      setSel('.lobby-tank-hint', 'Hover to test aim', 'Rê chuột để ngắm thử');
+      setSel('#lobbyNameLabel', 'PLAYER NAME', 'TÊN TĂNG THỦ');
       const nameIn = document.getElementById('playerNameInput');
       if (nameIn) {
         nameIn.placeholder = vi ? 'Nhập tên tăng thủ...' : 'Enter nickname...';
         if (nameIn.value === 'Tanker' && vi) nameIn.value = 'Tăng Thủ';
         else if (nameIn.value === 'Tăng Thủ' && !vi) nameIn.value = 'Tanker';
       }
-      setSel('.lobby-deploy > div:nth-child(2) .deploy-label', 'SELECT MODE TO PLAY', 'CHỌN CHẾ ĐỘ ĐỂ VÀO TRẬN');
+      setSel('#lobbyModeLabel', 'SELECT MODE TO PLAY', 'CHỌN CHẾ ĐỘ ĐỂ VÀO TRẬN');
       setSel('.mode-btn[data-mode="pve"] .mode-desc', 'Survival • Boss / 5 Waves', 'Sinh tồn • Boss mỗi 5 hiệp');
       setSel('.mode-btn[data-mode="arena"] .mode-desc', 'Free-For-All • Top Rank', 'Hỗn chiến • Đua Top');
       setSel('#btnOpenTech span:last-child', 'Tech', 'Công nghệ');
