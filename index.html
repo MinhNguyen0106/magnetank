@@ -803,6 +803,52 @@
       background: rgba(56, 189, 248, 0.14);
     }
 
+    .deploy-actions-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .deploy-action-btn {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #e2e8f0;
+      border-radius: 11px;
+      padding: 9px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+
+    .deploy-action-btn .act-ico {
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    .deploy-action-btn:hover {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.15);
+      color: #fff;
+    }
+
+    .deploy-action-btn:active {
+      transform: scale(0.96);
+    }
+
+    @media (max-width: 540px) {
+      .deploy-actions-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
     /* Modal Hướng Dẫn Nhanh */
     .guide-modal-box {
       width: 100%;
@@ -1891,10 +1937,6 @@
         <div class="lobby-top-actions">
           <div class="lobby-pill">🏆 Kỷ lục: <strong id="lobbyBestScore">0</strong></div>
           <div class="lobby-pill">⚙️ Công nghệ: <strong id="lobbyTechPoints">0</strong></div>
-          <button id="btnOpenTech" type="button" class="icon-btn" title="Nâng cấp chỉ số vĩnh viễn bằng Điểm Công Nghệ">🛠️ Công nghệ</button>
-          <button id="btnOpenCompendium" type="button" class="icon-btn" title="Xem danh sách Vũ khí, Kỹ năng và Quái vật">📖 Danh sách</button>
-          <button id="btnLobbyGfx" type="button" class="icon-btn" title="Cài đặt âm thanh & đồ họa">⚙️ Cài đặt</button>
-          <button id="btnOpenGuideTop" type="button" class="icon-btn" title="Xem cách chơi & luật chơi">❓ Cách chơi</button>
         </div>
       </div>
 
@@ -1940,6 +1982,25 @@
           </div>
 
           <button id="btnStart" class="btn-play-hero">⚡ VÀO TRẬN NGAY</button>
+
+          <div class="deploy-actions-grid">
+            <button id="btnOpenTech" type="button" class="deploy-action-btn" title="Nâng cấp chỉ số vĩnh viễn bằng Điểm Công Nghệ">
+              <span class="act-ico">🛠️</span>
+              <span>Công nghệ</span>
+            </button>
+            <button id="btnOpenCompendium" type="button" class="deploy-action-btn" title="Xem danh sách Vũ khí, Kỹ năng và Quái vật">
+              <span class="act-ico">📖</span>
+              <span>Danh sách</span>
+            </button>
+            <button id="btnLobbyGfx" type="button" class="deploy-action-btn" title="Cài đặt âm thanh & đồ họa">
+              <span class="act-ico">⚙️</span>
+              <span>Cài đặt</span>
+            </button>
+            <button id="btnOpenGuideTop" type="button" class="deploy-action-btn" title="Xem cách chơi & luật chơi">
+              <span class="act-ico">❓</span>
+              <span>Cách chơi</span>
+            </button>
+          </div>
 
           <div class="deploy-footer">
             <span>WASD / Cần ảo di chuyển • Chạm Bệ Hologram để mua • Phím B/E quản lý khớp</span>
