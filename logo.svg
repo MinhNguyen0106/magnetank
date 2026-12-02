@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" fill="none">
+  <!-- Khung giáp lục giác đặc trưng của Magnetank -->
+  <polygon points="32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5" fill="#0f172a" stroke="#38bdf8" stroke-width="3.5" stroke-linejoin="miter"/>
+
+  <!-- Lớp giáp phụ bên trong (negative space tạo độ sắc cơ khí) -->
+  <polygon points="32,9 51.8,20.5 51.8,43.5 32,55 12.2,43.5 12.2,20.5" fill="#1e293b"/>
+
+  <!-- Thân nam châm chữ U dày đều 6px -->
+  <path d="M20 22 V36 A12 12 0 0 0 44 36 V22" stroke="#38bdf8" stroke-width="6" stroke-linecap="butt" fill="none"/>
+
+  <!-- Hai đầu cực nam châm đỏ (cắt vát cơ khí) -->
+  <polygon points="17,15 23,15 23,21 17,21" fill="#f43f5e"/>
+  <polygon points="41,15 47,15 47,21 41,21" fill="#f43f5e"/>
+
+  <!-- Nòng pháo xe tăng vươn thẳng ở tâm -->
+  <rect x="29" y="11" width="6" height="20" fill="#e2e8f0"/>
+  <rect x="28" y="11" width="8" height="3.5" fill="#facc15"/>
+
+  <!-- Lõi năng lượng trung tâm -->
+  <polygon points="32,29 37.5,32.2 37.5,38.8 32,42 26.5,38.8 26.5,32.2" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+  <circle cx="32" cy="35.5" r="2.6" fill="#facc15"/>
+</svg>
