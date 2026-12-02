@@ -2414,9 +2414,9 @@
           <span class="guide-arrow">→</span>
           <span class="guide-pill gold">⭐⭐⭐</span>
           <span class="guide-arrow">+</span>
-          <span id="guideFormulaSkill" class="guide-pill cyan">🧬 Matching Skill</span>
+          <span id="guideFormulaSkill" class="guide-pill cyan">🧬 Skill Lv.3</span>
           <span class="guide-arrow">→</span>
-          <span class="guide-pill red">🔴 EVO</span>
+          <span class="guide-pill red">🔴 1–2× EVO</span>
         </div>
 
         <div class="guide-cards">
@@ -2968,7 +2968,7 @@
       setSel('#guideStep2D', 'Touch Hologram Pods or capture 🛰️ Supply Pods', 'Chạm Bệ Hologram hoặc đứng trong 🛰️ Kén Tiếp Tế');
       setSel('#guideStep3T', 'Merge & EVO', 'Ghép 3★ & EVO');
       setSel('#guideStep3D', 'Stack 3 identical guns & unlock Red EVO', 'Gom 3 súng giống nhau để ghép cấp & mở EVO Đỏ');
-      setSel('#guideFormulaSkill', '🧬 Matching Skill', '🧬 Kỹ năng hợp');
+      setSel('#guideFormulaSkill', '🧬 Skill Lv.3', '🧬 Kỹ năng Lv.3');
       setHtml('#guideCardClash',
         '<strong>Bullet Clash & Interception</strong><span>Every bullet has HP — bigger rounds smash smaller ones. When idle, your tank auto-shoots incoming enemy fire.</span>',
         '<strong>Đấu Đạn & Tự Bắn Chặn</strong><span>Mỗi viên đạn đều có máu — đạn to phá đạn nhỏ. Khi không có địch gần, xe tự bắn chặn đạn bay tới.</span>');
@@ -2996,8 +2996,8 @@
         'Collect 3 identical parts of the same tier to auto-merge — larger bullets, higher durability, and superior firepower!',
         'Gom đủ 3 món giống nhau cùng cấp sẽ tự động ghép lên bậc cao hơn — đạn to hơn, trâu máu hơn và uy lực vượt trội!');
       setSel('#compTabSkills .compendium-subdesc',
-        'Each Core level-up lets you pick 1 of 3 random skill cards. Pair the right skill with a 3⭐ weapon to unlock Red EVO Evolution!',
-        'Mỗi khi thăng cấp Lõi, bạn được chọn 1 trong 3 thẻ kỹ năng ngẫu nhiên. Kết hợp đúng kỹ năng với vũ khí 3⭐ để kích hoạt Tiến Hóa EVO Đỏ!');
+        'Each Core level-up lets you pick 1 of 3 skill cards (max Lv.3). Upgrade a skill to Lv.3 to evolve 1–2 matching 3⭐ weapons into Red EVO!',
+        'Mỗi lần lên cấp chọn 1 trong 3 thẻ kỹ năng (tối đa Lv.3). Nâng kỹ năng lên Lv.3 để tiến hóa 1–2 vũ khí 3⭐ cùng loại thành EVO Đỏ!');
       setSel('#compTabMobs .compendium-subdesc',
         'Monsters unlock progressively by wave from weakest to strongest — HP and damage scale with both wave and tank level!',
         'Quái vật xuất hiện lần lượt từng chủng loại từ yếu đến mạnh theo từng hiệp — máu & sát thương tiếp tục tăng theo hiệp và cấp của xe tăng!');
@@ -3557,10 +3557,10 @@
         color: isPlayer ? '#0ea5e9' : '#f43f5e',
         score: 0,
         merges: 0,
-        // Chỉ số biến dị (cộng dồn)
+        // Chỉ số biến dị (tối đa 3 cấp mỗi kỹ năng)
         mut: {
           ricochet: 0, spin: 0, domino: 0, magnet: 0,
-          overclock: 0, pierce: 0, juggernaut: 0,
+          overclock: 0, shield: 0, pierce: 0, juggernaut: 0,
           forcefield: 0, regen: 0, crit: 0, hefuel: 0
         },
         ffCd: 0,
@@ -3657,16 +3657,27 @@
       checkWeaponEvolutions(tank);
     }
 
+    const MAX_MUT_LV = 3;
+
     function checkWeaponEvolutions(tank) {
       if (!tank) return;
       const lists = [tank.sockets, tank.droneSlots].filter(Boolean);
+      const evoCounts = {};
+      for (const list of lists) {
+        for (let i = 0; i < list.length; i++) {
+          const m = list[i];
+          if (m && m.tier === 4) evoCounts[m.type] = (evoCounts[m.type] || 0) + 1;
+        }
+      }
       for (const list of lists) {
         for (let i = 0; i < list.length; i++) {
           const m = list[i];
           if (!m || m.tier !== 3) continue;
           const w = WEAPONS[m.type];
-          if (w && w.evo && tank.mut[w.evo.mutId] > 0) {
+          const mutLv = (w && w.evo) ? (tank.mut[w.evo.mutId] || 0) : 0;
+          if (w && w.evo && mutLv >= MAX_MUT_LV && (evoCounts[m.type] || 0) < 2) {
             m.tier = 4;
+            evoCounts[m.type] = (evoCounts[m.type] || 0) + 1;
             tank.merges++;
             tank.score += 500;
             if (tank.isPlayer) {
@@ -4216,16 +4227,26 @@
       });
     }
 
-    function grantRandomMutation(tank) {
-      const ids = ['ricochet', 'spin', 'domino', 'magnet', 'overclock', 'shield', 'pierce', 'juggernaut', 'forcefield', 'regen', 'crit', 'hefuel'];
-      const id = ids[Math.floor(Math.random() * ids.length)];
+    function grantMutationToTank(tank, id) {
+      if (!tank || !tank.mut) return false;
+      const cur = tank.mut[id] || 0;
+      if (cur >= MAX_MUT_LV) return false;
+      tank.mut[id] = cur + 1;
       if (id === 'shield') {
         tank.maxHp = Math.round(tank.maxHp * 1.18);
         tank.hp = Math.min(tank.maxHp, tank.hp + tank.maxHp * 0.25);
-      } else {
-        tank.mut[id]++;
-        if (id === 'juggernaut') rebuildTankFrame(tank);
+      } else if (id === 'juggernaut') {
+        rebuildTankFrame(tank);
       }
+      return true;
+    }
+
+    function grantRandomMutation(tank) {
+      const avail = MUTATIONS.filter((m) => (tank.mut[m.id] || 0) < MAX_MUT_LV);
+      if (!avail.length) return;
+      const pick = avail[Math.floor(Math.random() * avail.length)];
+      grantMutationToTank(tank, pick.id);
+      checkWeaponEvolutions(tank);
     }
 
     function spawnAcidPool(x, y, r, dmg, dur = 4.2) {
@@ -4552,27 +4573,68 @@
     function openMutationModal() {
       GAME.status = 'mutation';
       INPUT.resetJoy();
+      const p = GAME.player;
 
-      // Chọn ngẫu nhiên 3 thẻ không trùng nhau
-      const pool = [...MUTATIONS].sort(() => Math.random() - 0.5).slice(0, 3);
+      // Chỉ chọn các kỹ năng chưa đạt cấp tối đa (Lv.3)
+      const avail = MUTATIONS.filter((m) => ((p.mut[m.id] || 0) < MAX_MUT_LV));
       ui.mutGrid.innerHTML = '';
 
-      pool.forEach((m) => {
+      if (avail.length === 0) {
         const card = document.createElement('button');
         card.className = 'mut-card locked';
         card.innerHTML = `
-          <div class="mut-icon">${m.icon}</div>
+          <div class="mut-icon">⚡</div>
           <div>
-            <div class="mut-title">${m.name}</div>
-            <div class="mut-desc">${m.desc}</div>
+            <div class="mut-title">${L('MAX POWER OVERDRIVE', 'QUÁ TẢI TỐI ĐA')}</div>
+            <div class="mut-desc">${L('All skills maxed (Lv.3)! Heal +50% HP & +20 Scrap.', 'Tất cả kỹ năng đã đạt Lv.3! Hồi +50% HP & +20 Phế Liệu.')}</div>
           </div>
         `;
         card.addEventListener('click', () => {
           if (card.classList.contains('locked')) return;
-          applyMutation(m.id);
+          p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.5);
+          GAME.scrap += 20;
+          applyMutation(null);
         });
         ui.mutGrid.appendChild(card);
-      });
+      } else {
+        const pool = [...avail].sort(() => Math.random() - 0.5).slice(0, 3);
+        pool.forEach((m) => {
+          const curLv = p.mut[m.id] || 0;
+          const nextLv = curLv + 1;
+          const stars = '★'.repeat(nextLv) + '☆'.repeat(MAX_MUT_LV - nextLv);
+          const lvBadge = nextLv >= MAX_MUT_LV
+            ? `<span style="color:#fde047;font-weight:900;">LV.${nextLv}/${MAX_MUT_LV} MAX</span>`
+            : `<span style="color:#38bdf8;font-weight:800;">LV.${nextLv}/${MAX_MUT_LV}</span>`;
+          let evoHint = '';
+          if (nextLv === MAX_MUT_LV) {
+            const evoWeaponKey = WEAPON_KEYS.find((wk) => WEAPONS[wk].evo && WEAPONS[wk].evo.mutId === m.id);
+            if (evoWeaponKey) {
+              const w = WEAPONS[evoWeaponKey];
+              const hasT3 = [...p.sockets, ...(p.droneSlots || [])].some((mod) => mod && mod.type === evoWeaponKey && mod.tier === 3);
+              evoHint = hasT3
+                ? `<div style="margin-top:4px;font-size:11px;font-weight:900;color:#fca5a5;">🔴 ${L('EVO READY:', 'SẴN SÀNG EVO:')} ${w.tiers[4].name.replace(' (EVO)', '')}</div>`
+                : `<div style="margin-top:4px;font-size:10.5px;font-weight:700;color:#fda4af;">🔴 ${L('EVO Link:', 'Mở EVO:')} ${w.tiers[4].name.replace(' (EVO)', '')}</div>`;
+            }
+          }
+
+          const card = document.createElement('button');
+          card.className = 'mut-card locked';
+          card.innerHTML = `
+            <div class="mut-icon">${m.icon}</div>
+            <div>
+              <div style="font-size:11px;margin-bottom:2px;">${lvBadge} <span style="color:#fbbf24;letter-spacing:1px;">${stars}</span></div>
+              <div class="mut-title">${m.name}</div>
+              <div class="mut-desc">${m.desc}</div>
+              ${evoHint}
+            </div>
+          `;
+          card.addEventListener('click', () => {
+            if (card.classList.contains('locked')) return;
+            applyMutation(m.id);
+          });
+          ui.mutGrid.appendChild(card);
+        });
+      }
 
       ui.mutModal.classList.remove('hidden');
 
@@ -4593,13 +4655,7 @@
 
     function applyMutation(id) {
       const p = GAME.player;
-      if (id === 'shield') {
-        p.maxHp = Math.round(p.maxHp * 1.18);
-        p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25);
-      } else {
-        p.mut[id]++;
-        if (id === 'juggernaut') rebuildTankFrame(p);
-      }
+      if (id) grantMutationToTank(p, id);
       checkWeaponEvolutions(p);
       AUDIO.snap();
       GAME.pendingLevelUps--;
