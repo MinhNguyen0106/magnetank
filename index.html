@@ -2632,6 +2632,16 @@
             <button type="button" class="gfx-seg-btn active" data-audio="on">🔊 On</button>
           </div>
         </div>
+        <div class="gfx-row">
+          <div id="gfxMusicLabel" class="gfx-label">
+            🎵 Background Music
+            <small>Dynamic synth soundtrack for Lobby, Battle &amp; Bosses</small>
+          </div>
+          <div id="gfxMusicSeg" class="gfx-seg">
+            <button type="button" class="gfx-seg-btn" data-music="off">🔇 Off</button>
+            <button type="button" class="gfx-seg-btn active" data-music="on">🎵 On</button>
+          </div>
+        </div>
       </div>
 
       <div class="gfx-presets">
@@ -2894,6 +2904,11 @@
         '🔊 Âm thanh hiệu ứng<small>Bật hoặc tắt tiếng súng, va chạm và thông báo</small>');
       setSel('#gfxAudioSeg [data-audio="muted"]', '🔇 Mute', '🔇 Tắt');
       setSel('#gfxAudioSeg [data-audio="on"]', '🔊 On', '🔊 Bật');
+      setHtml('#gfxMusicLabel',
+        '🎵 Background Music<small>Dynamic synth soundtrack for Lobby, Battle &amp; Bosses</small>',
+        '🎵 Nhạc nền (BGM)<small>Nhạc synth động theo Sảnh chờ, Chiến đấu &amp; Boss</small>');
+      setSel('#gfxMusicSeg [data-music="off"]', '🔇 Off', '🔇 Tắt');
+      setSel('#gfxMusicSeg [data-music="on"]', '🎵 On', '🎵 Bật');
       setHtml('[data-preset="low"]', '🚀 Ultra Smooth<small>Best for low-end PCs</small>', '🚀 Siêu mượt<small>Tốt nhất cho máy yếu</small>');
       setHtml('[data-preset="med"]', '⚖️ Balanced (Default)<small>Smooth 60 FPS & sharp</small>', '⚖️ Cân bằng (Mặc định)<small>Mượt 60 FPS, vẫn rõ nét</small>');
       setHtml('[data-preset="high"]', '✨ High (Strong PC)<small>2x Scale & Full particles</small>', '✨ Đẹp (Máy khỏe)<small>Scale 2x & Hạt đầy đủ</small>');
@@ -3315,15 +3330,226 @@
     const AUDIO = {
       ctx: null,
       muted: false,
+      musicEnabled: true,
+      musicGain: null,
+      noiseBuffer: null,
+      bgmTimer: null,
+      nextNoteTime: 0,
+      step: 0,
+      currentTrack: 'lobby',
       xpCombo: 0,
       lastXp: 0,
 
+      loadPrefs() {
+        try {
+          const raw = localStorage.getItem('magnetank_audio_v1');
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === 'object') {
+              if (typeof p.muted === 'boolean') this.muted = p.muted;
+              if (typeof p.musicEnabled === 'boolean') this.musicEnabled = p.musicEnabled;
+            }
+          }
+        } catch (_) {}
+      },
+      savePrefs() {
+        try {
+          localStorage.setItem('magnetank_audio_v1', JSON.stringify({
+            muted: this.muted,
+            musicEnabled: this.musicEnabled
+          }));
+        } catch (_) {}
+      },
       init() {
         if (!this.ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) this.ctx = new AC();
+          if (AC) {
+            this.ctx = new AC();
+            this.musicGain = this.ctx.createGain();
+            this.musicGain.gain.value = (this.muted || !this.musicEnabled) ? 0 : 0.16;
+            this.musicGain.connect(this.ctx.destination);
+            // Buffer nhiễu trắng dùng chung cho hi-hat & snare của nhạc nền
+            const len = Math.floor(this.ctx.sampleRate * 0.25);
+            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+            this.noiseBuffer = buf;
+          }
         }
         if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        this.startBGM();
+      },
+      setMuted(val) {
+        this.muted = !!val;
+        this.savePrefs();
+        this.updateMusicVolume();
+      },
+      setMusicEnabled(val) {
+        this.musicEnabled = !!val;
+        this.savePrefs();
+        if (this.musicEnabled) this.init();
+        this.updateMusicVolume();
+      },
+      updateMusicVolume() {
+        if (!this.ctx || !this.musicGain) return;
+        const t = this.ctx.currentTime;
+        const pausedInModal = typeof GAME !== 'undefined' && ['mut', 'inv', 'chest', 'settings'].includes(GAME.status);
+        const target = (this.muted || !this.musicEnabled || document.hidden) ? 0 : (pausedInModal ? 0.06 : 0.16);
+        this.musicGain.gain.setTargetAtTime(target, t, 0.08);
+      },
+      getTrackState() {
+        if (typeof GAME === 'undefined') return 'lobby';
+        if (GAME.status === 'gameover') return 'gameover';
+        const inMatch = typeof ui !== 'undefined' && ui.start && ui.start.classList.contains('hidden');
+        if (!inMatch) return 'lobby';
+        if (GAME.bosses && GAME.bosses.length > 0) return 'boss';
+        return 'battle';
+      },
+      startBGM() {
+        if (this.bgmTimer || !this.ctx) return;
+        this.nextNoteTime = this.ctx.currentTime + 0.06;
+        this.bgmTimer = setInterval(() => this.tickBGM(), 45);
+      },
+      tickBGM() {
+        if (!this.ctx || this.ctx.state !== 'running' || document.hidden) return;
+        this.updateMusicVolume();
+        if (this.muted || !this.musicEnabled) {
+          this.nextNoteTime = this.ctx.currentTime + 0.08;
+          return;
+        }
+        const track = this.getTrackState();
+        if (track !== this.currentTrack) {
+          this.currentTrack = track;
+          this.step = 0;
+        }
+        const bpm = track === 'boss' ? 138 : (track === 'battle' ? 128 : (track === 'gameover' ? 84 : 108));
+        const secPer16th = 60 / bpm / 4;
+        if (this.nextNoteTime < this.ctx.currentTime - 0.25) {
+          this.nextNoteTime = this.ctx.currentTime + 0.05;
+        }
+        while (this.nextNoteTime < this.ctx.currentTime + 0.14) {
+          this.scheduleStep(this.step, this.nextNoteTime, track, secPer16th);
+          this.nextNoteTime += secPer16th;
+          this.step = (this.step + 1) % 64;
+        }
+      },
+      playKick(t, vol = 0.52) {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(128, t);
+        osc.frequency.exponentialRampToValueAtTime(38, t + 0.12);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        osc.connect(g); g.connect(this.musicGain);
+        osc.start(t); osc.stop(t + 0.16);
+      },
+      playSnare(t, vol = 0.22) {
+        if (!this.noiseBuffer) return;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'bandpass';
+        hp.frequency.setValueAtTime(1750, t);
+        hp.Q.value = 0.9;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+        src.connect(hp); hp.connect(g); g.connect(this.musicGain);
+        src.start(t); src.stop(t + 0.12);
+      },
+      playHat(t, open = false, vol = 0.09) {
+        if (!this.noiseBuffer) return;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(6500, t);
+        const dur = open ? 0.11 : 0.038;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        src.connect(hp); hp.connect(g); g.connect(this.musicGain);
+        src.start(t); src.stop(t + dur + 0.01);
+      },
+      playSynthNote(t, freq, dur, type, cutoff, vol) {
+        if (!freq) return;
+        const osc = this.ctx.createOscillator();
+        const flt = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(cutoff, t);
+        flt.frequency.exponentialRampToValueAtTime(Math.max(220, cutoff * 0.45), t + dur);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(flt); flt.connect(g); g.connect(this.musicGain);
+        osc.start(t); osc.stop(t + dur + 0.02);
+      },
+      scheduleStep(step, t, track, stepDur) {
+        const s16 = step % 16;
+        const bar = Math.floor(step / 16);
+        if (track === 'gameover') {
+          // Pad trầm lắng khi kết thúc trận
+          const padRoots = [146.83, 130.81, 116.54, 110.0];
+          if (s16 === 0) {
+            const root = padRoots[bar];
+            this.playSynthNote(t, root, stepDur * 14, 'triangle', 650, 0.22);
+            this.playSynthNote(t, root * 1.5, stepDur * 14, 'sine', 900, 0.12);
+          }
+          return;
+        }
+        if (track === 'lobby') {
+          // Nhạc sảnh chờ Synthwave D-minor êm ái, không gây chói
+          const roots = [73.42, 87.31, 98.0, 116.54]; // D2, F2, G2, Bb2
+          const root = roots[bar];
+          if (s16 === 0) this.playSynthNote(t, root, stepDur * 14, 'sawtooth', 420, 0.22);
+          if (s16 === 8) this.playSynthNote(t, root * 2, stepDur * 6, 'triangle', 520, 0.14);
+          const arpMults = [4, 6, 4.8, 8, 6, 4.8, 4, 6];
+          if (step % 2 === 0) {
+            const m = arpMults[(step >> 1) % arpMults.length];
+            this.playSynthNote(t, root * m, stepDur * 1.8, 'triangle', 1650, 0.11);
+          }
+          if (s16 === 0) this.playKick(t, 0.28);
+          if (s16 % 4 === 2) this.playHat(t, false, 0.045);
+          return;
+        }
+        if (track === 'battle') {
+          // Nhạc chiến đấu 128 BPM: Bassline 16th + Trống 4-on-the-floor + Lead 4 ô nhịp
+          const bassRoots = [73.42, 58.27, 65.41, 55.0]; // D2, Bb1, C2, A1
+          const root = bassRoots[bar];
+          const bassOct = (s16 % 4 === 2 || s16 % 4 === 3) ? root * 2 : root;
+          if (s16 % 2 === 0 || s16 === 15) {
+            this.playSynthNote(t, bassOct, stepDur * 1.5, 'sawtooth', 760, 0.24);
+          }
+          if (s16 % 4 === 0) this.playKick(t, 0.5);
+          if (s16 === 4 || s16 === 12) this.playSnare(t, 0.22);
+          if (s16 % 2 === 1) this.playHat(t, s16 === 11, s16 === 11 ? 0.11 : 0.075);
+
+          // Giai điệu Lead Arcade (D5=587.33, F5=698.46, G5=783.99, A5=880, Bb5=932.33, C6=1046.5, E5=659.25)
+          const leadBars = [
+            [587.33, 0, 698.46, 0, 880.0, 0, 783.99, 0, 698.46, 0, 659.25, 0, 587.33, 0, 0, 0],
+            [466.16, 0, 587.33, 0, 698.46, 0, 880.0, 0, 783.99, 0, 698.46, 0, 587.33, 0, 0, 0],
+            [523.25, 0, 659.25, 0, 783.99, 0, 1046.5, 0, 880.0, 0, 783.99, 0, 659.25, 0, 0, 0],
+            [880.0, 0, 783.99, 698.46, 659.25, 0, 587.33, 0, 659.25, 0, 698.46, 0, 880.0, 0, 1046.5, 0]
+          ];
+          const note = leadBars[bar][s16];
+          if (note) this.playSynthNote(t, note, stepDur * 2.2, 'square', 2300, 0.12);
+          return;
+        }
+        // Track 'boss': 138 BPM D Phrygian dồn dập
+        const bossRoots = [73.42, 77.78, 98.0, 82.41]; // D2, Eb2, G2, E2
+        const root = bossRoots[bar];
+        const bFreq = (s16 % 2 === 1) ? root * 2 : root;
+        this.playSynthNote(t, bFreq, stepDur * 1.15, 'sawtooth', 980, 0.25);
+        if (s16 % 4 === 0 || (bar % 2 === 1 && s16 === 14)) this.playKick(t, 0.56);
+        if (s16 === 4 || s16 === 12) this.playSnare(t, 0.26);
+        this.playHat(t, s16 % 4 === 2, 0.08);
+        const bossLead = [587.33, 0, 622.25, 0, 739.99, 0, 880.0, 0, 932.33, 0, 880.0, 0, 739.99, 622.25, 587.33, 0];
+        const ln = bossLead[s16];
+        if (ln) this.playSynthNote(t, ln * (bar === 3 ? 1.122 : 1), stepDur * 1.9, 'sawtooth', 2900, 0.14);
       },
       tone(f1, f2, dur, type = 'sine', vol = 0.06) {
         if (this.muted || !this.ctx) return;
@@ -7892,14 +8118,23 @@
       ui.hud.classList.remove('hidden');
     }
 
-    // Đồng bộ trạng thái âm thanh trong Cài đặt
+    // Đồng bộ trạng thái âm thanh & nhạc nền trong Cài đặt
     function syncMuteButtons() {
       const seg = document.getElementById('gfxAudioSeg');
-      if (!seg) return;
-      seg.querySelectorAll('.gfx-seg-btn').forEach((btn) => {
-        const isMutedBtn = btn.dataset.audio === 'muted';
-        btn.classList.toggle('active', AUDIO.muted ? isMutedBtn : !isMutedBtn);
-      });
+      if (seg) {
+        seg.querySelectorAll('.gfx-seg-btn').forEach((btn) => {
+          const isMutedBtn = btn.dataset.audio === 'muted';
+          btn.classList.toggle('active', AUDIO.muted ? isMutedBtn : !isMutedBtn);
+        });
+      }
+      const mSeg = document.getElementById('gfxMusicSeg');
+      if (mSeg) {
+        mSeg.querySelectorAll('.gfx-seg-btn').forEach((btn) => {
+          const isOff = btn.dataset.music === 'off';
+          mSeg.classList.remove('disabled');
+          btn.classList.toggle('active', AUDIO.musicEnabled ? !isOff : isOff);
+        });
+      }
     }
 
     function refreshLobbyMeta() {
@@ -8352,13 +8587,34 @@
       });
     });
 
+    AUDIO.loadPrefs();
+    syncMuteButtons();
+
     document.querySelectorAll('#gfxAudioSeg .gfx-seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         AUDIO.init();
-        AUDIO.muted = btn.dataset.audio === 'muted';
+        AUDIO.setMuted(btn.dataset.audio === 'muted');
         syncMuteButtons();
       });
     });
+
+    document.querySelectorAll('#gfxMusicSeg .gfx-seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        AUDIO.init();
+        AUDIO.setMusicEnabled(btn.dataset.music === 'on');
+        syncMuteButtons();
+      });
+    });
+
+    // Mở khóa Web Audio ngay lần chạm/nhấn phím đầu tiên để phát nhạc nền tự động
+    const unlockAudioOnce = () => {
+      AUDIO.init();
+      window.removeEventListener('pointerdown', unlockAudioOnce);
+      window.removeEventListener('keydown', unlockAudioOnce);
+    };
+    window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
+    window.addEventListener('keydown', unlockAudioOnce, { passive: true });
+    document.addEventListener('visibilitychange', () => AUDIO.updateMusicVolume());
 
     // Modal Cài Đặt (Âm thanh & Đồ Họa)
     const gfxModal = document.getElementById('gfxModal');
