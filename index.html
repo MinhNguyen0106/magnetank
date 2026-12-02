@@ -853,37 +853,251 @@
       }
     }
 
-    /* Modal Hướng Dẫn Nhanh */
+    /* Modal Hướng Dẫn Nhanh (Scannable Tabbed Guide) */
     .guide-modal-box {
       width: 100%;
-      max-width: 560px;
-      padding: 22px;
+      max-width: 620px;
+      padding: 20px 22px;
       border-radius: 22px;
       text-align: left;
+      max-height: 92vh;
+      overflow-y: auto;
     }
 
-    .guide-grid {
+    .guide-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .guide-close-x {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color 0.15s, color 0.15s, transform 0.12s;
+    }
+    .guide-close-x:hover { border-color: #38bdf8; color: #fff; transform: scale(1.05); }
+
+    .guide-tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin: 14px 0 18px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
     }
 
-    .guide-item {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.22);
+    .guide-tab {
+      min-height: 44px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #94a3b8;
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .guide-tab:hover { border-color: rgba(56, 189, 248, 0.6); color: #e2e8f0; }
+    .guide-tab.active {
+      background: rgba(6, 182, 212, 0.2);
+      border-color: #22d3ee;
+      color: #67e8f9;
+    }
+
+    .guide-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .guide-keys-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .guide-key-card {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 14px;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .guide-key-caps {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: center;
+      min-height: 28px;
+    }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 26px;
+      padding: 0 7px;
+      border-radius: 7px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-bottom: 3px solid #334155;
+      color: #f8fafc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .guide-key-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+      line-height: 1.3;
+    }
+    .guide-key-label small {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .guide-flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.18);
       border-radius: 14px;
       padding: 12px;
-      font-size: 12.5px;
-      line-height: 1.45;
-      color: #cbd5e1;
     }
 
-    .guide-item strong {
-      display: block;
-      color: #f8fafc;
-      font-size: 13px;
+    .guide-step {
+      text-align: center;
+      padding: 6px;
+    }
+    .guide-step-num {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(56, 189, 248, 0.18);
+      color: #38bdf8;
       margin-bottom: 4px;
+    }
+    .guide-step-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .guide-step-sub {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+    .guide-arrow {
+      color: #475569;
+      font-weight: 900;
+      font-size: 16px;
+    }
+
+    .guide-formula {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .guide-pill {
+      padding: 5px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #f8fafc;
+    }
+    .guide-pill.gold { border-color: rgba(250, 204, 21, 0.55); color: #fde047; }
+    .guide-pill.red { border-color: rgba(244, 63, 94, 0.65); background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+    .guide-pill.cyan { border-color: rgba(56, 189, 248, 0.5); color: #67e8f9; }
+
+    .guide-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .guide-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 11px 13px;
+    }
+
+    .guide-card-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: rgba(2, 6, 23, 0.7);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .guide-card-body strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-bottom: 2px;
+    }
+
+    .guide-card-body span {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 560px) {
+      .guide-keys-grid { grid-template-columns: 1fr; }
+      .guide-flow { grid-template-columns: 1fr; }
+      .guide-arrow { transform: rotate(90deg); text-align: center; }
     }
 
     /* Modal Kho Vũ Khí (Weapon Codex) */
@@ -2044,27 +2258,121 @@
   <!-- ==================== MODAL HƯỚNG DẪN NHANH ==================== -->
   <div id="guideModal" class="overlay hidden">
     <div class="glass guide-modal-box">
-      <div style="font-size:12px;font-weight:800;color:#38bdf8;">ROOKIE GUIDE</div>
-      <h2 style="font-size:21px;font-weight:900;margin-top:2px;">How to Master MAGNETANK.IO</h2>
-      <div class="guide-grid">
-        <div class="guide-item">
-          <strong>🏪 3 Hologram Pods & 🛰️ Supply Pod</strong>
-          Drive into one of 3 Hologram Pods to buy weapons with Scrap (? pod is 25% off). Stand inside the 🛰️ Supply Pod for 2.5s for a free weapon! Press B/E to sell spare gear.
+      <div class="guide-head">
+        <div>
+          <div id="guideKicker" style="font-size:11.5px;font-weight:800;color:#38bdf8;letter-spacing:0.06em;">QUICK FIELD MANUAL</div>
+          <h2 id="guideHeading" style="font-size:21px;font-weight:900;margin-top:2px;">How to Play MAGNETANK.IO</h2>
         </div>
-        <div class="guide-item">
-          <strong>⭐ 3-Star Merge & Mutations</strong>
-          Collect 3 identical weapons to auto-merge into higher tiers (bigger & tougher bullets). Level up to pick Mutation cards and expand your tank frame.
+        <button id="btnCloseGuideX" type="button" class="guide-close-x" aria-label="Close">×</button>
+      </div>
+
+      <div class="guide-tabs">
+        <button type="button" class="guide-tab active" data-gtab="controls">🎮 Controls</button>
+        <button type="button" class="guide-tab" data-gtab="combat">⭐ Merge & Combat</button>
+        <button type="button" class="guide-tab" data-gtab="map">🗺️ Map & Pods</button>
+      </div>
+
+      <div id="guidePanelControls" class="guide-panel">
+        <div class="guide-keys-grid">
+          <div class="guide-key-card">
+            <div class="guide-key-caps">
+              <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span>
+            </div>
+            <div id="guideKeyMove" class="guide-key-label">Move Tank<small>Or Arrows / Touch Joystick</small></div>
+          </div>
+          <div class="guide-key-card">
+            <div class="guide-key-caps">
+              <span class="kbd">B</span><span class="kbd">E</span>
+            </div>
+            <div id="guideKeyInv" class="guide-key-label">Loadout & Sell<small>Refund 50% Scrap anytime</small></div>
+          </div>
+          <div class="guide-key-card">
+            <div class="guide-key-caps">
+              <span class="kbd">Auto</span><span class="kbd">Mouse</span>
+            </div>
+            <div id="guideKeyAim" class="guide-key-label">Aim Mode<small>Auto-target or Cursor aim</small></div>
+          </div>
         </div>
-        <div class="guide-item">
-          <strong>💥 Bullet Clash & Interception</strong>
-          Bullets have HP and clash mid-air: heavier rounds destroy smaller ones. When idle, your tank auto-intercepts incoming enemy fire.
-        </div>
-        <div class="guide-item">
-          <strong>💚 4 Corner Heal Pedestals</strong>
-          Both modes feature 4 corner pedestals that spawn a Heal Orb every 2 minutes (green dots on Minimap).
+
+        <div class="guide-flow">
+          <div class="guide-step">
+            <div class="guide-step-num">STEP 1</div>
+            <div id="guideStep1T" class="guide-step-title">Collect & Farm</div>
+            <div id="guideStep1D" class="guide-step-sub">Drive near XP gems & 🔩 Scrap to magnetize them</div>
+          </div>
+          <div class="guide-arrow">→</div>
+          <div class="guide-step">
+            <div class="guide-step-num">STEP 2</div>
+            <div id="guideStep2T" class="guide-step-title">Equip Pods</div>
+            <div id="guideStep2D" class="guide-step-sub">Touch Hologram Pods or capture 🛰️ Supply Pods</div>
+          </div>
+          <div class="guide-arrow">→</div>
+          <div class="guide-step">
+            <div class="guide-step-num">STEP 3</div>
+            <div id="guideStep3T" class="guide-step-title">Merge & EVO</div>
+            <div id="guideStep3D" class="guide-step-sub">Stack 3 identical guns & unlock Red EVO</div>
+          </div>
         </div>
       </div>
-      <button id="btnCloseGuide" type="button" class="btn-primary">GOT IT — BACK TO LOBBY</button>
+
+      <div id="guidePanelCombat" class="guide-panel hidden">
+        <div class="guide-formula">
+          <span class="guide-pill gold">⭐ × 3</span>
+          <span class="guide-arrow">→</span>
+          <span class="guide-pill gold">⭐⭐</span>
+          <span class="guide-arrow">→</span>
+          <span class="guide-pill gold">⭐⭐⭐</span>
+          <span class="guide-arrow">+</span>
+          <span id="guideFormulaSkill" class="guide-pill cyan">🧬 Matching Skill</span>
+          <span class="guide-arrow">→</span>
+          <span class="guide-pill red">🔴 EVO</span>
+        </div>
+
+        <div class="guide-cards">
+          <div class="guide-card">
+            <div class="guide-card-ico">💥</div>
+            <div id="guideCardClash" class="guide-card-body">
+              <strong>Bullet Clash & Interception</strong>
+              <span>Every bullet has HP — bigger rounds smash smaller ones. When idle, your tank auto-shoots incoming enemy fire.</span>
+            </div>
+          </div>
+          <div class="guide-card">
+            <div class="guide-card-ico">🏴‍☠️</div>
+            <div id="guideCardLoot" class="guide-card-body">
+              <strong>Loot Rivals & Boss Chests</strong>
+              <span>Defeated Arena rivals drop 2–4 equipped guns. PvE Bosses drop a Treasure Chest with free upgrades & healing.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="guidePanelMap" class="guide-panel hidden">
+        <div class="guide-cards">
+          <div class="guide-card">
+            <div class="guide-card-ico">🏪</div>
+            <div id="guideCardHolo" class="guide-card-body">
+              <strong>3 Hologram Pods (? Pod = -25% Off)</strong>
+              <span>Drive straight into a Hologram Pod to buy weapons with 🔩 Scrap without pausing the action.</span>
+            </div>
+          </div>
+          <div class="guide-card">
+            <div class="guide-card-ico">🛰️</div>
+            <div id="guideCardSupply" class="guide-card-body">
+              <strong>Orbital Supply Pod & 3★ Center Drop</strong>
+              <span>Stand in the cyan Supply ring for <b style="color:#67e8f9">2.5s</b> for a free gun. In Arena, a <b style="color:#fde047">3★ weapon</b> drops at center every 90s!</span>
+            </div>
+          </div>
+          <div class="guide-card">
+            <div class="guide-card-ico">💚</div>
+            <div id="guideCardHeal" class="guide-card-body">
+              <strong>4 Corner Heal Pedestals</strong>
+              <span>Spawn a Heal Orb every <b style="color:#4ade80">2 minutes</b> (green dots on Minimap) — restores 60% Max HP.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button id="btnCloseGuide" type="button" class="btn-primary">GOT IT — BACK TO LOBBY (ESC)</button>
     </div>
   </div>
 
@@ -2551,23 +2859,42 @@
       setHtml('.lb-title', '<span>TOP 5 LEADERS</span><span>LV</span>', '<span>TOP 5 CẤP ĐỘ</span><span>CẤP</span>');
       setSel('.pve-wave-head span:first-child', 'WAVE SURVIVAL', 'SINH TỒN QUÁI');
 
-      // Modals
-      setSel('#guideModal .guide-modal-box > div:first-child', 'ROOKIE GUIDE', 'HƯỚNG DẪN TÂN THỦ');
-      setSel('#guideModal h2', 'How to Master MAGNETANK.IO', 'Cách làm chủ MAGNETANK.IO');
-      const gItems = document.querySelectorAll('#guideModal .guide-item');
-      if (gItems[0]) gItems[0].innerHTML = vi
-        ? '<strong>🏪 3 Bệ Hologram & 🛰️ Kén Tiếp Tế</strong>Lái xe chạm 1 trong 3 Bệ Hologram mọc trên sân để mua vũ khí bằng Phế Liệu (ô ? giảm 25%). Đứng trong vòng 🛰️ Kén Tiếp Tế 2.5s để nhận vũ khí miễn phí! Phím B/E để bán đồ cũ.'
-        : '<strong>🏪 3 Hologram Pods & 🛰️ Supply Pod</strong>Drive into one of 3 Hologram Pods to buy weapons with Scrap (? pod is 25% off). Stand inside the 🛰️ Supply Pod for 2.5s for a free weapon! Press B/E to sell spare gear.';
-      if (gItems[1]) gItems[1].innerHTML = vi
-        ? '<strong>⭐ Ghép 3 Sao & Biến Dị</strong>Gom đủ 3 vũ khí cùng loại sẽ tự ghép lên cấp cực mạnh (đạn to & trâu máu hơn). Lên cấp chọn thẻ Biến Dị mở rộng khung xe.'
-        : '<strong>⭐ 3-Star Merge & Mutations</strong>Collect 3 identical weapons to auto-merge into higher tiers (bigger & tougher bullets). Level up to pick Mutation cards and expand your tank frame.';
-      if (gItems[2]) gItems[2].innerHTML = vi
-        ? '<strong>💥 Đấu Đạn & Bắn Chặn</strong>Đạn có máu riêng và có thể phá hủy nhau: đạn to phá đạn bé và mất máu tương ứng. Không có địch xung quanh, tank tự bắn chặn đạn bay tới.'
-        : '<strong>💥 Bullet Clash & Interception</strong>Bullets have HP and clash mid-air: heavier rounds destroy smaller ones. When idle, your tank auto-intercepts incoming enemy fire.';
-      if (gItems[3]) gItems[3].innerHTML = vi
-        ? '<strong>💚 4 Bục Hồi Máu Góc Map</strong>Cả 2 chế độ đều có 4 bục hồi máu ở 4 góc bản đồ. Mỗi 2 phút rơi 1 cục hồi máu (sáng xanh trên Minimap), chạy lại gần để nhận.'
-        : '<strong>💚 4 Corner Heal Pedestals</strong>Both modes feature 4 corner pedestals that spawn a Heal Orb every 2 minutes (green dots on Minimap).';
-      setSel('#btnCloseGuide', 'GOT IT — BACK TO LOBBY', 'ĐÃ HIỂU — QUAY LẠI SẢNH');
+      // Modals - Scannable Tabbed Guide
+      setSel('#guideKicker', 'QUICK FIELD MANUAL', 'CẨM NANG CHIẾN ĐẤU NHANH');
+      setSel('#guideHeading', 'How to Play MAGNETANK.IO', 'Cách Chơi MAGNETANK.IO');
+      setSel('.guide-tab[data-gtab="controls"]', '🎮 Controls', '🎮 Điều khiển');
+      setSel('.guide-tab[data-gtab="combat"]', '⭐ Merge & Combat', '⭐ Ghép & Chiến đấu');
+      setSel('.guide-tab[data-gtab="map"]', '🗺️ Map & Pods', '🗺️ Bản đồ & Bệ');
+      setHtml('#guideKeyMove', 'Move Tank<small>Or Arrows / Touch Joystick</small>', 'Di chuyển xe<small>Hoặc Phím mũi tên / Cần ảo</small>');
+      setHtml('#guideKeyInv', 'Loadout & Sell<small>Refund 50% Scrap anytime</small>', 'Khớp đồ & Bán<small>Hoàn 50% Phế Liệu mọi lúc</small>');
+      setHtml('#guideKeyAim', 'Aim Mode<small>Auto-target or Cursor aim</small>', 'Chế độ ngắm<small>Tự động hoặc Ngắm chuột</small>');
+      const stepNums = document.querySelectorAll('#guidePanelControls .guide-step-num');
+      if (stepNums[0]) stepNums[0].textContent = vi ? 'BƯỚC 1' : 'STEP 1';
+      if (stepNums[1]) stepNums[1].textContent = vi ? 'BƯỚC 2' : 'STEP 2';
+      if (stepNums[2]) stepNums[2].textContent = vi ? 'BƯỚC 3' : 'STEP 3';
+      setSel('#guideStep1T', 'Collect & Farm', 'Nhặt XP & Phế liệu');
+      setSel('#guideStep1D', 'Drive near XP gems & 🔩 Scrap to magnetize them', 'Lái gần ngọc XP & 🔩 Phế Liệu để nam châm tự hút');
+      setSel('#guideStep2T', 'Equip Pods', 'Mua & Chiếm Bệ');
+      setSel('#guideStep2D', 'Touch Hologram Pods or capture 🛰️ Supply Pods', 'Chạm Bệ Hologram hoặc đứng trong 🛰️ Kén Tiếp Tế');
+      setSel('#guideStep3T', 'Merge & EVO', 'Ghép 3★ & EVO');
+      setSel('#guideStep3D', 'Stack 3 identical guns & unlock Red EVO', 'Gom 3 súng giống nhau để ghép cấp & mở EVO Đỏ');
+      setSel('#guideFormulaSkill', '🧬 Matching Skill', '🧬 Kỹ năng hợp');
+      setHtml('#guideCardClash',
+        '<strong>Bullet Clash & Interception</strong><span>Every bullet has HP — bigger rounds smash smaller ones. When idle, your tank auto-shoots incoming enemy fire.</span>',
+        '<strong>Đấu Đạn & Tự Bắn Chặn</strong><span>Mỗi viên đạn đều có máu — đạn to phá đạn nhỏ. Khi không có địch gần, xe tự bắn chặn đạn bay tới.</span>');
+      setHtml('#guideCardLoot',
+        '<strong>Loot Rivals & Boss Chests</strong><span>Defeated Arena rivals drop 2–4 equipped guns. PvE Bosses drop a Treasure Chest with free upgrades & healing.</span>',
+        '<strong>Cướp Đồ & Rương Boss</strong><span>Hạ đối thủ Arena rơi 2–4 súng đang gắn. Hạ Boss PvE mở Rương Báu nhận nâng cấp miễn phí & hồi máu.</span>');
+      setHtml('#guideCardHolo',
+        '<strong>3 Hologram Pods (? Pod = -25% Off)</strong><span>Drive straight into a Hologram Pod to buy weapons with 🔩 Scrap without pausing the action.</span>',
+        '<strong>3 Bệ Hologram (Ô ? Giảm 25%)</strong><span>Lái xe chạm thẳng vào Bệ Hologram để mua vũ khí bằng 🔩 Phế Liệu ngay giữa trận.</span>');
+      setHtml('#guideCardSupply',
+        '<strong>Orbital Supply Pod & 3★ Center Drop</strong><span>Stand in the cyan Supply ring for <b style="color:#67e8f9">2.5s</b> for a free gun. In Arena, a <b style="color:#fde047">3★ weapon</b> drops at center every 90s!</span>',
+        '<strong>Kén Tiếp Tế & Hòm 3★ Giữa Map</strong><span>Đứng trong vòng xanh <b style="color:#67e8f9">2.5s</b> nhận súng miễn phí. Ở Arena, mỗi 90s rơi <b style="color:#fde047">vũ khí 3★</b> ở tâm map!</span>');
+      setHtml('#guideCardHeal',
+        '<strong>4 Corner Heal Pedestals</strong><span>Spawn a Heal Orb every <b style="color:#4ade80">2 minutes</b> (green dots on Minimap) — restores 60% Max HP.</span>',
+        '<strong>4 Bục Hồi Máu Góc Map</strong><span>Mỗi <b style="color:#4ade80">2 phút</b> rơi cục hồi máu (chấm xanh trên Minimap) — hồi ngay 60% Máu tối đa.</span>');
+      setSel('#btnCloseGuide', 'GOT IT — BACK TO LOBBY (ESC)', 'ĐÃ HIỂU — QUAY LẠI SẢNH (ESC)');
 
       // Compendium
       setSel('#compendiumModal .codex-box > div:first-child', 'ARENA ENCYCLOPEDIA', 'BÁCH KHOA ĐẤU TRƯỜNG');
@@ -7396,12 +7723,32 @@
       syncMuteButtons();
     }
 
-    // Modal hướng dẫn nhanh ở Sảnh
+    // Modal hướng dẫn nhanh ở Sảnh (3 Tabs trực quan)
     const guideModal = document.getElementById('guideModal');
-    function openGuideModal() { guideModal.classList.remove('hidden'); }
+    const guidePanels = {
+      controls: document.getElementById('guidePanelControls'),
+      combat: document.getElementById('guidePanelCombat'),
+      map: document.getElementById('guidePanelMap')
+    };
+    function switchGuideTab(tabKey) {
+      document.querySelectorAll('.guide-tab').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.gtab === tabKey);
+      });
+      Object.keys(guidePanels).forEach((k) => {
+        if (guidePanels[k]) guidePanels[k].classList.toggle('hidden', k !== tabKey);
+      });
+    }
+    function openGuideModal() {
+      switchGuideTab('controls');
+      guideModal.classList.remove('hidden');
+    }
     function closeGuideModal() { guideModal.classList.add('hidden'); }
     document.getElementById('btnOpenGuideTop').addEventListener('click', openGuideModal);
     document.getElementById('btnCloseGuide').addEventListener('click', closeGuideModal);
+    document.getElementById('btnCloseGuideX').addEventListener('click', closeGuideModal);
+    document.querySelectorAll('.guide-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchGuideTab(btn.dataset.gtab));
+    });
     guideModal.addEventListener('click', (e) => { if (e.target === guideModal) closeGuideModal(); });
 
     // Modal Danh Sách Tổng Hợp (Vũ khí / Kỹ năng / Quái vật)
