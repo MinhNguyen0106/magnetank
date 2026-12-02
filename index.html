@@ -1842,8 +1842,7 @@
         <div class="hud-controls">
           <button id="btnInventory" class="icon-btn" title="Xem & bán vũ khí dư lấy Phế Liệu (Phím B hoặc E)">🔧 Khớp đồ</button>
           <button id="btnAimMode" class="icon-btn" title="Chuyển chế độ ngắm chuột / tự động">🎯 Tự ngắm</button>
-          <button id="btnMute" class="icon-btn" title="Bật / Tắt âm thanh">🔊 Âm thanh</button>
-          <button id="btnHudGfx" class="icon-btn" title="Cài đặt đồ họa (Giảm lag máy yếu)">⚙️ Đồ họa</button>
+          <button id="btnHudGfx" class="icon-btn" title="Cài đặt âm thanh & đồ họa">⚙️ Cài đặt</button>
         </div>
         <div id="leaderboardBox" class="glass leaderboard">
           <div class="lb-title"><span>TOP 5 CẤP ĐỘ</span><span>CẤP</span></div>
@@ -1894,9 +1893,8 @@
           <div class="lobby-pill">⚙️ Công nghệ: <strong id="lobbyTechPoints">0</strong></div>
           <button id="btnOpenTech" type="button" class="icon-btn" title="Nâng cấp chỉ số vĩnh viễn bằng Điểm Công Nghệ">🛠️ Công nghệ</button>
           <button id="btnOpenCompendium" type="button" class="icon-btn" title="Xem danh sách Vũ khí, Kỹ năng và Quái vật">📖 Danh sách</button>
-          <button id="btnLobbyMute" type="button" class="icon-btn" title="Bật / Tắt âm thanh">🔊 Âm thanh</button>
-          <button id="btnLobbyGfx" type="button" class="icon-btn" title="Cài đặt đồ họa & hiệu năng">⚙️ Đồ họa</button>
-          <button id="btnOpenGuideTop" type="button" class="icon-btn" title="Xem nhanh cách chơi">❓ Cách chơi</button>
+          <button id="btnLobbyGfx" type="button" class="icon-btn" title="Cài đặt âm thanh & đồ họa">⚙️ Cài đặt</button>
+          <button id="btnOpenGuideTop" type="button" class="icon-btn" title="Xem cách chơi & luật chơi">❓ Cách chơi</button>
         </div>
       </div>
 
@@ -1945,7 +1943,6 @@
 
           <div class="deploy-footer">
             <span>WASD / Cần ảo di chuyển • Chạm Bệ Hologram để mua • Phím B/E quản lý khớp</span>
-            <button id="btnOpenGuide" type="button" class="guide-link-btn">📖 Xem luật chơi</button>
           </div>
         </div>
       </div>
@@ -2108,14 +2105,27 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL CÀI ĐẶT ĐỒ HỌA ==================== -->
+  <!-- ==================== MODAL CÀI ĐẶT (ÂM THANH & ĐỒ HỌA) ==================== -->
   <div id="gfxModal" class="overlay hidden">
     <div class="glass gfx-box">
-      <div style="font-size:12px;font-weight:800;color:#38bdf8;letter-spacing:0.06em;">TÙY CHỈNH HIỆU NĂNG</div>
-      <h2 style="font-size:21px;font-weight:900;margin-top:2px;">⚙️ Cài Đặt Đồ Họa</h2>
+      <div style="font-size:12px;font-weight:800;color:#38bdf8;letter-spacing:0.06em;">TÙY CHỈNH HỆ THỐNG</div>
+      <h2 style="font-size:21px;font-weight:900;margin-top:2px;">⚙️ Cài Đặt</h2>
       <p style="font-size:12px;color:#94a3b8;margin-top:4px;">
-        Giảm hiệu ứng mờ kính và độ phân giải giúp máy yếu hoặc laptop cũ tăng FPS rõ rệt.
+        Bật/tắt âm thanh và tùy chỉnh đồ họa giúp máy yếu tăng FPS rõ rệt.
       </p>
+
+      <div class="gfx-list" style="margin-top:12px;margin-bottom:8px;">
+        <div class="gfx-row">
+          <div class="gfx-label">
+            🔊 Âm thanh hiệu ứng
+            <small>Bật hoặc tắt tiếng súng, va chạm và thông báo</small>
+          </div>
+          <div id="gfxAudioSeg" class="gfx-seg">
+            <button type="button" class="gfx-seg-btn" data-audio="muted">🔇 Tắt</button>
+            <button type="button" class="gfx-seg-btn active" data-audio="on">🔊 Bật</button>
+          </div>
+        </div>
+      </div>
 
       <div class="gfx-presets">
         <button type="button" class="gfx-preset-btn" data-preset="low">
@@ -7010,12 +7020,14 @@
       ui.hud.classList.remove('hidden');
     }
 
-    // Đồng bộ nút âm thanh giữa Sảnh và HUD
+    // Đồng bộ trạng thái âm thanh trong Cài đặt
     function syncMuteButtons() {
-      const label = AUDIO.muted ? '🔇 Đã tắt' : '🔊 Âm thanh';
-      document.getElementById('btnMute').textContent = label;
-      const lobbyMute = document.getElementById('btnLobbyMute');
-      if (lobbyMute) lobbyMute.textContent = label;
+      const seg = document.getElementById('gfxAudioSeg');
+      if (!seg) return;
+      seg.querySelectorAll('.gfx-seg-btn').forEach((btn) => {
+        const isMutedBtn = btn.dataset.audio === 'muted';
+        btn.classList.toggle('active', AUDIO.muted ? isMutedBtn : !isMutedBtn);
+      });
     }
 
     function refreshLobbyMeta() {
@@ -7043,7 +7055,6 @@
     const guideModal = document.getElementById('guideModal');
     function openGuideModal() { guideModal.classList.remove('hidden'); }
     function closeGuideModal() { guideModal.classList.add('hidden'); }
-    document.getElementById('btnOpenGuide').addEventListener('click', openGuideModal);
     document.getElementById('btnOpenGuideTop').addEventListener('click', openGuideModal);
     document.getElementById('btnCloseGuide').addEventListener('click', closeGuideModal);
     guideModal.addEventListener('click', (e) => { if (e.target === guideModal) closeGuideModal(); });
@@ -7437,18 +7448,16 @@
       }
     });
 
-    document.getElementById('btnMute').addEventListener('click', () => {
-      AUDIO.init();
-      AUDIO.muted = !AUDIO.muted;
-      syncMuteButtons();
-    });
-    document.getElementById('btnLobbyMute').addEventListener('click', () => {
-      AUDIO.init();
-      AUDIO.muted = !AUDIO.muted;
-      syncMuteButtons();
+    // Nút bật/tắt âm thanh trong Modal Cài đặt
+    document.querySelectorAll('#gfxAudioSeg .gfx-seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        AUDIO.init();
+        AUDIO.muted = btn.dataset.audio === 'muted';
+        syncMuteButtons();
+      });
     });
 
-    // Modal Cài Đặt Đồ Họa
+    // Modal Cài Đặt (Âm thanh & Đồ Họa)
     const gfxModal = document.getElementById('gfxModal');
     let gfxPrevStatus = 'menu';
     function openGfxModal() {
