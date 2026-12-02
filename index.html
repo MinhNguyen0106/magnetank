@@ -4106,7 +4106,7 @@
           splitter: { r: 22, hp: 115 * scale,  spd: 122 + this.wave * 2.5, dmg: Math.round(22 + this.wave * 1.8), xp: 28,  col: '#10b981', sides: 6, drop: 0.30 },
           spitter:  { r: 19, hp: 92 * scale,   spd: 118 + this.wave * 2.2, dmg: Math.round(18 + this.wave * 1.5), xp: 26,  col: '#84cc16', sides: 5, drop: 0.28 },
           shielder: { r: 24, hp: 165 * scale,  spd: 112 + this.wave * 2.2, dmg: Math.round(28 + this.wave * 2.0), xp: 34,  col: '#60a5fa', sides: 4, drop: 0.34 },
-          boss:     { r: 48, hp: 1450 * scale, spd: 86,                    dmg: 48,                               xp: 160, col: '#facc15', sides: 6, drop: 1.0 }
+          boss:     { r: 48, hp: 1450 * scale * (1 + this.wave * 0.08), spd: Math.min(165, 86 + this.wave * 2.2), dmg: Math.round(48 * (1 + this.wave * 0.06)), xp: 160 + this.wave * 20, col: '#facc15', sides: 6, drop: 1.0 }
         }[kind];
 
         const eliteMultHp = isElite ? 4.2 : 1;
@@ -4167,10 +4167,11 @@
         ];
         const arch = BOSS_ARCHETYPES[(bossTier - 1) % BOSS_ARCHETYPES.length];
 
-        // Máu trâu & sức mạnh tăng mạnh theo từng cấp của tank (pLvl) và đợt Boss (bossTier)
-        const hp = Math.round((1650 + pLvl * 600 + bossTier * 780) * (1 + pLvl * 0.14));
-        const dmg = Math.round(34 + pLvl * 5.5 + bossTier * 8);
-        const spd = Math.min(165, 76 + pLvl * 2.5 + bossTier * 4);
+        // Máu trâu & sức mạnh tăng mạnh theo từng Round (this.wave) và cấp của tank (pLvl)
+        const waveMult = 1 + this.wave * 0.16 + Math.pow(Math.max(0, this.wave - 5), 1.35) * 0.04;
+        const hp = Math.round((1650 + pLvl * 520 + bossTier * 850) * (1 + pLvl * 0.10) * waveMult);
+        const dmg = Math.round((32 + pLvl * 4.5 + bossTier * 7) * (1 + this.wave * 0.05));
+        const spd = Math.min(185, 76 + pLvl * 2.2 + this.wave * 1.6);
         const r = Math.min(72, 50 + bossTier * 3);
         const xp = 280 + pLvl * 50 + bossTier * 110;
 
