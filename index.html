@@ -64,9 +64,7 @@
     }
 
     .glass {
-      background: rgba(11, 17, 32, 0.76);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(11, 17, 32, 0.74);
       border: 1px solid rgba(56, 189, 248, 0.25);
       border-radius: 14px;
     }
@@ -409,9 +407,7 @@
       position: fixed;
       inset: 0;
       z-index: 30;
-      background: rgba(5, 8, 16, 0.82);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      background: rgba(5, 8, 16, 0.78);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -422,9 +418,7 @@
        TRANG CHỦ SẢNH CHIẾN ĐẤU SỐNG ĐỘNG (LIVE BATTLE LOBBY - PHƯƠNG ÁN A)
        ========================================================================= */
     #startScreen.lobby-overlay {
-      background: radial-gradient(circle at 50% 45%, rgba(7, 11, 20, 0.38) 0%, rgba(5, 8, 16, 0.84) 72%, rgba(3, 6, 12, 0.94) 100%);
-      backdrop-filter: blur(2.5px);
-      -webkit-backdrop-filter: blur(2.5px);
+      background: radial-gradient(circle at 50% 45%, rgba(7, 11, 20, 0.25) 0%, rgba(5, 8, 16, 0.65) 75%, rgba(3, 6, 12, 0.82) 100%);
       padding: 18px;
       overflow-y: auto;
     }
@@ -519,9 +513,7 @@
 
     /* Cột trái: Trưng bày Xe Tăng Nam Châm tương tác */
     .lobby-showcase {
-      background: rgba(9, 14, 28, 0.78);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: rgba(9, 14, 28, 0.72);
       border: 1px solid rgba(56, 189, 248, 0.28);
       border-radius: 22px;
       padding: 18px;
@@ -617,9 +609,7 @@
 
     /* Cột phải: Bảng Xuất Kích */
     .lobby-deploy {
-      background: rgba(9, 14, 28, 0.84);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: rgba(9, 14, 28, 0.74);
       border: 1px solid rgba(56, 189, 248, 0.34);
       border-radius: 22px;
       padding: 20px 22px;
@@ -1680,22 +1670,6 @@
     }
 
     /* ==================== CÀI ĐẶT ĐỒ HỌA & FPS ==================== */
-    body.gfx-no-blur .glass,
-    body.gfx-no-blur .overlay,
-    body.gfx-no-blur #startScreen.lobby-overlay,
-    body.gfx-no-blur .lobby-showcase,
-    body.gfx-no-blur .lobby-deploy {
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-    }
-    body.gfx-no-blur .glass { background: rgba(11, 17, 32, 0.72); }
-    body.gfx-no-blur .overlay { background: rgba(5, 8, 16, 0.78); }
-    body.gfx-no-blur #startScreen.lobby-overlay {
-      background: radial-gradient(circle at 50% 45%, rgba(7, 11, 20, 0.25) 0%, rgba(5, 8, 16, 0.65) 75%, rgba(3, 6, 12, 0.82) 100%);
-    }
-    body.gfx-no-blur .lobby-showcase,
-    body.gfx-no-blur .lobby-deploy { background: rgba(9, 14, 28, 0.72); }
-
     #fpsCounter {
       position: fixed;
       top: 10px;
@@ -2201,7 +2175,7 @@
         </button>
         <button type="button" class="gfx-preset-btn" data-preset="high">
           ✨ Đẹp (Máy khỏe)
-          <small>Bật Blur & Scale 2x</small>
+          <small>Scale 2x & Hạt đầy đủ</small>
         </button>
       </div>
 
@@ -2215,17 +2189,6 @@
             <button type="button" class="gfx-seg-btn" data-val="0.75">0.75x</button>
             <button type="button" class="gfx-seg-btn" data-val="1">1.0x</button>
             <button type="button" class="gfx-seg-btn" data-val="max">Tối đa</button>
-          </div>
-        </div>
-
-        <div class="gfx-row">
-          <div class="gfx-label">
-            Làm mờ kính (Blur)
-            <small>Tắt để tăng FPS mạnh nhất</small>
-          </div>
-          <div class="gfx-seg" data-gfx-key="blur">
-            <button type="button" class="gfx-seg-btn" data-val="false">Tắt</button>
-            <button type="button" class="gfx-seg-btn" data-val="true">Bật</button>
           </div>
         </div>
 
@@ -2315,14 +2278,13 @@
        1b. CÀI ĐẶT ĐỒ HỌA & HIỆU NĂNG (LƯU LOCALSTORAGE)
        ========================================================================= */
     const GFX_PRESETS = {
-      low:  { dpr: '0.75', blur: false, particles: 'low',  floatingText: false, menuDemo: false },
-      med:  { dpr: '1',    blur: false, particles: 'med',  floatingText: true,  menuDemo: true },
-      high: { dpr: 'max',  blur: true,  particles: 'high', floatingText: true,  menuDemo: true }
+      low:  { dpr: '0.75', particles: 'low',  floatingText: false, menuDemo: false },
+      med:  { dpr: '1',    particles: 'med',  floatingText: true,  menuDemo: true },
+      high: { dpr: 'max',  particles: 'high', floatingText: true,  menuDemo: true }
     };
 
     const GFX_SETTINGS = {
       dpr: '1',
-      blur: false,
       particles: 'med',
       floatingText: true,
       menuDemo: true,
@@ -2335,7 +2297,6 @@
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === 'object') {
               if (['0.75', '1', 'max'].includes(String(parsed.dpr))) this.dpr = String(parsed.dpr);
-              if (typeof parsed.blur === 'boolean') this.blur = parsed.blur;
               if (['low', 'med', 'high'].includes(parsed.particles)) this.particles = parsed.particles;
               if (typeof parsed.floatingText === 'boolean') this.floatingText = parsed.floatingText;
               if (typeof parsed.menuDemo === 'boolean') this.menuDemo = parsed.menuDemo;
@@ -2352,7 +2313,6 @@
         try {
           localStorage.setItem('magnetank_gfx_v1', JSON.stringify({
             dpr: this.dpr,
-            blur: this.blur,
             particles: this.particles,
             floatingText: this.floatingText,
             menuDemo: this.menuDemo,
@@ -2372,7 +2332,7 @@
       detectPreset() {
         for (const key of ['low', 'med', 'high']) {
           const p = GFX_PRESETS[key];
-          if (this.dpr === p.dpr && this.blur === p.blur && this.particles === p.particles
+          if (this.dpr === p.dpr && this.particles === p.particles
               && this.floatingText === p.floatingText && this.menuDemo === p.menuDemo) {
             return key;
           }
@@ -2384,7 +2344,6 @@
         const p = GFX_PRESETS[key];
         if (!p) return;
         this.dpr = p.dpr;
-        this.blur = p.blur;
         this.particles = p.particles;
         this.floatingText = p.floatingText;
         this.menuDemo = p.menuDemo;
@@ -2393,7 +2352,6 @@
       },
 
       apply() {
-        document.body.classList.toggle('gfx-no-blur', !this.blur);
         const fpsEl = document.getElementById('fpsCounter');
         if (fpsEl) fpsEl.classList.toggle('hidden', !this.showFps);
         if (typeof resize === 'function' && typeof canvas !== 'undefined') resize();
