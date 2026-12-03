@@ -746,6 +746,23 @@
       box-shadow: 0 5px 0 #0c4a6e;
     }
 
+    .mode-btn[data-mode="bossrush"] {
+      background: rgba(190, 18, 60, 0.24);
+      border-color: #f43f5e;
+      box-shadow: 0 4px 0 #881337;
+    }
+
+    .mode-btn[data-mode="bossrush"] .mode-launch-arrow {
+      background: #f43f5e;
+      color: #fff;
+    }
+
+    .mode-btn[data-mode="bossrush"]:hover {
+      background: rgba(225, 29, 72, 0.36);
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 #881337;
+    }
+
     .mode-btn:active {
       transform: translateY(3px);
       box-shadow: 0 1px 0 #070b14 !important;
@@ -2504,6 +2521,18 @@
                 </div>
                 <span class="mode-launch-arrow">PLAY ▶</span>
               </button>
+              <button type="button" class="mode-btn" data-mode="bossrush">
+                <div class="mode-btn-info">
+                  <div class="mode-title-row" style="color:#fda4af;">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9 12 2" fill="rgba(244,63,94,0.2)"/>
+                    </svg>
+                    <span>BOSS RUSH</span>
+                  </div>
+                  <div class="mode-desc">5 Bosses • Start Lv.10</div>
+                </div>
+                <span class="mode-launch-arrow">PLAY ▶</span>
+              </button>
             </div>
           </div>
 
@@ -3177,6 +3206,7 @@
       setSel('#lobbyModeLabel', 'SELECT MODE TO PLAY', 'CHỌN CHẾ ĐỘ ĐỂ VÀO TRẬN');
       setSel('.mode-btn[data-mode="pve"] .mode-desc', 'Survival • Boss / 5 Waves', 'Sinh tồn • Boss mỗi 5 hiệp');
       setSel('.mode-btn[data-mode="arena"] .mode-desc', 'Free-For-All • Top Rank', 'Hỗn chiến • Đua Top');
+      setSel('.mode-btn[data-mode="bossrush"] .mode-desc', '5 Bosses • Start Lv.10', 'Đấu 5 Boss Liên Hoàn • Khởi đầu Lv.10');
       document.querySelectorAll('.mode-launch-arrow').forEach(el => { el.textContent = vi ? 'VÀO TRẬN ▶' : 'PLAY ▶'; });
       setSel('#btnOpenTech span:last-child', 'Tech', 'Công nghệ');
       setSel('#btnOpenCompendium span:last-child', 'Codex', 'Danh sách');
@@ -3703,6 +3733,36 @@
         </svg>`
       };
       return icons[id] || '⭐';
+    }
+
+    function getWeaponIconSvg(type, size = 26) {
+      const s = size;
+      const icons = {
+        mg: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#0b1528" stroke="#38bdf8" stroke-opacity="0.4"/><rect x="7" y="13" width="16" height="10" rx="2" fill="#0284c7" stroke="#7dd3fc" stroke-width="1.6"/><rect x="23" y="15.5" width="7" height="5" rx="1" fill="#e2e8f0"/><circle cx="13" cy="18" r="2.2" fill="#facc15"/></svg>`,
+        missile: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#1b0e24" stroke="#e879f9" stroke-opacity="0.45"/><path d="M26 10L19 13L13 19L17 23L23 17L26 10Z" fill="#d946ef" stroke="#f5d0fe" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 24L8 28M15 25L12 28M11 21L8 24" stroke="#facc15" stroke-width="2" stroke-linecap="round"/></svg>`,
+        tesla: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#1a1608" stroke="#facc15" stroke-opacity="0.45"/><polygon points="20,6 11,19 18,19 16,30 25,16 18.5,16" fill="#facc15" stroke="#fef08a" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
+        molotov: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#1f1108" stroke="#f97316" stroke-opacity="0.45"/><path d="M18 7C21 12 25 14 25 20A7 7 0 1 1 11 20C11 15 15 12 18 7Z" fill="#f97316" fill-opacity="0.4" stroke="#fb923c" stroke-width="1.8"/><path d="M18 14C20 17 21.5 18.5 21.5 21A3.5 3.5 0 1 1 14.5 21C14.5 18.5 16 17 18 14Z" fill="#fde047"/></svg>`,
+        drone: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#081d1c" stroke="#2dd4bf" stroke-opacity="0.45"/><polygon points="18,9 28,22 18,19 8,22" fill="#14b8a6" fill-opacity="0.45" stroke="#5eead4" stroke-width="1.7" stroke-linejoin="round"/><circle cx="18" cy="17" r="2.6" fill="#facc15"/></svg>`,
+        ball: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#121e09" stroke="#a3e635" stroke-opacity="0.45"/><circle cx="18" cy="18" r="8.5" fill="#84cc16" fill-opacity="0.35" stroke="#bef264" stroke-width="2"/><circle cx="18" cy="18" r="3.5" fill="#ecfccb"/></svg>`,
+        boomerang: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#200d18" stroke="#f472b6" stroke-opacity="0.45"/><path d="M9 14C15 8 24 10 26 24C21 19 16 17 9 14Z" fill="#ec4899" fill-opacity="0.45" stroke="#f9a8d4" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+        saw: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#1c120a" stroke="#fb923c" stroke-opacity="0.45"/><circle cx="18" cy="18" r="8" stroke="#fb923c" stroke-width="2.5" stroke-dasharray="3.5 2.5"/><circle cx="18" cy="18" r="3.5" fill="#facc15"/></svg>`
+      };
+      return icons[type] || '🔫';
+    }
+
+    function getTechIconSvg(id, size = 22) {
+      const s = size;
+      const map = {
+        hp: getSkillIconSvg('shield', s),
+        dmg: getWeaponIconSvg('molotov', s),
+        spd: getSkillIconSvg('overclock', s),
+        mag: getSkillIconSvg('magnet', s),
+        scrap: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#181408" stroke="#fbbf24" stroke-opacity="0.45"/><polygon points="18,8 27,13 27,23 18,28 9,23 9,13" fill="#b45309" fill-opacity="0.4" stroke="#fbbf24" stroke-width="2"/><circle cx="18" cy="18" r="3.2" fill="#fde047"/></svg>`,
+        crit: getSkillIconSvg('crit', s),
+        revive: getSkillIconSvg('regen', s),
+        greed: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#0b1528" stroke="#38bdf8" stroke-opacity="0.45"/><circle cx="18" cy="18" r="6" stroke="#38bdf8" stroke-width="2.6" stroke-dasharray="4 2"/><circle cx="18" cy="18" r="2.6" fill="#facc15"/></svg>`
+      };
+      return map[id] || '⚙️';
     }
 
     /* =========================================================================
@@ -4298,6 +4358,10 @@
         osc.stop(t + dur);
       },
       shoot() { this.tone(390, 140, 0.055, 'triangle', 0.035); },
+      droneShot() { this.tone(680, 320, 0.045, 'sine', 0.028); },
+      molotov() { this.tone(180, 320, 0.11, 'triangle', 0.042); },
+      orb() { this.tone(480, 740, 0.085, 'sine', 0.04); },
+      boomerang() { this.tone(310, 560, 0.09, 'sawtooth', 0.03); },
       missile() { this.tone(210, 440, 0.13, 'sawtooth', 0.035); },
       tesla() { this.tone(860, 260, 0.09, 'square', 0.03); },
       explode() { this.tone(125, 34, 0.22, 'sawtooth', 0.08); },
@@ -4980,10 +5044,21 @@
         this.pendingLevelUps = 0;
 
         const c = CONFIG.ARENA / 2;
-        this.player = createTank(true, playerName || 'Tanker', c, c, 1);
+        const startLv = this.mode === 'bossrush' ? 10 : 1;
+        this.player = createTank(true, playerName || 'Tanker', c, c, startLv);
         this.cam.x = c;
         this.cam.y = c;
         this.cam.zoom = getTargetCamZoom();
+        this.bossRushStage = 1;
+        this.bossRushTotal = 5;
+        this.bossRushVictory = false;
+        if (this.mode === 'bossrush') {
+          this.wave = 5;
+          this.scrap = 100 + (TECH_STATE.levels.scrap || 0) * 10;
+          attachModule(this.player, 'mg', 2);
+          attachModule(this.player, 'missile', 2);
+          this.spawnMultishopPods();
+        }
 
         // Chỉ sinh xe tăng Bot ở chế độ ARENA
         if (this.mode === 'arena') {
@@ -5479,8 +5554,33 @@
         spawnAcidPool(mx, my, 58, Math.round(10 + GAME.wave * 1.4), 4.2);
       }
 
-      // Tiến độ hiệp ở chế độ PVE & mở Rương Báu Boss
-      if (GAME.mode === 'pve') {
+      // Tiến độ hiệp ở chế độ PVE / BOSS RUSH & mở Rương Báu Boss
+      if (GAME.mode === 'bossrush') {
+        if (wasPvEBoss) {
+          GAME.bossKills++;
+          GAME.waveActiveBoss = null;
+          GAME.shake = Math.max(GAME.shake, 14);
+          AUDIO.explode();
+          if (GAME.bossRushStage >= GAME.bossRushTotal) {
+            GAME.bossRushVictory = true;
+            TECH_STATE.points += 80;
+            TECH_STATE.save();
+            const bestBr = Number(localStorage.getItem('magnetank_bossrush_best') || 0);
+            if (!bestBr || GAME.time < bestBr) localStorage.setItem('magnetank_bossrush_best', String(Math.round(GAME.time)));
+            spawnText(m.x, m.y - 38, L('🏆 BOSS RUSH CLEARED! +80 TECH!', '🏆 PHÁ ĐẢO BOSS RUSH! +80 CÔNG NGHỆ!'), '#fde047', 22);
+            AUDIO.merge(3);
+            setTimeout(() => { if (GAME.status === 'playing') triggerGameOver(); }, 1200);
+          } else {
+            GAME.bossRushStage++;
+            GAME.wave += 5;
+            GAME.waveBossSpawned = false;
+            if (GAME.player) GAME.player.hp = Math.min(GAME.player.maxHp, GAME.player.hp + Math.round(GAME.player.maxHp * 0.4));
+            GAME.spawnMultishopPods();
+            spawnText(m.x, m.y - 34, L(`🏆 BOSS ${GAME.bossRushStage - 1}/5 DEFEATED!`, `🏆 HẠ BOSS ${GAME.bossRushStage - 1}/5!`), '#fde047', 21);
+            if (GAME.status !== 'gameover') openBossChest(GAME.bossRushStage);
+          }
+        }
+      } else if (GAME.mode === 'pve') {
         if (wasPvEBoss) {
           GAME.bossKills++;
           GAME.waveActiveBoss = null;
@@ -6293,7 +6393,7 @@
             mod.recoil = 6;
 
             if (mod.type === 'mg' || mod.type === 'drone') {
-              if (tank.isPlayer) AUDIO.shoot();
+              if (tank.isPlayer) (mod.type === 'drone' ? AUDIO.droneShot() : AUDIO.shoot());
               const sp = mod.type === 'mg' ? (mod.tier === 2 ? 0.11 : 0) : 0.14;
               const isEvo = mod.tier === 4;
               for (let b = 0; b < spec.count; b++) {
@@ -6318,7 +6418,7 @@
                 });
               }
             } else if (mod.type === 'molotov') {
-              if (tank.isPlayer) AUDIO.missile();
+              if (tank.isPlayer) AUDIO.molotov();
               const isEvo = mod.tier === 4;
               for (let m = 0; m < spec.count; m++) {
                 const a = aimAng + (m - (spec.count - 1) / 2) * 0.34;
@@ -6338,7 +6438,7 @@
                 });
               }
             } else if (mod.type === 'ball') {
-              if (tank.isPlayer) AUDIO.shoot();
+              if (tank.isPlayer) AUDIO.orb();
               const isEvo = mod.tier === 4;
               for (let b = 0; b < spec.count; b++) {
                 const a = aimAng + (b - (spec.count - 1) / 2) * 0.32;
@@ -6356,7 +6456,7 @@
                 });
               }
             } else if (mod.type === 'boomerang') {
-              if (tank.isPlayer) AUDIO.shoot();
+              if (tank.isPlayer) AUDIO.boomerang();
               const isEvo = mod.tier === 4;
               for (let b = 0; b < spec.count; b++) {
                 const a = aimAng + (b - (spec.count - 1) / 2) * 0.36;
@@ -6635,6 +6735,43 @@
       if (bot.orbSawCd > 0) bot.orbSawCd -= dt;
     }
 
+    // Spatial Hash Grid (180x180px) giúp va chạm đạn-quái đạt O(1) lân cận, mượt 60 FPS
+    const MOB_GRID = {
+      cell: 180,
+      map: new Map(),
+      buf: [],
+      rebuild(mobs) {
+        this.map.clear();
+        const cs = this.cell;
+        for (let i = 0; i < mobs.length; i++) {
+          const m = mobs[i];
+          const cx = Math.floor(m.x / cs);
+          const cy = Math.floor(m.y / cs);
+          const key = (cx << 16) ^ cy;
+          let arr = this.map.get(key);
+          if (!arr) { arr = []; this.map.set(key, arr); }
+          arr.push(m);
+        }
+      },
+      query(x, y, rad) {
+        const out = this.buf;
+        out.length = 0;
+        const cs = this.cell;
+        const x0 = Math.floor((x - rad) / cs);
+        const x1 = Math.floor((x + rad) / cs);
+        const y0 = Math.floor((y - rad) / cs);
+        const y1 = Math.floor((y + rad) / cs);
+        for (let cx = x0; cx <= x1; cx++) {
+          for (let cy = y0; cy <= y1; cy++) {
+            const arr = this.map.get((cx << 16) ^ cy);
+            if (!arr) continue;
+            for (let k = 0; k < arr.length; k++) out.push(arr[k]);
+          }
+        }
+        return out;
+      }
+    };
+
     function resolvePillarCollision(ent, rad) {
       if (!GAME.pillars || !GAME.pillars.length) return;
       for (let i = 0; i < GAME.pillars.length; i++) {
@@ -6741,14 +6878,14 @@
       GAME.cam.zoom += (getTargetCamZoom() - GAME.cam.zoom) * Math.min(1, dt * 3.5);
 
       // 2. Duy trì quái, Boss & Bot tùy theo chế độ chơi
-      if (GAME.mode === 'pve') {
-        const isBossWave = GAME.wave % 5 === 0;
-        if (isBossWave && !GAME.waveBossSpawned) {
+      if (GAME.mode === 'pve' || GAME.mode === 'bossrush') {
+        const isBossWave = GAME.mode === 'bossrush' || GAME.wave % 5 === 0;
+        if (isBossWave && !GAME.waveBossSpawned && !GAME.bossRushVictory) {
           GAME.spawnPvEBoss();
-          if (GAME.wave >= 20) GAME.spawnMob(false, 'heavy', null, null, true);
+          if (GAME.mode === 'pve' && GAME.wave >= 20) GAME.spawnMob(false, 'heavy', null, null, true);
           GAME.waveBossSpawned = true;
         }
-        const maxMobs = isBossWave ? 12 : Math.min(70, 9 + Math.floor((GAME.wave - 1) * 2.2));
+        const maxMobs = GAME.mode === 'bossrush' ? 6 : (isBossWave ? 12 : Math.min(70, 9 + Math.floor((GAME.wave - 1) * 2.2)));
         GAME.spawnMobTimer -= dt;
         if (GAME.spawnMobTimer <= 0 && GAME.mobs.length < maxMobs) {
           GAME.spawnMob(false);
@@ -6950,7 +7087,8 @@
         updateTankWeapons(GAME.bots[i], dt);
       }
 
-      // 4. Cập nhật đạn, nảy tường/mục tiêu & nổ tên lửa
+      // 4. Cập nhật đạn, nảy tường/mục tiêu & nổ tên lửa (dùng Spatial Hash Grid)
+      MOB_GRID.rebuild(GAME.mobs);
       const allTanks = getAllTanks();
       for (let i = POOLS.bullets.active.length - 1; i >= 0; i--) {
         const b = POOLS.bullets.active[i];
@@ -7068,12 +7206,12 @@
         }
 
         let remove = false;
-        // Va chạm quái (bỏ qua đạn của quái/Boss với ownerId === -1)
+        // Va chạm quái qua Spatial Hash Grid (bỏ qua đạn của quái/Boss với ownerId === -1)
         if (b.ownerId !== -1) {
-          for (let j = GAME.mobs.length - 1; j >= 0; j--) {
-            if (j >= GAME.mobs.length) continue;
-            const m = GAME.mobs[j];
-            if (!m || m.burrowState === 'burrowed' || b.hitIds.has(m.id)) continue;
+          const nearMobs = MOB_GRID.query(b.x, b.y, b.r + 74);
+          for (let j = nearMobs.length - 1; j >= 0; j--) {
+            const m = nearMobs[j];
+            if (!m || m.hp <= 0 || m.burrowState === 'burrowed' || b.hitIds.has(m.id)) continue;
             if ((m.x - b.x) ** 2 + (m.y - b.y) ** 2 <= (m.r + b.r) ** 2) {
               b.hitIds.add(m.id);
               if (b.type === 'molotov') {
@@ -9058,7 +9196,13 @@
         ui.bossHudBar.classList.add('hidden');
       }
 
-      if (GAME.mode === 'pve') {
+      if (GAME.mode === 'pve' || GAME.mode === 'bossrush') {
+        if (GAME.mode === 'bossrush') {
+          ui.pveWaveTitle.textContent = `🔥 BOSS RUSH ${GAME.bossRushStage}/${GAME.bossRushTotal}`;
+          ui.pveWaveTitle.classList.add('boss-wave');
+          ui.pveBossCountdown.textContent = L('5 BOSS GAUNTLET', 'ĐẤU 5 BOSS LIÊN HOÀN');
+          ui.pveWaveProgress.textContent = L(`Defeat Boss ${GAME.bossRushStage}/${GAME.bossRushTotal} to advance!`, `Hạ Boss ${GAME.bossRushStage}/${GAME.bossRushTotal} để qua màn!`);
+        } else {
         const isBossWave = GAME.wave % 5 === 0;
         const nextBossWave = isBossWave ? GAME.wave : Math.ceil(GAME.wave / 5) * 5;
         const eventTag = GAME.waveEvent === 'bullet_rain' ? ' • ⚡ BULLET RAIN' : (GAME.waveEvent === 'kamikaze' ? ' • 💣 KAMIKAZE' : (GAME.waveEvent === 'gold_rush' ? ' • 💰 GOLD RUSH' : ''));
@@ -9068,6 +9212,7 @@
         ui.pveWaveProgress.textContent = isBossWave
           ? L(`Defeat Boss (Lv.${activeBoss ? activeBoss.bossLevel : p.level}) to advance!`, `Hạ Boss (Cấp ${activeBoss ? activeBoss.bossLevel : p.level}) để qua hiệp!`)
           : L(`Progress: ${GAME.waveKills} / ${GAME.waveTarget} mobs`, `Tiến độ: ${GAME.waveKills} / ${GAME.waveTarget} quái`);
+        }
       } else {
         // Bảng xếp hạng các tank có Lv cao nhất (chế độ Bot & Quái)
         GAME.lbTimer -= dt;
@@ -9263,7 +9408,7 @@
     });
 
     function syncModeHUD() {
-      const isPvE = GAME.mode === 'pve';
+      const isPvE = GAME.mode === 'pve' || GAME.mode === 'bossrush';
       ui.leaderboardBox.classList.toggle('hidden', isPvE);
       ui.pveWaveBox.classList.toggle('hidden', !isPvE);
       ui.hudBotKillsPill.classList.toggle('hidden', isPvE);
@@ -9727,7 +9872,7 @@
         card.innerHTML = `
           <div>
             <div class="tech-card-head">
-              <span style="font-size:14px;font-weight:800;color:#f8fafc;">${u.icon} ${u.name}</span>
+              <span style="display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:800;color:#f8fafc;">${getTechIconSvg(u.id, 22)} ${u.name}</span>
               <span class="tech-lvl-tag">Lv.${lvl}/${u.max}</span>
             </div>
             <div style="font-size:11.5px;color:#94a3b8;margin-top:5px;line-height:1.35;">${u.desc}</div>
