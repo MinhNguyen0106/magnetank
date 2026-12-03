@@ -3387,7 +3387,7 @@
       setSel('#btnInventory .btn-label', 'Loadout', 'Khớp đồ');
       if (typeof INPUT !== 'undefined') setSel('#btnAimMode', INPUT.mouseAim ? L('🖱️ Mouse-aim', '🖱️ Ngắm chuột') : L('🎯 Auto-aim', '🎯 Tự ngắm'), INPUT.mouseAim ? '🖱️ Ngắm chuột' : '🎯 Tự ngắm');
       setSel('#btnHudGfx .btn-label', 'Settings', 'Cài đặt');
-      setHtml('.lb-title', '<span>TOP 5 LEADERS</span><span>LV</span>', '<span>TOP 5 CẤP ĐỘ</span><span>CẤP</span>');
+      setHtml('.lb-title', '<span>TOP 5 LEADERS</span><span>SCORE</span>', '<span>TOP 5 ĐẤU TRƯỜNG</span><span>ĐIỂM</span>');
       setSel('.pve-wave-head span:first-child', 'WAVE SURVIVAL', 'SINH TỒN QUÁI');
 
       // Modals - Scannable Tabbed Guide
@@ -5012,6 +5012,7 @@
       centerDropTimer: 90,      // Mỗi 90s rớt vũ khí 3 sao ở tâm bản đồ (chế độ Arena)
       centerDropWarning: 0,     // Đếm ngược cảnh báo 5s trước khi rớt
       playerBounty: false,      // Truy nã Top 1 (chế độ Arena)
+      kingTankId: 0,            // ID xe tăng đang giữ hạng #1 trên BXH Arena
       lastKiller: null,         // Lưu thông tin kẻ hạ gục người chơi cho màn hình Phục Thù
       scrap: 5,                 // Tiền / Phế Liệu để mua bệ Hologram trên sân
       shopPurchases: 0,         // Số vũ khí đã mua (giá tăng dần theo số lần mua)
@@ -5227,8 +5228,20 @@
           this.spawnMultishopPods();
         }
 
-        // Chỉ sinh xe tăng Bot ở chế độ ARENA
+        // Chỉ sinh xe tăng Bot ở chế độ ARENA + Khởi đầu công bằng (2 súng, 25+ Scrap, Khiên 8s, 3 Bệ & đồ rải sẵn)
         if (this.mode === 'arena') {
+          this.scrap = Math.max(this.scrap, 25 + (TECH_STATE.levels.scrap || 0) * 10);
+          this.player.spawnShield = 8.0;
+          const bonusW = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
+          attachModule(this.player, bonusW, 1);
+          this.spawnMultishopPods();
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2 + Math.random() * 0.3;
+            const d = 240 + Math.random() * 480;
+            const wt = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
+            this.spawnDrop(c + Math.cos(a) * d, c + Math.sin(a) * d, wt, 1);
+            spawnScrap(c + Math.cos(a + 0.4) * (d * 0.85), c + Math.sin(a + 0.4) * (d * 0.85), 5, 2);
+          }
           const nemesisName = localStorage.getItem('magnetank_nemesis') || '';
           for (let i = 0; i < CONFIG.BOT_TARGET_COUNT; i++) {
             this.spawnBot(i === 0 && nemesisName ? nemesisName : null);
@@ -5254,24 +5267,39 @@
           if (!this.player || Math.hypot(bx - this.player.x, by - this.player.y) > 650) break;
         }
         const baseLvl = this.player ? this.player.level : 1;
-        const lvl = Math.max(1, baseLvl + (isNemesis ? 1 : Math.floor(Math.random() * 4) - 1));
+        const earlyGame = this.time < 20 || baseLvl <= 2;
+        const hasHigherKing = this.bots.some((b) => b.level > baseLvl);
+        let lvl = 1;
+        if (earlyGame) {
+          lvl = isNemesis ? 2 : (Math.random() < 0.7 ? 1 : 2);
+        } else if (isNemesis || (!hasHigherKing && baseLvl < CONFIG.MAX_PLAYER_LEVEL && Math.random() < 0.35)) {
+          // Tối đa 1 Bot King / Nemesis nhỉnh hơn +1 cấp (chặn trần ở Lv.20)
+          lvl = Math.min(CONFIG.MAX_PLAYER_LEVEL, baseLvl + 1);
+        } else {
+          // Cấu trúc hình tháp: 60% Bot Farmer (thấp hơn 1-3 cấp), 40% Mid-Rival (ngang cấp)
+          const roll = Math.random();
+          const offset = roll < 0.6 ? -(1 + Math.floor(Math.random() * 3)) : (Math.random() < 0.5 ? -1 : 0);
+          lvl = Math.max(1, Math.min(CONFIG.MAX_PLAYER_LEVEL, baseLvl + offset));
+        }
         const bot = createTank(false, name, bx, by, lvl);
         bot.isNemesis = isNemesis;
         if (isNemesis) bot.color = '#f97316';
 
-        // Gán biến dị ngẫu nhiên tương ứng cấp của Bot để cuối game Bot vẫn đáng gờm
+        // Gán biến dị ngẫu nhiên tương ứng cấp của Bot (cũng không vượt quá thực tế)
         for (let m = 1; m < lvl; m++) {
           grantRandomMutation(bot);
         }
 
-        // Trang bị sẵn 2-4 vũ khí cho Bot
-        const extra = (isNemesis ? 2 : 1) + Math.floor(Math.random() * Math.min(3, bot.sockets.length - 1));
+        // Đầu trận Bot chỉ mang 1-2 súng Tier 1 cho công bằng; về sau tăng dần theo cấp
+        const extra = earlyGame
+          ? (Math.random() < 0.45 ? 1 : 0)
+          : (isNemesis ? 2 : 1) + Math.floor(Math.random() * Math.min(3, bot.sockets.length - 1));
         for (let i = 0; i < extra; i++) {
           const t = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
-          const tier = (lvl >= 4 && Math.random() < (isNemesis ? 0.55 : 0.35)) ? 2 : 1;
+          const tier = (!earlyGame && lvl >= 4 && Math.random() < (isNemesis ? 0.55 : 0.35)) ? 2 : 1;
           attachModule(bot, t, tier);
         }
-        bot.score = lvl * 120 + extra * 60;
+        bot.score = lvl * 110 + extra * 50;
         this.bots.push(bot);
       },
 
@@ -5770,13 +5798,18 @@
 
     function killBot(idx, killerTank) {
       const bot = GAME.bots[idx];
-      spawnParticles(bot.x, bot.y, bot.isNemesis ? '#facc15' : '#fb7185', bot.isNemesis ? 42 : 30, 260, 5.5);
-      const xpReward = (65 + bot.level * 22) * (bot.isNemesis ? 2 : 1);
-      spawnXP(bot.x, bot.y, xpReward, bot.isNemesis ? 8 : 5, bot.isNemesis ? '#fde047' : '#f0abfc');
+      const wasKing = GAME.kingTankId === bot.id;
+      spawnParticles(bot.x, bot.y, wasKing || bot.isNemesis ? '#facc15' : '#fb7185', wasKing || bot.isNemesis ? 44 : 30, 270, 5.5);
+      const xpReward = (65 + bot.level * 22) * ((bot.isNemesis || wasKing) ? 2 : 1);
+      spawnXP(bot.x, bot.y, xpReward, (bot.isNemesis || wasKing) ? 9 : 5, (bot.isNemesis || wasKing) ? '#fde047' : '#f0abfc');
 
-      const botScrap = (16 + bot.level * 4) * (bot.isNemesis ? 2 : 1) + Math.min(40, Math.floor((bot.scrap || 0) * 0.5));
+      const botScrap = (16 + bot.level * 4) * ((bot.isNemesis || wasKing) ? 2 : 1) + Math.min(40, Math.floor((bot.scrap || 0) * 0.5));
       spawnScrap(bot.x, bot.y, botScrap, 4);
-      maybeDropHealOrb(bot.x, bot.y, bot, true);
+      if (wasKing) {
+        GAME.spawnPickup(bot.x, bot.y, 'heal');
+      } else {
+        maybeDropHealOrb(bot.x, bot.y, bot, true);
+      }
 
       // CƠ CHẾ CƯỚP ĐỒ: Rụng 2-4 mô-đun đang gắn trên đối thủ (gồm cả Drone) ra đất!
       const equipped = [...bot.sockets.filter(Boolean), ...(bot.droneSlots ? bot.droneSlots.filter(Boolean) : [])];
@@ -5792,12 +5825,14 @@
       }
 
       if (killerTank) {
-        killerTank.score += (250 + bot.level * 60) * (bot.isNemesis ? 2 : 1);
+        killerTank.score += (250 + bot.level * 60) * (bot.isNemesis ? 2 : 1) + (wasKing ? 350 : 0);
         if (killerTank.isPlayer) {
           GAME.botKills++;
-          GAME.shake = Math.max(GAME.shake, bot.isNemesis ? 12 : 9);
+          GAME.shake = Math.max(GAME.shake, (bot.isNemesis || wasKing) ? 12 : 9);
           AUDIO.explode();
-          if (bot.isNemesis) {
+          if (wasKing) {
+            spawnText(bot.x, bot.y - 38, L(`👑 KING ${bot.name} DETHRONED!`, `👑 LẬT ĐỔ VUA ${bot.name}!`), '#fde047', 20);
+          } else if (bot.isNemesis) {
             localStorage.removeItem('magnetank_nemesis');
             spawnText(bot.x, bot.y - 36, L(`🔥 REVENGE ON ${bot.name}!`, `🔥 PHỤC THÙ ${bot.name}!`), '#fde047', 19);
           } else {
@@ -6820,9 +6855,10 @@
         const wantCenter = GAME.centerDropWarning > 0 && centerDist < 1200;
 
         // Tính cách Bot: 0 = Hunter (săn người), 1 = Farmer (ưu tiên farm/né), 2 = Opportunist (ăn hôi)
+        // 15 giây đầu trận Bot chỉ farm, không hội đồng người chơi
         const persona = bot.id % 3;
         const distToPlayer = p ? Math.hypot(p.x - bot.x, p.y - bot.y) : Infinity;
-        const huntPlayer = p && (
+        const huntPlayer = GAME.time >= 15 && p && (
           (GAME.playerBounty && distToPlayer < 1020 && (bot.level >= p.level - 1 || bot.isNemesis || persona === 0)) ||
           (bot.isNemesis && distToPlayer < 800) ||
           (persona === 0 && bot.hp > bot.maxHp * 0.45 && distToPlayer < 680) ||
@@ -7018,6 +7054,7 @@
       if (p.orbSawCd > 0) p.orbSawCd -= dt;
       if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
       if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+      if (p.spawnShield > 0) p.spawnShield = Math.max(0, p.spawnShield - dt);
       if (p.dashGhosts && p.dashGhosts.length) {
         for (let i = p.dashGhosts.length - 1; i >= 0; i--) {
           p.dashGhosts[i].life -= dt;
@@ -7116,10 +7153,16 @@
           spawnText(p.x, p.y - 68, L(`⭐ ${WEAPONS[t3].tiers[3].name} (3★) DROPPED AT CENTER!`, `⭐ ${WEAPONS[t3].tiers[3].name} (3 SAO) ĐÃ RƠI GIỮA MAP!`), '#fde047', 19);
         }
 
-        // Kiểm tra Truy Nã Top 1: người chơi đứng hạng 1 (từ Lv.3) hoặc hạ >= 3 Bot
-        const maxBotLvl = GAME.bots.reduce((mx, b) => Math.max(mx, b.level), 0);
+        // Kiểm tra Truy Nã Top 1 theo Score (tách khỏi trần Lv.20 kiểu Snake.io / Diep.io)
+        const rankedTanks = getAllTanks();
+        let topTank = p;
+        for (let i = 0; i < rankedTanks.length; i++) {
+          const rt = rankedTanks[i];
+          if (rt.score > topTank.score || (rt.score === topTank.score && rt.level > topTank.level)) topTank = rt;
+        }
+        GAME.kingTankId = topTank ? topTank.id : 0;
         const wasBounty = GAME.playerBounty;
-        GAME.playerBounty = (p.level >= 3 && p.level >= maxBotLvl) || GAME.botKills >= 3;
+        GAME.playerBounty = (GAME.kingTankId === p.id) && (p.score >= 400 || p.level >= 3);
         if (GAME.playerBounty && !wasBounty) {
           spawnText(p.x, p.y - 72, L('👑 YOU ARE WANTED #1!', '👑 BẠN ĐANG BỊ TRUY NÃ TOP 1!'), '#facc15', 19);
         }
@@ -7511,7 +7554,8 @@
             if ((t.x - b.x) ** 2 + (t.y - b.y) ** 2 <= (t.coreR + b.r) ** 2) {
               b.hitIds.add(t.id);
               const dmgScale = b.ownerId === -1 ? 1.0 : 0.65;
-              const dealt = b.dmg * dmgScale;
+              const shieldMult = (t.isPlayer && b.ownerId !== -1 && t.spawnShield > 0) ? 0.25 : 1.0;
+              const dealt = b.dmg * dmgScale * shieldMult;
               t.hp -= dealt;
               t.hitFlash = 0.1;
               if (owner) recordDamage(owner, b.srcType || 'mg', dealt);
@@ -8743,6 +8787,19 @@
       // Vẽ thân khung xe theo Class & xoay mượt theo hướng di chuyển (hullAng)
       drawTankChassisHull(c, tank.x, tank.y, tank.coreR, tank.sides, tank.hullAng !== undefined ? tank.hullAng : tank.frameRot, tank.chassisId || (tank.isPlayer ? CHASSIS_STATE.selected : 'vanguard'), tank.color, tank.isPlayer, tank.hitFlash);
 
+      // Khiên Bảo Hộ Tân Thủ 8 giây đầu trận ARENA
+      if (tank.isPlayer && tank.spawnShield > 0) {
+        c.save();
+        c.strokeStyle = 'rgba(103, 232, 249, 0.85)';
+        c.fillStyle = 'rgba(56, 189, 248, 0.12)';
+        c.lineWidth = 2.6;
+        c.setLineDash([7, 5]);
+        c.beginPath();
+        c.arc(tank.x, tank.y, tank.coreR + 18, GAME.time * 2.5, GAME.time * 2.5 + Math.PI * 2);
+        c.fill(); c.stroke();
+        c.restore();
+      }
+
       // Vòng Bức Xạ (Forcefield) bao quanh xe tăng
       if (tank.mut && tank.mut.forcefield > 0) {
         const heMult = 1 + (tank.mut.hefuel || 0) * 0.15;
@@ -8808,10 +8865,11 @@
 
         c.font = '700 12px "Segoe UI", sans-serif';
         c.textAlign = 'center';
-        const prefix = (tank.isPlayer && GAME.playerBounty)
+        const isKing = GAME.mode === 'arena' && tank.id === GAME.kingTankId;
+        const prefix = isKing
           ? '👑 '
           : (tank.isNemesis ? L('🎯 REVENGE: ', '🎯 PHỤC THÙ: ') : '');
-        c.fillStyle = tank.isNemesis ? '#fde047' : (tank.isPlayer ? '#67e8f9' : '#fda4af');
+        c.fillStyle = isKing ? '#fde047' : (tank.isNemesis ? '#fde047' : (tank.isPlayer ? '#67e8f9' : '#fda4af'));
         c.fillText(`${prefix}${tank.name} (Lv.${tank.level})`, tank.x, tank.y - tank.coreR - 14);
       }
     }
@@ -9276,6 +9334,44 @@
 
       ctx.restore();
 
+      // Mũi tên chỉ hướng Vua #1 (Leader Arrow kiểu Diep.io — tự mờ khi lại gần)
+      if (GAME.mode === 'arena' && GAME.kingTankId && GAME.player && GAME.kingTankId !== GAME.player.id) {
+        const king = GAME.bots.find((b) => b.id === GAME.kingTankId);
+        if (king) {
+          const dx = king.x - GAME.player.x;
+          const dy = king.y - GAME.player.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 460) {
+            const ang = Math.atan2(dy, dx);
+            const halfW = W / 2 - 48;
+            const halfH = H / 2 - 48;
+            const scale = Math.min(
+              Math.abs(halfW / (Math.cos(ang) || 0.0001)),
+              Math.abs(halfH / (Math.sin(ang) || 0.0001))
+            );
+            const ix = W / 2 + Math.cos(ang) * scale;
+            const iy = H / 2 + Math.sin(ang) * scale;
+            const alpha = Math.min(0.92, (dist - 460) / 360);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.translate(ix, iy);
+            ctx.rotate(ang);
+            ctx.fillStyle = '#fde047';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(13, 0); ctx.lineTo(-8, -8); ctx.lineTo(-4, 0); ctx.lineTo(-8, 8);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.restore();
+            ctx.fillStyle = `rgba(253, 224, 71, ${alpha})`;
+            ctx.font = '800 10px "Segoe UI", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`👑 ${king.name}`, ix, iy + 20);
+          }
+        }
+      }
+
       // Mũi tên chỉ hướng Kén Tiếp Tế Quỹ Đạo khi nằm ngoài màn hình
       if (GAME.supplyPod && GAME.player) {
         const sp = GAME.supplyPod;
@@ -9490,19 +9586,19 @@
           : L(`Progress: ${GAME.waveKills} / ${GAME.waveTarget} mobs`, `Tiến độ: ${GAME.waveKills} / ${GAME.waveTarget} quái`);
         }
       } else {
-        // Bảng xếp hạng các tank có Lv cao nhất (chế độ Bot & Quái)
+        // Bảng xếp hạng Top 5 theo Score không giới hạn (tránh lỗi kẹt ở Lv.20)
         GAME.lbTimer -= dt;
         if (GAME.lbTimer <= 0) {
           GAME.lbTimer = 0.4;
           const list = getAllTanks().slice().sort((a, b) => {
-            if (b.level !== a.level) return b.level - a.level;
-            if (b.xp !== a.xp) return b.xp - a.xp;
-            return b.score - a.score;
+            if (b.score !== a.score) return b.score - a.score;
+            return b.level - a.level;
           }).slice(0, 5);
+          const fmtScore = (s) => s >= 1000 ? `${(s / 1000).toFixed(1)}k` : `${Math.floor(s)}`;
           ui.lbList.innerHTML = list.map((t, i) => `
             <div class="lb-row ${t.isPlayer ? 'me' : ''}">
-              <span class="lb-name">${i === 0 ? '👑 ' : `${i + 1}. `}${t.name}</span>
-              <span style="font-weight:800;color:${t.isPlayer ? '#67e8f9' : '#fbbf24'};">Lv.${t.level}</span>
+              <span class="lb-name">${i === 0 ? '👑 ' : `${i + 1}. `}${t.name} <small style="opacity:0.7;">L${t.level}</small></span>
+              <span style="font-weight:800;color:${t.isPlayer ? '#67e8f9' : '#fbbf24'};">${fmtScore(t.score)}</span>
             </div>
           `).join('');
         }
