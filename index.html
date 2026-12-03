@@ -5013,6 +5013,7 @@
       centerDropWarning: 0,     // Đếm ngược cảnh báo 5s trước khi rớt
       playerBounty: false,      // Truy nã Top 1 (chế độ Arena)
       kingTankId: 0,            // ID xe tăng đang giữ hạng #1 trên BXH Arena
+      bountyHeatTimer: 0,       // Đếm giờ sinh Thợ Săn Đỉnh Cao khi giữ Top 1 lâu
       lastKiller: null,         // Lưu thông tin kẻ hạ gục người chơi cho màn hình Phục Thù
       scrap: 5,                 // Tiền / Phế Liệu để mua bệ Hologram trên sân
       shopPurchases: 0,         // Số vũ khí đã mua (giá tăng dần theo số lần mua)
@@ -5191,6 +5192,7 @@
         this.arenaKingTime = 0;
         this.arenaChampionClaimed = false;
         this.arenaWarned30 = false;
+        this.bountyHeatTimer = 0;
         this.evoSlowMo = 0;
         this.evoRing = null;
         this.pillars = [];
@@ -5257,20 +5259,23 @@
         });
       },
 
-      spawnBot(forceNemesisName = null) {
+      spawnBot(forceNemesisName = null, forceApex = false) {
         const isNemesis = Boolean(forceNemesisName);
-        const name = forceNemesisName || CONFIG.BOT_NAMES[Math.floor(Math.random() * CONFIG.BOT_NAMES.length)];
+        const baseLvl = this.player ? this.player.level : 1;
+        const isApex = forceApex || (this.playerBounty && baseLvl >= 12 && !isNemesis && Math.random() < 0.35);
+        const name = forceNemesisName || (isApex ? `⚔️ ${CONFIG.BOT_NAMES[Math.floor(Math.random() * CONFIG.BOT_NAMES.length)]}` : CONFIG.BOT_NAMES[Math.floor(Math.random() * CONFIG.BOT_NAMES.length)]);
         let bx, by;
         for (let tries = 0; tries < 10; tries++) {
           bx = 160 + Math.random() * (CONFIG.ARENA - 320);
           by = 160 + Math.random() * (CONFIG.ARENA - 320);
           if (!this.player || Math.hypot(bx - this.player.x, by - this.player.y) > 650) break;
         }
-        const baseLvl = this.player ? this.player.level : 1;
-        const earlyGame = this.time < 15 || baseLvl <= 2;
+        const earlyGame = !isApex && (this.time < 15 || baseLvl <= 2);
         const hasHigherKing = this.bots.some((b) => b.level > baseLvl);
         let lvl = 1;
-        if (earlyGame) {
+        if (isApex) {
+          lvl = Math.min(CONFIG.MAX_PLAYER_LEVEL, Math.max(baseLvl, 16));
+        } else if (earlyGame) {
           lvl = isNemesis ? 2 : (Math.random() < 0.55 ? 1 : 2);
         } else if (isNemesis || (!hasHigherKing && baseLvl < CONFIG.MAX_PLAYER_LEVEL && Math.random() < 0.45)) {
           // Tối đa 1 Bot King / Nemesis nhỉnh hơn +1 cấp (chặn trần ở Lv.20)
@@ -5283,28 +5288,44 @@
         }
         const bot = createTank(false, name, bx, by, lvl);
         bot.isNemesis = isNemesis;
-        if (isNemesis) bot.color = '#f97316';
+        bot.isApex = isApex;
+        if (isApex) {
+          bot.maxHp = Math.round(bot.maxHp * 1.25);
+          bot.hp = bot.maxHp;
+          bot.color = '#f43f5e';
+        } else if (isNemesis) {
+          bot.color = '#f97316';
+        }
 
         // Gán biến dị ngẫu nhiên tương ứng cấp của Bot
         for (let m = 1; m < lvl; m++) {
           grantRandomMutation(bot);
         }
 
-        // Trang bị vũ khí tương xứng với cấp độ (từ Lv.10+ có thể cầm súng 3⭐, Nemesis/King có thể lên EVO)
+        // Trang bị vũ khí tương xứng với cấp độ (Apex mang 2 EVO + súng 3⭐ + 2 Drone)
         const extra = earlyGame
           ? 1
-          : Math.min(bot.sockets.length - 1, (isNemesis ? 3 : 2) + Math.floor(Math.random() * Math.max(1, Math.floor(lvl / 3))));
+          : Math.min(bot.sockets.length - 1, (isApex ? 6 : (isNemesis ? 3 : 2)) + Math.floor(Math.random() * Math.max(1, Math.floor(lvl / 3))));
         for (let i = 0; i < extra; i++) {
           const t = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
           let tier = 1;
-          if (!earlyGame) {
+          if (isApex) {
+            tier = i < 2 ? 4 : 3;
+          } else if (!earlyGame) {
             if (lvl >= 14 && (isNemesis || i === 0) && Math.random() < 0.4) tier = 4;
             else if (lvl >= 9 && Math.random() < 0.45) tier = 3;
             else if (lvl >= 4 && Math.random() < (isNemesis ? 0.7 : 0.55)) tier = 2;
           }
           attachModule(bot, t, tier);
         }
-        bot.score = lvl * 130 + extra * 70;
+        if (isApex) {
+          attachModule(bot, 'drone', 3);
+          attachModule(bot, 'drone', 3);
+          const pScore = this.player ? this.player.score : 2000;
+          bot.score = Math.max(lvl * 180, Math.round(pScore * (0.76 + Math.random() * 0.16)));
+        } else {
+          bot.score = lvl * 130 + extra * 70;
+        }
         this.bots.push(bot);
       },
 
@@ -5830,12 +5851,17 @@
       }
 
       if (killerTank) {
-        killerTank.score += (250 + bot.level * 60) * (bot.isNemesis ? 2 : 1) + (wasKing ? 350 : 0);
+        killerTank.score += (250 + bot.level * 60) * (bot.isNemesis ? 2 : 1) + (wasKing ? 350 : 0) + (bot.isApex ? 600 : 0);
         if (killerTank.isPlayer) {
           GAME.botKills++;
-          GAME.shake = Math.max(GAME.shake, (bot.isNemesis || wasKing) ? 12 : 9);
+          GAME.shake = Math.max(GAME.shake, (bot.isNemesis || wasKing || bot.isApex) ? 12 : 9);
           AUDIO.explode();
-          if (wasKing) {
+          if (bot.isApex) {
+            TECH_STATE.points += 8;
+            TECH_STATE.save();
+            GAME.spawnPickup(bot.x, bot.y, 'heal');
+            spawnText(bot.x, bot.y - 38, L(`⚔️ APEX ${bot.name} DEFEATED! +8 ⚙️`, `⚔️ HẠ THỢ SĂN ĐỈNH CAO! +8 ⚙️`), '#f43f5e', 20);
+          } else if (wasKing) {
             spawnText(bot.x, bot.y - 38, L(`👑 KING ${bot.name} DETHRONED!`, `👑 LẬT ĐỔ VUA ${bot.name}!`), '#fde047', 20);
           } else if (bot.isNemesis) {
             localStorage.removeItem('magnetank_nemesis');
@@ -7177,6 +7203,17 @@
         GAME.playerBounty = (GAME.kingTankId === p.id) && (p.score >= 400 || p.level >= 3);
         if (GAME.playerBounty && !wasBounty) {
           spawnText(p.x, p.y - 72, L('👑 YOU ARE WANTED #1!', '👑 BẠN ĐANG BỊ TRUY NÃ TOP 1!'), '#facc15', 19);
+        }
+        if (GAME.playerBounty && p.level >= 12) {
+          GAME.bountyHeatTimer += dt;
+          if (GAME.bountyHeatTimer >= 35) {
+            GAME.bountyHeatTimer = 0;
+            if (GAME.bots.filter((b) => b.isApex).length < 2) {
+              GAME.spawnBot(null, true);
+              AUDIO.bossAlert();
+              spawnText(p.x, p.y - 78, L('⚔️ APEX CHALLENGER ENTERED TO DETHRONE YOU!', '⚔️ THỢ SĂN ĐỈNH CAO XUẤT HIỆN SĂN BẠN!'), '#f43f5e', 19);
+            }
+          }
         }
         if (GAME.playerBounty && p.level >= 15 && !GAME.arenaChampionClaimed) {
           GAME.arenaKingTime += dt;
