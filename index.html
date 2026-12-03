@@ -562,61 +562,198 @@
 
     .lobby-nemesis strong { color: #fde047; }
 
-    .chassis-bar {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      width: 100%;
-      max-width: 390px;
+    .chassis-trigger-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 248px;
+      padding: 8px 14px;
       margin-top: 4px;
+      background: rgba(11, 17, 32, 0.9);
+      border: 1.5px solid #38bdf8;
+      border-left: 4px solid #38bdf8;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      color: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s, box-shadow 0.15s;
     }
 
-    .chassis-btn {
-      background: rgba(11, 17, 32, 0.88);
-      border: 1.5px solid #334155;
-      border-radius: 7px;
-      padding: 6px 4px;
-      color: #cbd5e1;
-      cursor: pointer;
+    .chassis-trigger-btn:hover {
+      background: rgba(20, 32, 58, 0.96);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.22);
+    }
+
+    .chassis-trigger-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chassis-trigger-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .chassis-trigger-action {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      color: #7dd3fc;
+    }
+
+    .chassis-modal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 14px 0 16px;
+    }
+
+    @media (max-width: 620px) {
+      .chassis-modal-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .chassis-card {
+      background: rgba(11, 17, 32, 0.92);
+      border: 2px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      font-size: 10.5px;
-      font-weight: 800;
-      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+      gap: 10px;
+      text-align: left;
+      transition: transform 0.14s, border-color 0.15s, box-shadow 0.15s;
     }
 
-    .chassis-btn:hover {
-      border-color: #38bdf8;
-      transform: translateY(-1px);
+    .chassis-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.55);
     }
 
-    .chassis-btn.active {
-      border-color: #38bdf8;
-      background: rgba(14, 165, 233, 0.2);
-      color: #f8fafc;
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    .chassis-card.active {
+      background: linear-gradient(160deg, rgba(15, 28, 52, 0.96), rgba(9, 14, 28, 0.96));
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.22);
     }
 
-    .chassis-btn.locked {
-      opacity: 0.72;
+    .chassis-card.locked {
       border-style: dashed;
     }
 
-    .chassis-sub {
-      font-size: 9px;
+    .chassis-card-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chassis-preview-box {
+      width: 72px;
+      height: 72px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: radial-gradient(circle at center, rgba(30, 41, 59, 0.85), rgba(7, 11, 20, 0.96));
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chassis-role-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      margin-bottom: 3px;
+    }
+
+    .chassis-name {
+      font-family: 'Chakra Petch', 'Be Vietnam Pro', sans-serif;
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .chassis-weapon-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .chassis-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .chassis-stat-row {
+      display: grid;
+      grid-template-columns: 62px 1fr 34px;
+      align-items: center;
+      gap: 8px;
+      font-size: 10.5px;
       font-weight: 700;
       color: #94a3b8;
     }
 
-    .chassis-desc-bar {
-      font-size: 11px;
-      font-weight: 600;
+    .chassis-stat-track {
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(30, 41, 59, 0.95);
+      overflow: hidden;
+    }
+
+    .chassis-stat-fill {
+      height: 100%;
+      border-radius: 99px;
+    }
+
+    .chassis-perk {
+      font-size: 11.5px;
       color: #cbd5e1;
-      text-align: center;
-      max-width: 390px;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      line-height: 1.38;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 8px;
+      padding: 6px 9px;
+      flex: 1;
+    }
+
+    .chassis-action-btn {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1.5px solid #334155;
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: filter 0.14s, transform 0.1s;
+    }
+
+    .chassis-action-btn:hover:not(:disabled) {
+      filter: brightness(1.14);
+      transform: translateY(-1px);
+    }
+
+    .chassis-action-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
     }
 
     /* Vùng phải: Bảng điều khiển xuất kích vát góc (Arcade Cockpit) */
@@ -2475,8 +2612,13 @@
             <span>•</span>
             <span class="lobby-tank-hint">Hover to test aim</span>
           </div>
-          <div id="chassisSelector" class="chassis-bar"></div>
-          <div id="chassisDescBar" class="chassis-desc-bar"></div>
+          <button id="btnOpenChassis" type="button" class="chassis-trigger-btn">
+            <span class="chassis-trigger-left">
+              <span id="chassisTriggerDot" class="chassis-trigger-dot" style="background:#0ea5e9;color:#0ea5e9;"></span>
+              <span id="chassisTriggerName">Vanguard</span>
+            </span>
+            <span id="chassisTriggerAction" class="chassis-trigger-action">CHANGE CLASS ▸</span>
+          </button>
           <div id="lobbyNemesisBox" class="lobby-nemesis hidden">
             🎯 Revenge (ARENA): <strong id="lobbyNemesisName"></strong> — Defeat for 2x XP & 2⭐ weapon!
           </div>
@@ -2765,6 +2907,24 @@
       </p>
       <div id="techGrid" class="tech-grid"></div>
       <button id="btnCloseTech" type="button" class="btn-primary">BACK TO LOBBY</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL XƯỞNG KHUNG XE (4 CLASS TANK) ==================== -->
+  <div id="chassisModal" class="overlay hidden">
+    <div class="glass codex-box" style="max-width: 720px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div id="chassisModalKicker" style="font-size:12px;font-weight:800;color:#38bdf8;letter-spacing:0.06em;">TANK HANGAR • 4 CLASSES</div>
+          <h2 id="chassisModalTitle" style="font-size:21px;font-weight:900;margin-top:2px;">🛡️ Select Tank Chassis</h2>
+        </div>
+        <div class="shop-scrap-badge">⚙️ <span id="chassisModalPointsLabel">Tech Points:</span> <span id="chassisModalPoints">0</span></div>
+      </div>
+      <p id="chassisModalSub" style="font-size:12px;color:#94a3b8;margin-top:4px;">
+        Choose a specialized chassis with unique hull geometry, starting weapon, and combat bonuses.
+      </p>
+      <div id="chassisModalGrid" class="chassis-modal-grid"></div>
+      <button id="btnCloseChassis" type="button" class="btn-primary">BACK TO LOBBY</button>
     </div>
   </div>
 
@@ -3338,6 +3498,8 @@
       applyLanguageToDOM();
       if (typeof ui !== 'undefined') {
         if (ui.techModal && !ui.techModal.classList.contains('hidden')) renderTechModal();
+        if (typeof renderChassisSelector === 'function') renderChassisSelector();
+        if (typeof chassisModal !== 'undefined' && chassisModal && !chassisModal.classList.contains('hidden')) renderChassisModal();
         if (ui.invModal && !ui.invModal.classList.contains('hidden')) renderInventoryModal();
         if (typeof compendiumModal !== 'undefined' && !compendiumModal.classList.contains('hidden')) {
           const activeTab = document.querySelector('.compendium-tab.active');
@@ -8405,6 +8567,140 @@
       c.restore();
     }
 
+    function drawTankChassisHull(c, x, y, r, sides, rot, chassisId, col, isPlayer = true, hitFlash = 0) {
+      const chId = chassisId || 'vanguard';
+      const fillCol = hitFlash > 0 ? '#ffffff' : col;
+      const strokeCol = isPlayer ? '#e0f2fe' : '#fecdd3';
+
+      // Hào quang lõi
+      c.fillStyle = isPlayer ? `${col}33` : 'rgba(244, 63, 94, 0.2)';
+      c.beginPath(); c.arc(x, y, r + 9, 0, Math.PI * 2); c.fill();
+
+      c.save();
+      c.translate(x, y);
+      c.rotate(rot);
+
+      if (chId === 'phantom') {
+        // PHANTOM: Cánh tàng hình vát nhọn + đuôi phản lực tím
+        c.fillStyle = '#1e1033';
+        c.strokeStyle = '#c084fc';
+        c.lineWidth = 2;
+        for (const side of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(r * 0.4, side * r * 0.45);
+          c.lineTo(-r * 0.85, side * r * 1.18);
+          c.lineTo(-r * 1.12, side * r * 0.72);
+          c.lineTo(-r * 0.35, side * r * 0.32);
+          c.closePath();
+          c.fill(); c.stroke();
+        }
+        // Thân hình thoi khí động học
+        c.fillStyle = fillCol;
+        c.strokeStyle = strokeCol;
+        c.lineWidth = 2.8;
+        c.beginPath();
+        c.moveTo(r * 1.15, 0);
+        c.lineTo(0, r * 0.82);
+        c.lineTo(-r * 0.95, 0);
+        c.lineTo(0, -r * 0.82);
+        c.closePath();
+        c.fill(); c.stroke();
+        // Buồng lái năng lượng
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(r * 0.55, 0);
+        c.lineTo(0, r * 0.36);
+        c.lineTo(-r * 0.42, 0);
+        c.lineTo(0, -r * 0.36);
+        c.closePath();
+        c.fill();
+        c.fillStyle = '#e879f9';
+        c.beginPath(); c.arc(0, 0, r * 0.2, 0, Math.PI * 2); c.fill();
+      } else if (chId === 'fortress') {
+        // FORTRESS: Bánh xích hạng nặng + 4 tấm giáp phản ứng góc + lõi pháo đài
+        const trW = r * 1.68, trH = r * 0.52;
+        c.fillStyle = '#1c1408';
+        c.strokeStyle = '#fbbf24';
+        c.lineWidth = 2.2;
+        for (const side of [-1, 1]) {
+          const ty = side * (r * 0.84) - trH / 2;
+          c.fillRect(-trW / 2, ty, trW, trH);
+          c.strokeRect(-trW / 2, ty, trW, trH);
+        }
+        c.fillStyle = fillCol;
+        c.strokeStyle = '#fef08a';
+        c.lineWidth = 3.4;
+        drawPoly(c, 0, 0, r * 1.04, Math.max(6, sides), 0);
+        c.fill(); c.stroke();
+        // Khung gia cường chữ thập
+        c.strokeStyle = '#78350f';
+        c.lineWidth = 3.2;
+        c.beginPath();
+        c.moveTo(-r * 0.72, 0); c.lineTo(r * 0.72, 0);
+        c.moveTo(0, -r * 0.72); c.lineTo(0, r * 0.72);
+        c.stroke();
+        c.fillStyle = '#0f172a';
+        c.strokeStyle = '#fde047';
+        c.lineWidth = 2;
+        drawPoly(c, 0, 0, r * 0.54, 6, Math.PI / 6);
+        c.fill(); c.stroke();
+        c.fillStyle = '#f59e0b';
+        c.beginPath(); c.arc(0, 0, r * 0.25, 0, Math.PI * 2); c.fill();
+      } else if (chId === 'magnetar') {
+        // MAGNETAR: 2 vòng cung từ trường xanh ngọc + thân lục giác + lõi nam châm chữ U
+        c.strokeStyle = '#34d399';
+        c.lineWidth = 3.2;
+        c.beginPath(); c.arc(0, 0, r * 1.18, -0.75, 0.75); c.stroke();
+        c.beginPath(); c.arc(0, 0, r * 1.18, Math.PI - 0.75, Math.PI + 0.75); c.stroke();
+        c.fillStyle = fillCol;
+        c.strokeStyle = '#a7f3d0';
+        c.lineWidth = 2.8;
+        drawPoly(c, 0, 0, r * 0.96, 6, 0);
+        c.fill(); c.stroke();
+        c.fillStyle = '#06201a';
+        c.beginPath(); c.arc(0, 0, r * 0.56, 0, Math.PI * 2); c.fill();
+        // Biểu tượng chữ U phát sáng ở tâm
+        c.strokeStyle = '#6ee7b7';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(-r * 0.22, -r * 0.2);
+        c.lineTo(-r * 0.22, r * 0.08);
+        c.arc(0, r * 0.08, r * 0.22, Math.PI, 0, true);
+        c.lineTo(r * 0.22, -r * 0.2);
+        c.stroke();
+      } else {
+        // VANGUARD (Mặc định): Bánh xích thép 2 bên + Thân giáp đa giác + Lõi sáng
+        const trW = r * 1.45, trH = r * 0.44;
+        c.fillStyle = '#0f172a';
+        c.strokeStyle = isPlayer ? '#38bdf8' : '#fb7185';
+        c.lineWidth = 1.8;
+        for (const side of [-1, 1]) {
+          const ty = side * (r * 0.82) - trH / 2;
+          c.fillRect(-trW / 2, ty, trW, trH);
+          c.strokeRect(-trW / 2, ty, trW, trH);
+        }
+        c.fillStyle = fillCol;
+        c.strokeStyle = strokeCol;
+        c.lineWidth = 3;
+        drawPoly(c, 0, 0, r, sides, 0);
+        c.fill(); c.stroke();
+
+        c.fillStyle = '#0f172a';
+        c.strokeStyle = isPlayer ? '#7dd3fc' : '#fda4af';
+        c.lineWidth = 1.8;
+        drawPoly(c, 0, 0, r * 0.58, sides, Math.PI / sides);
+        c.fill(); c.stroke();
+
+        c.fillStyle = isPlayer ? '#38bdf8' : '#f43f5e';
+        c.beginPath(); c.arc(0, 0, r * 0.28, 0, Math.PI * 2); c.fill();
+      }
+
+      // Điểm sáng trung tâm
+      c.fillStyle = '#ffffff';
+      c.beginPath(); c.arc(0, 0, r * 0.11, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+
     function drawTankEntity(c, tank, showName = true) {
       // Khớp nối cơ khí 2 lớp & Vũ khí
       for (let i = 0; i < tank.sockets.length; i++) {
@@ -8429,43 +8725,8 @@
         }
       }
 
-      // Lõi xe tăng nâng cấp: Bánh xích thép 2 bên + Thân giáp đa tầng + Lõi Nam Châm phát sáng
-      c.fillStyle = tank.isPlayer ? 'rgba(56, 189, 248, 0.22)' : 'rgba(244, 63, 94, 0.2)';
-      c.beginPath(); c.arc(tank.x, tank.y, tank.coreR + 10, 0, Math.PI * 2); c.fill();
-
-      c.save();
-      c.translate(tank.x, tank.y);
-      c.rotate(tank.frameRot);
-      // Hai dải bánh xích bọc thép 2 bên hông xe
-      const trW = tank.coreR * 1.45, trH = tank.coreR * 0.44;
-      c.fillStyle = '#0f172a';
-      c.strokeStyle = tank.isPlayer ? '#38bdf8' : '#fb7185';
-      c.lineWidth = 1.8;
-      for (const side of [-1, 1]) {
-        const ty = side * (tank.coreR * 0.82) - trH / 2;
-        c.fillRect(-trW / 2, ty, trW, trH);
-        c.strokeRect(-trW / 2, ty, trW, trH);
-      }
-      c.restore();
-
-      // Thân giáp chính
-      c.fillStyle = tank.hitFlash > 0 ? '#ffffff' : tank.color;
-      c.strokeStyle = tank.isPlayer ? '#e0f2fe' : '#fecdd3';
-      c.lineWidth = 3;
-      drawPoly(c, tank.x, tank.y, tank.coreR, tank.sides, tank.frameRot);
-      c.fill(); c.stroke();
-
-      // Vòng giáp trong & Lõi Nam Châm trung tâm
-      c.fillStyle = '#0f172a';
-      c.strokeStyle = tank.isPlayer ? '#7dd3fc' : '#fda4af';
-      c.lineWidth = 1.8;
-      drawPoly(c, tank.x, tank.y, tank.coreR * 0.58, tank.sides, tank.frameRot + Math.PI / tank.sides);
-      c.fill(); c.stroke();
-
-      c.fillStyle = tank.isPlayer ? '#38bdf8' : '#f43f5e';
-      c.beginPath(); c.arc(tank.x, tank.y, tank.coreR * 0.28, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#ffffff';
-      c.beginPath(); c.arc(tank.x, tank.y, tank.coreR * 0.12, 0, Math.PI * 2); c.fill();
+      // Vẽ thân khung xe theo Class (Vanguard / Phantom / Fortress / Magnetar)
+      drawTankChassisHull(c, tank.x, tank.y, tank.coreR, tank.sides, tank.frameRot, tank.isPlayer ? (tank.chassisId || CHASSIS_STATE.selected) : 'vanguard', tank.color, tank.isPlayer, tank.hitFlash);
 
       // Vòng Bức Xạ (Forcefield) bao quanh xe tăng
       if (tank.mut && tank.mut.forcefield > 0) {
@@ -9465,29 +9726,118 @@
     }
 
     function renderChassisSelector() {
-      const bar = document.getElementById('chassisSelector');
-      const descEl = document.getElementById('chassisDescBar');
-      if (!bar) return;
       const cur = CHASSIS_STATE.getCurrent();
-      if (descEl) descEl.textContent = L(cur.en, cur.vi);
-      bar.innerHTML = '';
+      const dot = document.getElementById('chassisTriggerDot');
+      const nameEl = document.getElementById('chassisTriggerName');
+      const actEl = document.getElementById('chassisTriggerAction');
+      const btn = document.getElementById('btnOpenChassis');
+      if (dot) { dot.style.background = cur.color; dot.style.color = cur.color; }
+      if (nameEl) { nameEl.textContent = cur.name; nameEl.style.color = cur.color; }
+      if (actEl) actEl.textContent = L('CHANGE CLASS ▸', 'ĐỔI KHUNG XE ▸');
+      if (btn) { btn.style.borderColor = cur.color; btn.style.borderLeftColor = cur.color; }
+      // Đồng bộ ngoại hình xe tăng 360° ở sảnh chờ
+      if (typeof HERO_SHOWCASE !== 'undefined' && HERO_SHOWCASE.tank) {
+        HERO_SHOWCASE.tank.chassisId = cur.id;
+        HERO_SHOWCASE.tank.color = cur.color;
+      }
+    }
+
+    const chassisModal = document.getElementById('chassisModal');
+    function openChassisModal() {
+      AUDIO.init();
+      renderChassisModal();
+      if (chassisModal) chassisModal.classList.remove('hidden');
+    }
+    function closeChassisModal() {
+      if (chassisModal) chassisModal.classList.add('hidden');
+    }
+
+    function renderChassisModal() {
+      const grid = document.getElementById('chassisModalGrid');
+      const ptsEl = document.getElementById('chassisModalPoints');
+      if (!grid) return;
+      if (ptsEl) ptsEl.textContent = TECH_STATE.points.toLocaleString('vi-VN');
+
+      const kicker = document.getElementById('chassisModalKicker');
+      const title = document.getElementById('chassisModalTitle');
+      const sub = document.getElementById('chassisModalSub');
+      const pLbl = document.getElementById('chassisModalPointsLabel');
+      const closeBtn = document.getElementById('btnCloseChassis');
+      if (kicker) kicker.textContent = L('TANK HANGAR • 4 CLASSES', 'XƯỞNG KHUNG XE • 4 CLASS TANK');
+      if (title) title.textContent = L('🛡️ Select Tank Chassis', '🛡️ Chọn Khung Xe Tăng');
+      if (sub) sub.textContent = L(
+        'Choose a specialized chassis with unique hull geometry, starting weapon, and combat bonuses.',
+        'Chọn khung xe chuyên biệt với tạo hình thân giáp, vũ khí khởi đầu và chỉ số chiến đấu riêng.'
+      );
+      if (pLbl) pLbl.textContent = L('Tech Points:', 'Điểm Công Nghệ:');
+      if (closeBtn) closeBtn.textContent = L('BACK TO LOBBY', 'QUAY LẠI SẢNH CHỜ');
+
+      const metaMap = {
+        vanguard: { roleEn: 'Balanced', roleVi: 'Cân Bằng', hp: 72, spd: 72, util: 70 },
+        phantom:  { roleEn: 'Assassin', roleVi: 'Sát Thủ',  hp: 56, spd: 96, util: 88 },
+        fortress: { roleEn: 'Heavy Tank', roleVi: 'Pháo Đài', hp: 98, spd: 58, util: 84 },
+        magnetar: { roleEn: 'Drone Master', roleVi: 'Từ Trường', hp: 72, spd: 72, util: 98 }
+      };
+
+      grid.innerHTML = '';
       Object.values(TANK_CHASSIS).forEach((ch) => {
         const unlocked = Boolean(CHASSIS_STATE.unlocked[ch.id]);
         const active = CHASSIS_STATE.selected === ch.id;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `chassis-btn${active ? ' active' : ''}${unlocked ? '' : ' locked'}`;
-        if (active) btn.style.borderColor = ch.color;
-        btn.innerHTML = `
-          <span style="color:${ch.color};">${ch.name}</span>
-          <span class="chassis-sub">${unlocked ? (active ? L('ACTIVE', 'ĐANG DÙNG') : L('READY', 'CHỌN')) : `🔒 ${ch.cost}⚙️`}</span>
+        const meta = metaMap[ch.id] || metaMap.vanguard;
+        const wName = WEAPONS[ch.startWeapon] ? WEAPONS[ch.startWeapon].tiers[1].name : ch.startWeapon;
+
+        const card = document.createElement('div');
+        card.className = `chassis-card${active ? ' active' : ''}${unlocked ? '' : ' locked'}`;
+        if (active) card.style.borderColor = ch.color;
+
+        card.innerHTML = `
+          <div class="chassis-card-top">
+            <div class="chassis-preview-box">
+              <canvas width="72" height="72" data-ch-preview="${ch.id}"></canvas>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <span class="chassis-role-tag" style="color:${ch.color};border:1px solid ${ch.color}55;">${L(meta.roleEn, meta.roleVi)}</span>
+              <div class="chassis-name" style="color:${ch.color};">${ch.name}</div>
+              <div class="chassis-weapon-pill">${getWeaponIconSvg(ch.startWeapon, 18)} <span>${wName}</span></div>
+            </div>
+          </div>
+          <div class="chassis-stats">
+            <div class="chassis-stat-row">
+              <span>${L('Armor HP', 'Máu Giáp')}</span>
+              <div class="chassis-stat-track"><div class="chassis-stat-fill" style="width:${meta.hp}%;background:#4ade80;"></div></div>
+              <span style="text-align:right;color:#e2e8f0;">${Math.round(ch.hpMult * 100)}%</span>
+            </div>
+            <div class="chassis-stat-row">
+              <span>${L('Speed', 'Tốc Chạy')}</span>
+              <div class="chassis-stat-track"><div class="chassis-stat-fill" style="width:${meta.spd}%;background:#38bdf8;"></div></div>
+              <span style="text-align:right;color:#e2e8f0;">${Math.round(ch.spdMult * 100)}%</span>
+            </div>
+            <div class="chassis-stat-row">
+              <span>${L('Utility', 'Đặc Quyền')}</span>
+              <div class="chassis-stat-track"><div class="chassis-stat-fill" style="width:${meta.util}%;background:${ch.color};"></div></div>
+              <span style="text-align:right;color:${ch.color};">${meta.util}</span>
+            </div>
+          </div>
+          <div class="chassis-perk">${L(ch.en, ch.vi)}</div>
+          <button type="button" class="chassis-action-btn" style="${active ? `background:${ch.color};color:#090d16;border-color:${ch.color};` : (unlocked ? `border-color:${ch.color}88;` : '')}" ${active ? 'disabled' : ''}>
+            ${active ? L('✅ EQUIPPED', '✅ ĐANG TRANG BỊ') : (unlocked ? L('SELECT CHASSIS', 'CHỌN KHUNG XE NÀY') : L(`🔒 UNLOCK (${ch.cost} ⚙️)`, `🔒 MỞ KHÓA (${ch.cost} ⚙️)`))}
+          </button>
         `;
-        btn.addEventListener('click', () => {
+
+        // Vẽ model khung xe trực tiếp lên canvas preview
+        const cv = card.querySelector('canvas');
+        if (cv) {
+          const pctx = cv.getContext('2d');
+          drawTankChassisHull(pctx, 36, 36, 20, ch.id === 'fortress' ? 8 : 6, -0.35, ch.id, ch.color, true, 0);
+        }
+
+        card.querySelector('.chassis-action-btn').addEventListener('click', () => {
           AUDIO.init();
           if (unlocked) {
             CHASSIS_STATE.selected = ch.id;
             CHASSIS_STATE.save();
             AUDIO.snap();
+            renderChassisModal();
             refreshLobbyMeta();
           } else if (TECH_STATE.points >= ch.cost) {
             TECH_STATE.points -= ch.cost;
@@ -9497,13 +9847,15 @@
             CHASSIS_STATE.save();
             AUDIO.merge(3);
             showToast(L(`Unlocked ${ch.name} Chassis!`, `Đã mở khóa khung xe ${ch.name}!`));
+            renderChassisModal();
             refreshLobbyMeta();
           } else {
             AUDIO.detach();
             showToast(L(`Need ${ch.cost} Tech Points to unlock ${ch.name}`, `Cần ${ch.cost} Điểm Công Nghệ để mở khóa ${ch.name}`));
           }
         });
-        bar.appendChild(btn);
+
+        grid.appendChild(card);
       });
     }
 
@@ -9901,6 +10253,11 @@
     function closeTechModal() {
       ui.techModal.classList.add('hidden');
     }
+    const btnOpenChassis = document.getElementById('btnOpenChassis');
+    const btnCloseChassis = document.getElementById('btnCloseChassis');
+    if (btnOpenChassis) btnOpenChassis.addEventListener('click', openChassisModal);
+    if (btnCloseChassis) btnCloseChassis.addEventListener('click', closeChassisModal);
+    if (chassisModal) chassisModal.addEventListener('click', (e) => { if (e.target === chassisModal) closeChassisModal(); });
     document.getElementById('btnOpenTech').addEventListener('click', openTechModal);
     document.getElementById('btnCloseTech').addEventListener('click', closeTechModal);
     ui.techModal.addEventListener('click', (e) => { if (e.target === ui.techModal) closeTechModal(); });
@@ -9956,6 +10313,7 @@
         if (cards[idx] && !cards[idx].classList.contains('locked')) cards[idx].click();
       } else if (e.code === 'Escape') {
         if (!gfxModal.classList.contains('hidden')) closeGfxModal();
+        else if (chassisModal && !chassisModal.classList.contains('hidden')) closeChassisModal();
         else if (!ui.techModal.classList.contains('hidden')) closeTechModal();
         else if (!compendiumModal.classList.contains('hidden')) closeCompendium();
         else if (!guideModal.classList.contains('hidden')) closeGuideModal();
