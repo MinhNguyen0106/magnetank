@@ -3295,7 +3295,7 @@
       MAX_PLAYER_LEVEL: 20,
       XP_MAGNET: 175,
       MOD_MAGNET: 140,
-      BOT_TARGET_COUNT: 7,
+      BOT_TARGET_COUNT: 14,
       BOSS_INTERVAL: 90,
       HEAL_ORB_PERCENT: 0.22,    // Hồi 22% máu tối đa (tối thiểu +25 HP) khi nhặt cục máu rơi từ quái/bot
       HEAL_ORB_MAX_ACTIVE: 12,   // Tối đa 12 cục hồi máu trên sân cùng lúc
@@ -5154,6 +5154,7 @@
       evoSlowMo: 0,
       evoRing: null,
       pillars: [],
+      boostPads: [],
       botKills: 0,
       bossKills: 0,
       mobKills: 0,
@@ -5345,16 +5346,66 @@
         this.bountyHeatTimer = 0;
         this.evoSlowMo = 0;
         this.evoRing = null;
+        CONFIG.ARENA = (this.mode === 'arena') ? 6300 : 2800;
         this.pillars = [];
+        this.boostPads = [];
         const pc = CONFIG.ARENA / 2;
-        for (let i = 0; i < 6; i++) {
-          const ang = (i / 6) * Math.PI * 2 + Math.PI / 6;
-          this.pillars.push({
-            x: pc + Math.cos(ang) * 560,
-            y: pc + Math.sin(ang) * 560,
-            r: 46,
-            rot: ang
-          });
+        if (this.mode === 'arena') {
+          // 1. Vòng trong: 6 Trụ Năng Lượng quanh tâm
+          for (let i = 0; i < 6; i++) {
+            const ang = (i / 6) * Math.PI * 2 + Math.PI / 6;
+            this.pillars.push({
+              x: pc + Math.cos(ang) * 620,
+              y: pc + Math.sin(ang) * 620,
+              r: 50, rot: ang, kind: 'pillar', sides: 6
+            });
+          }
+          // 2. Vành đai chiến thuật (8 cụm boong-ke x 3 trụ) tạo góc nấp & nảy đạn
+          for (let cIdx = 0; cIdx < 8; cIdx++) {
+            const cAng = (cIdx / 8) * Math.PI * 2;
+            const cx = pc + Math.cos(cAng) * 1550;
+            const cy = pc + Math.sin(cAng) * 1550;
+            for (let k = -1; k <= 1; k++) {
+              const pAng = cAng + Math.PI / 2;
+              this.pillars.push({
+                x: cx + Math.cos(pAng) * k * 175 + (k === 0 ? Math.cos(cAng) * 55 : 0),
+                y: cy + Math.sin(pAng) * k * 175 + (k === 0 ? Math.sin(cAng) * 55 : 0),
+                r: k === 0 ? 54 : 42, rot: cAng, kind: 'pillar', sides: 6
+              });
+            }
+          }
+          // 3. Đá Thiên Thạch vòng ngoài (24 tảng đá 7 cạnh lớn)
+          for (let i = 0; i < 24; i++) {
+            const ang = (i / 24) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+            const dist = 2150 + Math.random() * 720;
+            const rx = Math.max(240, Math.min(CONFIG.ARENA - 240, pc + Math.cos(ang) * dist));
+            const ry = Math.max(240, Math.min(CONFIG.ARENA - 240, pc + Math.sin(ang) * dist));
+            this.pillars.push({
+              x: rx, y: ry,
+              r: 54 + Math.random() * 34,
+              rot: Math.random() * Math.PI * 2,
+              kind: 'rock', sides: 7
+            });
+          }
+          // 4. Bệ Tăng Tốc Từ Trường (8 bệ) giúp di chuyển nhanh qua map 5x
+          for (let i = 0; i < 8; i++) {
+            const ang = (i / 8) * Math.PI * 2 + Math.PI / 8;
+            const dist = (i % 2 === 0) ? 1080 : 2250;
+            this.boostPads.push({
+              x: pc + Math.cos(ang) * dist,
+              y: pc + Math.sin(ang) * dist,
+              r: 72, ang: ang + Math.PI / 2
+            });
+          }
+        } else {
+          for (let i = 0; i < 6; i++) {
+            const ang = (i / 6) * Math.PI * 2 + Math.PI / 6;
+            this.pillars.push({
+              x: pc + Math.cos(ang) * 560,
+              y: pc + Math.sin(ang) * 560,
+              r: 46, rot: ang, kind: 'pillar', sides: 6
+            });
+          }
         }
         this.pendingChestTier = 0;
         this.shake = 0;
@@ -5387,12 +5438,12 @@
           const bonusW = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
           attachModule(this.player, bonusW, 1);
           this.spawnMultishopPods();
-          for (let i = 0; i < 4; i++) {
-            const a = (i / 4) * Math.PI * 2 + Math.random() * 0.4;
-            const d = 280 + Math.random() * 440;
+          for (let i = 0; i < 14; i++) {
+            const a = (i / 14) * Math.PI * 2 + Math.random() * 0.35;
+            const d = i < 4 ? (280 + Math.random() * 440) : (900 + Math.random() * 1900);
             const wt = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
             this.spawnDrop(c + Math.cos(a) * d, c + Math.sin(a) * d, wt, 1);
-            spawnScrap(c + Math.cos(a + 0.4) * (d * 0.85), c + Math.sin(a + 0.4) * (d * 0.85), 4, 2);
+            spawnScrap(c + Math.cos(a + 0.3) * (d * 0.9), c + Math.sin(a + 0.3) * (d * 0.9), 4, 2);
           }
           const nemesisName = localStorage.getItem('magnetank_nemesis') || '';
           for (let i = 0; i < CONFIG.BOT_TARGET_COUNT; i++) {
@@ -7290,9 +7341,22 @@
 
       // 1. Di chuyển người chơi (hỗ trợ Mag-Dash & đẩy khỏi Trụ địa hình)
       INPUT.update();
+      if (p.boostTimer > 0) p.boostTimer = Math.max(0, p.boostTimer - dt);
+      if (GAME.boostPads && GAME.boostPads.length) {
+        for (let i = 0; i < GAME.boostPads.length; i++) {
+          const bp = GAME.boostPads[i];
+          if ((p.x - bp.x) ** 2 + (p.y - bp.y) ** 2 <= (bp.r + p.coreR * 0.5) ** 2) {
+            if (!p.boostTimer || p.boostTimer < 0.4) {
+              spawnText(p.x, p.y - p.coreR - 22, '⚡ MAG BOOST!', '#22d3ee', 13);
+            }
+            p.boostTimer = 1.8;
+          }
+        }
+      }
       const techSpdMult = 1 + (TECH_STATE.levels.spd || 0) * 0.05;
       const chassisSpdMult = CHASSIS_STATE.getCurrent().spdMult || 1;
-      const pSpd = CONFIG.BASE_SPEED * (1 + p.mut.magnet * 0.12) * techSpdMult * chassisSpdMult;
+      const boostMult = (p.boostTimer > 0) ? 1.45 : 1;
+      const pSpd = CONFIG.BASE_SPEED * (1 + p.mut.magnet * 0.12) * techSpdMult * chassisSpdMult * boostMult;
       if (p.dashTimer > 0) {
         p.dashTimer = Math.max(0, p.dashTimer - dt);
         p.vx = p.dashVx;
@@ -7346,11 +7410,11 @@
           }
         }
       } else {
-        // Chế độ Đấu trường Bot & Quái
+        // Chế độ Đấu trường Bot & Quái (Map 5x)
         GAME.spawnMobTimer -= dt;
-        if (GAME.spawnMobTimer <= 0 && GAME.mobs.length < Math.min(70, 7 + Math.floor(GAME.wave * 2.4))) {
+        if (GAME.spawnMobTimer <= 0 && GAME.mobs.length < Math.min(95, 16 + Math.floor(GAME.wave * 3.0))) {
           GAME.spawnMob(false);
-          GAME.spawnMobTimer = Math.max(0.32, 1.7 - GAME.wave * 0.045);
+          GAME.spawnMobTimer = Math.max(0.24, 1.35 - GAME.wave * 0.04);
         }
         GAME.bossTimer -= dt;
         if (GAME.bossTimer <= 0) {
@@ -9158,23 +9222,59 @@
       ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 4;
       ctx.strokeRect(0, 0, CONFIG.ARENA, CONFIG.ARENA);
 
-      // Trụ Năng Lượng chiến thuật (che đạn & nảy đạn Ricochet / Energy Orb)
+      // Bệ Tăng Tốc Từ Trường (Mag-Boost Pads)
+      if (GAME.boostPads && GAME.boostPads.length) {
+        for (let i = 0; i < GAME.boostPads.length; i++) {
+          const bp = GAME.boostPads[i];
+          if (bp.x + bp.r < vx0 || bp.x - bp.r > vx1 || bp.y + bp.r < vy0 || bp.y - bp.r > vy1) continue;
+          const pulse = 0.78 + Math.sin(GAME.time * 5 + i) * 0.18;
+          ctx.save();
+          ctx.translate(bp.x, bp.y);
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+          ctx.beginPath(); ctx.arc(0, 0, bp.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = `rgba(34, 211, 238, ${0.65 * pulse})`;
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([10, 6]);
+          ctx.beginPath(); ctx.arc(0, 0, bp.r * 0.88, GAME.time * 1.4, GAME.time * 1.4 + Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = `rgba(110, 231, 183, ${0.8 * pulse})`;
+          ctx.font = '800 18px Inter, system-ui, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('⚡', 0, 0);
+          ctx.restore();
+        }
+      }
+
+      // Trụ Năng Lượng & Đá Thiên Thạch chiến thuật (che đạn & nảy đạn Ricochet / Energy Orb)
       if (GAME.pillars && GAME.pillars.length) {
         for (let i = 0; i < GAME.pillars.length; i++) {
           const pl = GAME.pillars[i];
           if (pl.x + pl.r < vx0 || pl.x - pl.r > vx1 || pl.y + pl.r < vy0 || pl.y - pl.r > vy1) continue;
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-          drawPoly(ctx, pl.x, pl.y, pl.r, 6, pl.rot);
-          ctx.fill();
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 3;
-          ctx.stroke();
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-          drawPoly(ctx, pl.x, pl.y, pl.r * 0.62, 6, pl.rot);
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
+          const sides = pl.sides || 6;
+          if (pl.kind === 'rock') {
+            ctx.fillStyle = 'rgba(30, 27, 24, 0.94)';
+            drawPoly(ctx, pl.x, pl.y, pl.r, sides, pl.rot);
+            ctx.fill();
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+            drawPoly(ctx, pl.x, pl.y, pl.r * 0.58, sides, pl.rot + 0.35);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+            drawPoly(ctx, pl.x, pl.y, pl.r, sides, pl.rot);
+            ctx.fill();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+            drawPoly(ctx, pl.x, pl.y, pl.r * 0.62, sides, pl.rot);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
         }
       }
 
@@ -9684,12 +9784,19 @@
       miniCtx.fillStyle = '#070b14';
       miniCtx.fillRect(0, 0, w, h);
 
-      // Trụ Năng Lượng trên Minimap
+      // Bệ tăng tốc & Trụ/Đá Địa Hình trên Minimap
+      if (GAME.boostPads && GAME.boostPads.length) {
+        miniCtx.fillStyle = 'rgba(34, 211, 238, 0.6)';
+        for (let i = 0; i < GAME.boostPads.length; i++) {
+          const bp = GAME.boostPads[i];
+          miniCtx.fillRect(bp.x * sc - 1.5, bp.y * sc - 1.5, 3, 3);
+        }
+      }
       if (GAME.pillars && GAME.pillars.length) {
-        miniCtx.fillStyle = 'rgba(148, 163, 184, 0.55)';
         for (let i = 0; i < GAME.pillars.length; i++) {
           const pl = GAME.pillars[i];
-          miniCtx.beginPath(); miniCtx.arc(pl.x * sc, pl.y * sc, 2.3, 0, Math.PI * 2); miniCtx.fill();
+          miniCtx.fillStyle = pl.kind === 'rock' ? 'rgba(217, 119, 6, 0.65)' : 'rgba(148, 163, 184, 0.6)';
+          miniCtx.beginPath(); miniCtx.arc(pl.x * sc, pl.y * sc, Math.max(1.7, pl.r * sc), 0, Math.PI * 2); miniCtx.fill();
         }
       }
 
@@ -11479,7 +11586,7 @@
           this.broadcastLobby();
           if (GAME.status === 'playing') {
             this.spawnTankForPeer(pid);
-            conn.send({ type: 'start', subMode: this.subMode });
+            conn.send({ type: 'start', subMode: this.subMode, arena: CONFIG.ARENA, pillars: GAME.pillars, boostPads: GAME.boostPads });
           }
         } else if (data.type === 'input' && this.clients[pid]) {
           this.clients[pid].input = data;
@@ -11555,7 +11662,7 @@
         Object.keys(this.clients).forEach((pid) => {
           this.spawnTankForPeer(pid);
           const c = this.clients[pid];
-          if (c.conn && c.conn.open) c.conn.send({ type: 'start', subMode: this.subMode });
+          if (c.conn && c.conn.open) c.conn.send({ type: 'start', subMode: this.subMode, arena: CONFIG.ARENA, pillars: GAME.pillars, boostPads: GAME.boostPads });
         });
         const pill = document.getElementById('hudRoomPill');
         const codeEl = document.getElementById('hudRoomCode');
@@ -11594,8 +11701,15 @@
         if (t.invulnTimer > 0) t.invulnTimer = Math.max(0, t.invulnTimer - dt);
         if (t.spawnShield > 0) t.spawnShield = Math.max(0, t.spawnShield - dt);
 
+        if (t.boostTimer > 0) t.boostTimer = Math.max(0, t.boostTimer - dt);
+        if (GAME.boostPads && GAME.boostPads.length) {
+          for (let i = 0; i < GAME.boostPads.length; i++) {
+            const bp = GAME.boostPads[i];
+            if ((t.x - bp.x) ** 2 + (t.y - bp.y) ** 2 <= (bp.r + t.coreR * 0.5) ** 2) t.boostTimer = 1.8;
+          }
+        }
         const chSpd = (TANK_CHASSIS[t.chassisId] && TANK_CHASSIS[t.chassisId].spdMult) || 1;
-        const spd = CONFIG.BASE_SPEED * (1 + (t.mut.magnet || 0) * 0.12) * chSpd;
+        const spd = CONFIG.BASE_SPEED * (1 + (t.mut.magnet || 0) * 0.12) * chSpd * ((t.boostTimer > 0) ? 1.45 : 1);
         if (t.dashTimer > 0) {
           t.dashTimer = Math.max(0, t.dashTimer - dt);
           t.vx = t.dashVx; t.vy = t.dashVy;
@@ -11692,6 +11806,9 @@
           selectedMode = data.subMode || 'arena';
           this.closeModal();
           startMatch();
+          if (data.arena) CONFIG.ARENA = data.arena;
+          if (Array.isArray(data.pillars)) GAME.pillars = data.pillars;
+          if (Array.isArray(data.boostPads)) GAME.boostPads = data.boostPads;
           const pill = document.getElementById('hudRoomPill');
           const codeEl = document.getElementById('hudRoomCode');
           if (pill && codeEl) { codeEl.textContent = this.roomCode; pill.classList.remove('hidden'); }
