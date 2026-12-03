@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     /* =========================================================================
        THIẾT LẬP CƠ BẢN & KHÓA CẢM ỨNG TRÌNH DUYỆT MOBILE
@@ -898,6 +899,74 @@
       background: rgba(225, 29, 72, 0.36);
       transform: translateY(-1px);
       box-shadow: 0 5px 0 #881337;
+    }
+
+    .mode-btn[data-mode="online"] {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #10b981;
+      box-shadow: 0 4px 0 #065f46;
+    }
+
+    .mode-btn[data-mode="online"] .mode-launch-arrow {
+      background: #10b981;
+      color: #052e16;
+    }
+
+    .mode-btn[data-mode="online"]:hover {
+      background: rgba(16, 185, 129, 0.34);
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 #065f46;
+    }
+
+    .online-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 12px 0;
+    }
+    @media (max-width: 600px) {
+      .online-grid { grid-template-columns: 1fr; }
+    }
+    .online-box {
+      background: rgba(11, 17, 32, 0.9);
+      border: 1.5px solid rgba(56, 189, 248, 0.25);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+    }
+    .room-code-display {
+      font-family: 'Chakra Petch', monospace;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: #4ade80;
+      text-align: center;
+      padding: 8px;
+      border-radius: 8px;
+      background: rgba(2, 6, 23, 0.85);
+      border: 1.5px dashed rgba(74, 222, 128, 0.5);
+      user-select: all;
+    }
+    .room-players-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 135px;
+      overflow-y: auto;
+    }
+    .room-player-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 9px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 12px;
+      font-weight: 700;
     }
 
     .mode-btn:active {
@@ -2527,6 +2596,7 @@
           <span class="glass pill amber">⏱ <strong id="hudTime">00:00</strong></span>
           <span id="hudBotKillsPill" class="glass pill rose">Kills: <strong id="hudBotKills">0</strong></span>
           <span id="hudBossKillsPill" class="glass pill violet hidden">Bosses: <strong id="hudBossKills">0</strong></span>
+          <span id="hudRoomPill" class="glass pill hidden" style="border-color:#10b981;color:#6ee7b7;">🌐 <strong id="hudRoomCode">---</strong></span>
         </div>
         <div id="hudSkillsStrip" class="hud-skills-strip"></div>
       </div>
@@ -2674,6 +2744,19 @@
                   <div class="mode-desc">5 Bosses • Start Lv.10</div>
                 </div>
                 <span class="mode-launch-arrow">PLAY ▶</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="online">
+                <div class="mode-btn-info">
+                  <div class="mode-title-row" style="color:#6ee7b7;">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="9" fill="rgba(16,185,129,0.16)"/>
+                      <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+                    </svg>
+                    <span>ONLINE ROOM</span>
+                  </div>
+                  <div class="mode-desc">Co-op / PvP • Room Code</div>
+                </div>
+                <span class="mode-launch-arrow">ROOM ▶</span>
               </button>
             </div>
           </div>
@@ -2925,6 +3008,54 @@
       </p>
       <div id="chassisModalGrid" class="chassis-modal-grid"></div>
       <button id="btnCloseChassis" type="button" class="btn-primary">BACK TO LOBBY</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PHÒNG CHƠI ONLINE (P2P WEBRTC) ==================== -->
+  <div id="onlineModal" class="overlay hidden">
+    <div class="glass codex-box" style="max-width: 680px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div id="onlineModalKicker" style="font-size:12px;font-weight:800;color:#10b981;letter-spacing:0.06em;">P2P WEBRTC MULTIPLAYER</div>
+          <h2 id="onlineModalTitle" style="font-size:21px;font-weight:900;margin-top:2px;">🌐 Online Room Lobby</h2>
+        </div>
+        <div id="onlineStatusBadge" class="shop-scrap-badge" style="border-color:rgba(16,185,129,0.5);color:#6ee7b7;">Offline</div>
+      </div>
+
+      <div class="online-grid">
+        <div class="online-box">
+          <div style="font-size:13px;font-weight:800;color:#fde047;">👑 <span id="onlineHostHeading">Host New Room</span></div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="gfx-seg-btn active" data-online-sub="arena" id="btnOnlineSubArena" style="flex:1;padding:7px;border:1px solid #334155;">⚔️ Arena PvP</button>
+            <button type="button" class="gfx-seg-btn" data-online-sub="pve" id="btnOnlineSubPve" style="flex:1;padding:7px;border:1px solid #334155;">🛡️ Co-op PVE</button>
+          </div>
+          <button id="btnHostRoom" type="button" class="btn-primary" style="padding:10px;">CREATE ROOM CODE</button>
+          <div id="hostRoomInfo" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+            <div id="hostRoomCodeText" class="room-code-display">------</div>
+            <button id="btnCopyRoomLink" type="button" class="btn-secondary" style="padding:7px;font-size:12px;">🔗 Copy Invite Link</button>
+          </div>
+        </div>
+
+        <div class="online-box">
+          <div style="font-size:13px;font-weight:800;color:#38bdf8;">🚀 <span id="onlineJoinHeading">Join Friend's Room</span></div>
+          <input id="joinRoomCodeInput" class="name-input" type="text" maxlength="8" placeholder="Enter 6-char code..." style="text-transform:uppercase;letter-spacing:0.14em;" />
+          <button id="btnJoinRoom" type="button" class="btn-primary" style="padding:10px;background:linear-gradient(135deg,#10b981,#0284c7);">JOIN ROOM</button>
+          <div id="onlineJoinHint" style="font-size:11px;color:#94a3b8;line-height:1.35;">
+            Enter the 6-character code or open an invite link (?room=CODE) to join directly!
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align:left;margin-bottom:12px;">
+        <div style="font-size:11.5px;font-weight:800;color:#94a3b8;margin-bottom:6px;" id="onlinePlayersHeading">PLAYERS IN ROOM</div>
+        <div id="onlinePlayersList" class="room-players-list"></div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="btnStartOnlineMatch" type="button" class="btn-primary hidden" style="flex:1;background:linear-gradient(135deg,#10b981,#059669);">🚀 START ONLINE MATCH</button>
+        <button id="btnLeaveOnlineRoom" type="button" class="btn-secondary hidden" style="border-color:rgba(244,63,94,0.5);color:#fda4af;">Leave Room</button>
+        <button id="btnCloseOnline" type="button" class="btn-secondary" style="flex:1;">BACK TO LOBBY (ESC)</button>
+      </div>
     </div>
   </div>
 
@@ -3367,6 +3498,18 @@
       setSel('.mode-btn[data-mode="pve"] .mode-desc', 'Survival • Boss / 5 Waves', 'Sinh tồn • Boss mỗi 5 hiệp');
       setSel('.mode-btn[data-mode="arena"] .mode-desc', 'Free-For-All • Top Rank', 'Hỗn chiến • Đua Top');
       setSel('.mode-btn[data-mode="bossrush"] .mode-desc', '5 Bosses • Start Lv.10', 'Đấu 5 Boss Liên Hoàn • Khởi đầu Lv.10');
+      setSel('.mode-btn[data-mode="online"] .mode-name', 'ONLINE ROOM', 'PHÒNG ONLINE');
+      setSel('.mode-btn[data-mode="online"] .mode-desc', 'Play with Friends (P2P)', 'Chơi cùng bạn bè (P2P)');
+      setSel('#onlineModalTitle', '🌐 Online Multiplayer Room', '🌐 Phòng Chơi Online');
+      setSel('#onlineModalSub', 'Create a room and share the 6-character code or invite link with friends (P2P WebRTC).', 'Tạo phòng và gửi mã 6 ký tự hoặc link mời cho bạn bè cùng chiến (P2P WebRTC).');
+      setSel('#btnOnlineSubArena', '⚔️ Arena PvP', '⚔️ Đấu Trường PvP');
+      setSel('#btnOnlineSubPve', '🛡️ Co-op PVE', '🛡️ Đồng Đội PVE');
+      setSel('#btnHostRoom', '🚀 Create Room', '🚀 Tạo Phòng Mới');
+      setSel('#btnJoinRoom', '🔗 Join', '🔗 Vào Phòng');
+      setSel('#btnCopyRoomLink', '📋 Copy Invite Link', '📋 Copy Link Mời');
+      setSel('#btnStartOnlineMatch', '▶ START MATCH', '▶ BẮT ĐẦU TRẬN');
+      setSel('#btnLeaveOnlineRoom', 'Leave Room', 'Rời Phòng');
+      setSel('#btnCloseOnline', 'Close', 'Đóng');
       document.querySelectorAll('.mode-launch-arrow').forEach(el => { el.textContent = vi ? 'VÀO TRẬN ▶' : 'PLAY ▶'; });
       setSel('#btnOpenTech span:last-child', 'Tech', 'Công nghệ');
       setSel('#btnOpenCompendium span:last-child', 'Codex', 'Danh sách');
@@ -5909,6 +6052,8 @@
           AUDIO.levelUp();
           spawnParticles(tank.x, tank.y, '#38bdf8', 24, 230, 4.5);
           GAME.pendingLevelUps++;
+        } else if (tank.isRemotePlayer && typeof NET !== 'undefined' && NET.isHost()) {
+          NET.sendMutOfferToPeer(tank);
         } else {
           // Bot cũng nhận Biến Dị khi lên cấp!
           grantRandomMutation(tank);
@@ -5984,7 +6129,7 @@
       };
     }
 
-    function openMutationModal() {
+    function openMutationModal(forcedIds = null) {
       GAME.status = 'mutation';
       INPUT.resetJoy();
       const p = GAME.player;
@@ -5993,7 +6138,7 @@
       const avail = MUTATIONS.filter((m) => ((p.mut[m.id] || 0) < MAX_MUT_LV));
       ui.mutGrid.innerHTML = '';
 
-      if (avail.length === 0) {
+      if (avail.length === 0 && !forcedIds) {
         const card = document.createElement('button');
         card.className = 'mut-card locked';
         card.innerHTML = `
@@ -6005,13 +6150,21 @@
         `;
         card.addEventListener('click', () => {
           if (card.classList.contains('locked')) return;
+          if (typeof NET !== 'undefined' && NET.isClient()) {
+            NET.sendClientAction({ type: 'mutPick', id: null });
+            ui.mutModal.classList.add('hidden');
+            GAME.status = 'playing';
+            return;
+          }
           p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.5);
           GAME.scrap += 20;
           applyMutation(null);
         });
         ui.mutGrid.appendChild(card);
       } else {
-        const pool = [...avail].sort(() => Math.random() - 0.5).slice(0, 3);
+        const pool = forcedIds
+          ? forcedIds.map((id) => MUTATIONS.find((m) => m.id === id)).filter(Boolean)
+          : [...avail].sort(() => Math.random() - 0.5).slice(0, 3);
         const equippedAll = [...p.sockets, ...(p.droneSlots || [])].filter(Boolean);
         pool.forEach((m, idx) => {
           const curLv = p.mut[m.id] || 0;
@@ -6051,6 +6204,13 @@
           `;
           card.addEventListener('click', () => {
             if (card.classList.contains('locked')) return;
+            if (typeof NET !== 'undefined' && NET.isClient()) {
+              NET.sendClientAction({ type: 'mutPick', id: m.id });
+              AUDIO.snap();
+              ui.mutModal.classList.add('hidden');
+              GAME.status = 'playing';
+              return;
+            }
             applyMutation(m.id);
           });
           ui.mutGrid.appendChild(card);
@@ -6342,6 +6502,11 @@
     }
 
     function sellPlayerModule(idx, isDrone = false) {
+      if (typeof NET !== 'undefined' && NET.isClient()) {
+        NET.sendClientAction({ type: 'sell', idx, isDrone });
+        AUDIO.detach();
+        return;
+      }
       const p = GAME.player;
       const list = isDrone ? p.droneSlots : p.sockets;
       if (!p || !list || !list[idx]) return;
@@ -6397,6 +6562,7 @@
       for (let i = 0; i < tanks.length; i++) {
         const t = tanks[i];
         if (t.id === shooter.id) continue;
+        if (GAME.mode === 'pve' && (shooter.isPlayer || shooter.isRemotePlayer) && (t.isPlayer || t.isRemotePlayer)) continue;
         const d2 = (t.x - x) ** 2 + (t.y - y) ** 2;
         if (d2 < range * range) hasNearbyTank = true;
         if (d2 < bestD2) { bestD2 = d2; best = { type: 'tank', ref: t, idx: i }; }
@@ -6609,6 +6775,8 @@
         const wx = GAME.cam.x + (INPUT.mouseX - viewW / 2) / GAME.cam.zoom;
         const wy = GAME.cam.y + (INPUT.mouseY - viewH / 2) / GAME.cam.zoom;
         aimAng = Math.atan2(wy - pos.y, wx - pos.x);
+      } else if (tank.isRemotePlayer && tank.remoteInput && tank.remoteInput.mouseAim && (mod.type === 'mg' || mod.type === 'missile')) {
+        aimAng = tank.remoteInput.aimAng || 0;
       } else if (target) {
         if (target.type === 'bullet' && (mod.type === 'mg' || mod.type === 'missile')) {
           const dist = Math.hypot(target.ref.x - pos.x, target.ref.y - pos.y);
@@ -6621,7 +6789,8 @@
 
       if (aimAng !== null) {
         mod.ang = aimAng;
-        if (mod.cd <= 0 && (target || (tank.isPlayer && INPUT.mouseAim))) {
+        const manualFire = (tank.isPlayer && INPUT.mouseAim) || (tank.isRemotePlayer && tank.remoteInput && tank.remoteInput.mouseAim);
+        if (mod.cd <= 0 && (target || manualFire)) {
             mod.cd = spec.rate / fireMult;
             mod.recoil = 6;
 
@@ -6839,6 +7008,9 @@
         }
         triggerGameOver();
       } else {
+        if (victim.isRemotePlayer && typeof NET !== 'undefined' && NET.isHost()) {
+          NET.onRemoteTankDeath(victim, killer);
+        }
         const idx = GAME.bots.indexOf(victim);
         if (idx !== -1) killBot(idx, killer);
       }
@@ -7050,6 +7222,11 @@
         dx /= len; dy /= len;
       }
       const dashSpd = CONFIG.BASE_SPEED * 2.85;
+      if (typeof NET !== 'undefined' && NET.isClient()) {
+        NET.sendClientAction({ type: 'dash', dx, dy });
+        p.dashCd = p.dashMaxCd || 3.5;
+        return;
+      }
       p.dashVx = dx * dashSpd;
       p.dashVy = dy * dashSpd;
       p.dashTimer = 0.2;
@@ -7060,7 +7237,11 @@
     }
 
     function updateGame(dt) {
-      if (GAME.status !== 'playing') return;
+      if (GAME.status !== 'playing' && !(typeof NET !== 'undefined' && NET.isOnline() && GAME.status === 'mutation')) return;
+      if (typeof NET !== 'undefined' && NET.isClient()) {
+        NET.updateClient(dt);
+        return;
+      }
 
       if (GAME.evoSlowMo > 0) {
         GAME.evoSlowMo = Math.max(0, GAME.evoSlowMo - dt);
@@ -7352,8 +7533,16 @@
       // 3. Cập nhật vũ khí cho người chơi & Bot
       updateTankWeapons(p, dt);
       for (let i = 0; i < GAME.bots.length; i++) {
-        updateBotAI(GAME.bots[i], dt);
-        updateTankWeapons(GAME.bots[i], dt);
+        const bt = GAME.bots[i];
+        if (bt.isRemotePlayer && typeof NET !== 'undefined' && NET.isHost()) {
+          NET.stepRemoteTank(bt, dt);
+        } else {
+          updateBotAI(bt, dt);
+        }
+        updateTankWeapons(bt, dt);
+      }
+      if (typeof NET !== 'undefined' && NET.isHost()) {
+        NET.updateHost(dt);
       }
 
       // 4. Cập nhật đạn, nảy tường/mục tiêu & nổ tên lửa (dùng Spatial Hash Grid)
@@ -7600,6 +7789,7 @@
           for (let j = allTanks.length - 1; j >= 0; j--) {
             const t = allTanks[j];
             if (t.id === b.ownerId || b.hitIds.has(t.id)) continue;
+            if (GAME.mode === 'pve' && b.ownerId !== -1 && (t.isPlayer || t.isRemotePlayer)) continue;
             if ((t.x - b.x) ** 2 + (t.y - b.y) ** 2 <= (t.coreR + b.r) ** 2) {
               b.hitIds.add(t.id);
               const dmgScale = b.ownerId === -1 ? 1.0 : 0.82;
@@ -9821,6 +10011,10 @@
     const modeButtons = document.querySelectorAll('.mode-btn');
     modeButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (btn.dataset.mode === 'online') {
+          if (typeof NET !== 'undefined') NET.openModal();
+          return;
+        }
         selectedMode = btn.dataset.mode;
         modeButtons.forEach((b) => b.classList.toggle('selected', b.dataset.mode === selectedMode));
         refreshLobbyMeta();
@@ -10429,6 +10623,7 @@
 
     document.getElementById('btnRestart').addEventListener('click', startMatch);
     function returnToMenu() {
+      if (typeof NET !== 'undefined' && NET.isOnline()) NET.leaveRoom(true);
       GAME.status = 'menu';
       gfxModal.classList.add('hidden');
       ui.gameOver.classList.add('hidden');
@@ -10477,6 +10672,7 @@
         else if (!ui.techModal.classList.contains('hidden')) closeTechModal();
         else if (!compendiumModal.classList.contains('hidden')) closeCompendium();
         else if (!guideModal.classList.contains('hidden')) closeGuideModal();
+        else if (typeof NET !== 'undefined' && NET.modal && !NET.modal.classList.contains('hidden')) NET.closeModal();
         else if (GAME.status === 'inventory') closeInventoryModal();
       }
     });
@@ -11000,6 +11196,557 @@
       }
     }
 
+    /* =========================================================================
+       14. ONLINE MULTIPLAYER ROOM (P2P WEBRTC VIA PEERJS)
+       ========================================================================= */
+    const NET = {
+      mode: 'offline', // 'offline' | 'host' | 'client'
+      subMode: 'arena', // 'arena' | 'pve'
+      roomCode: '',
+      peer: null,
+      hostConn: null,
+      clients: {},
+      playersMeta: [],
+      myTankId: null,
+      lastSnapAt: 0,
+      lastInputAt: 0,
+      modal: document.getElementById('onlineModal'),
+
+      isOnline() { return this.mode !== 'offline'; },
+      isHost() { return this.mode === 'host'; },
+      isClient() { return this.mode === 'client'; },
+
+      genCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = '';
+        for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+      },
+
+      getRoomUrl(code) {
+        const u = new URL(window.location.href);
+        u.searchParams.set('room', code);
+        return u.toString();
+      },
+
+      setStatus(msg, color = '#94a3b8') {
+        const el = document.getElementById('onlineStatusText');
+        if (el) { el.textContent = msg; el.style.color = color; }
+      },
+
+      openModal() {
+        if (this.modal) this.modal.classList.remove('hidden');
+        this.renderPlayers();
+      },
+
+      closeModal() {
+        if (this.modal) this.modal.classList.add('hidden');
+      },
+
+      setSubMode(m) {
+        this.subMode = m === 'pve' ? 'pve' : 'arena';
+        const bA = document.getElementById('btnOnlineSubArena');
+        const bP = document.getElementById('btnOnlineSubPve');
+        if (bA) bA.classList.toggle('active', this.subMode === 'arena');
+        if (bP) bP.classList.toggle('active', this.subMode === 'pve');
+        if (this.isHost()) this.broadcastLobby();
+      },
+
+      renderPlayers() {
+        const listEl = document.getElementById('onlinePlayersList');
+        const countEl = document.getElementById('onlinePlayerCount');
+        if (!listEl) return;
+        const arr = this.playersMeta.length ? this.playersMeta : [];
+        if (countEl) countEl.textContent = `(${arr.length})`;
+        if (!arr.length) {
+          listEl.innerHTML = `<div style="color:#64748b;font-size:12px;padding:10px;text-align:center;">${L('Create or join a room to see players...', 'Tạo hoặc vào phòng để xem danh sách người chơi...')}</div>`;
+          return;
+        }
+        listEl.innerHTML = arr.map((pl) => {
+          const ch = TANK_CHASSIS[pl.chassisId] || TANK_CHASSIS.vanguard;
+          return `<div class="room-player-row">
+            <span style="display:flex;align-items:center;gap:8px;font-weight:700;color:#e2e8f0;">
+              <span style="width:10px;height:10px;border-radius:50%;background:${ch.color};box-shadow:0 0 8px ${ch.color};display:inline-block;"></span>
+              ${pl.name}
+            </span>
+            <span style="font-size:11px;font-weight:800;color:${pl.isHost ? '#fde047' : '#38bdf8'};">${pl.isHost ? '👑 HOST' : '🎮 PLAYER'}</span>
+          </div>`;
+        }).join('');
+      },
+
+      broadcastLobby() {
+        if (!this.isHost()) return;
+        const msg = { type: 'lobby', subMode: this.subMode, players: this.playersMeta };
+        Object.values(this.clients).forEach((c) => {
+          if (c.conn && c.conn.open) c.conn.send(msg);
+        });
+        this.renderPlayers();
+      },
+
+      hostRoom() {
+        if (typeof Peer === 'undefined') {
+          this.setStatus(L('PeerJS library not loaded!', 'Không tải được thư viện PeerJS!'), '#fb7185');
+          return;
+        }
+        this.leaveRoom(true);
+        this.mode = 'host';
+        this.roomCode = this.genCode();
+        const myName = document.getElementById('playerNameInput').value.trim() || 'Host';
+        const myChassis = CHASSIS_STATE.selected || 'vanguard';
+        this.setStatus(L('Connecting to signaling server...', 'Đang kết nối máy chủ phòng...'), '#38bdf8');
+
+        const peer = new Peer('magnetank-room-' + this.roomCode, { debug: 0 });
+        this.peer = peer;
+
+        peer.on('open', (id) => {
+          this.playersMeta = [{ peerId: id, name: myName, chassisId: myChassis, isHost: true }];
+          document.getElementById('hostRoomInfo').classList.remove('hidden');
+          document.getElementById('hostRoomCodeText').textContent = this.roomCode;
+          document.getElementById('btnStartOnlineMatch').classList.remove('hidden');
+          document.getElementById('btnLeaveOnlineRoom').classList.remove('hidden');
+          this.setStatus(L(`Room ${this.roomCode} ready! Share code or link with friends.`, `Phòng ${this.roomCode} đã sẵn sàng! Gửi mã hoặc link cho bạn bè.`), '#4ade80');
+          this.renderPlayers();
+        });
+
+        peer.on('connection', (conn) => {
+          conn.on('data', (data) => this.handleHostData(conn, data));
+          conn.on('close', () => this.handlePeerDisconnect(conn.peer));
+          conn.on('error', () => this.handlePeerDisconnect(conn.peer));
+        });
+
+        peer.on('error', (err) => {
+          this.setStatus(L('Room error: ', 'Lỗi phòng: ') + (err.type || err.message), '#fb7185');
+        });
+      },
+
+      joinRoom(rawCode) {
+        if (typeof Peer === 'undefined') {
+          this.setStatus(L('PeerJS library not loaded!', 'Không tải được thư viện PeerJS!'), '#fb7185');
+          return;
+        }
+        const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (code.length < 4) {
+          this.setStatus(L('Enter a valid 6-char room code!', 'Hãy nhập đúng mã phòng 6 ký tự!'), '#fbbf24');
+          return;
+        }
+        this.leaveRoom(true);
+        this.mode = 'client';
+        this.roomCode = code;
+        const myName = document.getElementById('playerNameInput').value.trim() || 'Player';
+        const myChassis = CHASSIS_STATE.selected || 'vanguard';
+        this.setStatus(L(`Joining room ${code}...`, `Đang vào phòng ${code}...`), '#38bdf8');
+
+        const peer = new Peer({ debug: 0 });
+        this.peer = peer;
+
+        peer.on('open', () => {
+          const conn = peer.connect('magnetank-room-' + code, { reliable: true });
+          this.hostConn = conn;
+          conn.on('open', () => {
+            document.getElementById('btnLeaveOnlineRoom').classList.remove('hidden');
+            this.setStatus(L(`Connected to room ${code}! Waiting for Host to start...`, `Đã vào phòng ${code}! Chờ chủ phòng bấm Bắt đầu...`), '#4ade80');
+            conn.send({ type: 'join', name: myName, chassisId: myChassis });
+          });
+          conn.on('data', (data) => this.handleClientData(data));
+          conn.on('close', () => {
+            if (this.isClient()) {
+              showToast(L('Host closed the room!', 'Chủ phòng đã đóng phòng!'));
+              returnToMenu();
+            }
+          });
+          conn.on('error', () => {
+            this.setStatus(L('Connection failed!', 'Kết nối tới phòng thất bại!'), '#fb7185');
+          });
+        });
+
+        peer.on('error', (err) => {
+          this.setStatus(L('Could not find room: ', 'Không tìm thấy phòng: ') + (err.type || code), '#fb7185');
+        });
+      },
+
+      handleHostData(conn, data) {
+        if (!data || typeof data !== 'object') return;
+        const pid = conn.peer;
+        if (data.type === 'join') {
+          const pname = String(data.name || 'Player').slice(0, 16);
+          const pchassis = TANK_CHASSIS[data.chassisId] ? data.chassisId : 'vanguard';
+          this.clients[pid] = {
+            conn,
+            name: pname,
+            chassisId: pchassis,
+            tankId: null,
+            input: { moveX: 0, moveY: 0, aimAng: 0, mouseAim: false },
+            respawnTimer: 0
+          };
+          this.playersMeta = this.playersMeta.filter((p) => p.peerId !== pid);
+          this.playersMeta.push({ peerId: pid, name: pname, chassisId: pchassis, isHost: false });
+          this.broadcastLobby();
+          if (GAME.status === 'playing') {
+            this.spawnTankForPeer(pid);
+            conn.send({ type: 'start', subMode: this.subMode });
+          }
+        } else if (data.type === 'input' && this.clients[pid]) {
+          this.clients[pid].input = data;
+        } else if (data.type === 'dash' && this.clients[pid]) {
+          const t = this.findTankByPeer(pid);
+          if (t && t.dashCd <= 0 && t.dashTimer <= 0) {
+            const dashSpd = CONFIG.BASE_SPEED * 2.85;
+            const len = Math.hypot(data.dx || 0, data.dy || 0) || 1;
+            t.dashVx = ((data.dx || 1) / len) * dashSpd;
+            t.dashVy = ((data.dy || 0) / len) * dashSpd;
+            t.dashTimer = 0.2;
+            t.invulnTimer = 0.24;
+            t.dashCd = t.dashMaxCd || 3.5;
+            spawnParticles(t.x, t.y, '#38bdf8', 12, 200, 4);
+          }
+        } else if (data.type === 'mutPick' && this.clients[pid]) {
+          const t = this.findTankByPeer(pid);
+          if (t) {
+            if (data.id) grantMutationToTank(t, data.id);
+            else { t.hp = Math.min(t.maxHp, t.hp + t.maxHp * 0.5); }
+            checkWeaponEvolutions(t);
+          }
+        } else if (data.type === 'sell' && this.clients[pid]) {
+          const t = this.findTankByPeer(pid);
+          if (t) {
+            const list = data.isDrone ? t.droneSlots : t.sockets;
+            if (list && list[data.idx]) {
+              t.scrap = (t.scrap || 0) + GAME.getWeaponSellPrice(list[data.idx].tier);
+              list[data.idx] = null;
+            }
+          }
+        }
+      },
+
+      handlePeerDisconnect(pid) {
+        if (!this.clients[pid]) return;
+        delete this.clients[pid];
+        this.playersMeta = this.playersMeta.filter((p) => p.peerId !== pid);
+        const idx = GAME.bots.findIndex((b) => b.peerId === pid);
+        if (idx !== -1) GAME.bots.splice(idx, 1);
+        this.broadcastLobby();
+      },
+
+      findTankByPeer(pid) {
+        return GAME.bots.find((b) => b.peerId === pid) || null;
+      },
+
+      spawnTankForPeer(pid) {
+        const c = this.clients[pid];
+        if (!c) return null;
+        const existing = this.findTankByPeer(pid);
+        if (existing) return existing;
+        const mid = CONFIG.ARENA / 2;
+        const ang = Math.random() * Math.PI * 2;
+        const dist = this.subMode === 'pve' ? 140 : (650 + Math.random() * 600);
+        const sx = Math.max(180, Math.min(CONFIG.ARENA - 180, mid + Math.cos(ang) * dist));
+        const sy = Math.max(180, Math.min(CONFIG.ARENA - 180, mid + Math.sin(ang) * dist));
+        const t = createTank(false, c.name, sx, sy, 1, c.chassisId);
+        t.isRemotePlayer = true;
+        t.peerId = pid;
+        t.remoteInput = c.input;
+        t.spawnShield = 3.0;
+        c.tankId = t.id;
+        GAME.bots.push(t);
+        return t;
+      },
+
+      startOnlineMatch() {
+        if (!this.isHost()) return;
+        selectedMode = this.subMode;
+        this.closeModal();
+        startMatch();
+        Object.keys(this.clients).forEach((pid) => {
+          this.spawnTankForPeer(pid);
+          const c = this.clients[pid];
+          if (c.conn && c.conn.open) c.conn.send({ type: 'start', subMode: this.subMode });
+        });
+        const pill = document.getElementById('hudRoomPill');
+        const codeEl = document.getElementById('hudRoomCode');
+        if (pill && codeEl) {
+          codeEl.textContent = this.roomCode;
+          pill.classList.remove('hidden');
+        }
+      },
+
+      sendMutOfferToPeer(tank) {
+        const c = this.clients[tank.peerId];
+        if (!c || !c.conn || !c.conn.open) return;
+        const avail = MUTATIONS.filter((m) => (tank.mut[m.id] || 0) < MAX_MUT_LV);
+        const pool = avail.sort(() => Math.random() - 0.5).slice(0, 3).map((m) => m.id);
+        c.conn.send({ type: 'mutOffer', pool });
+      },
+
+      onRemoteTankDeath(victim, killer) {
+        const c = this.clients[victim.peerId];
+        if (!c) return;
+        const respawnIn = this.subMode === 'pve' ? 5 : 3;
+        c.respawnTimer = respawnIn;
+        if (c.conn && c.conn.open) {
+          c.conn.send({ type: 'dead', killerName: killer ? (killer.name || 'Enemy') : 'Enemy', respawnIn });
+        }
+      },
+
+      stepRemoteTank(t, dt) {
+        const c = this.clients[t.peerId];
+        const inp = (c && c.input) ? c.input : (t.remoteInput || { moveX: 0, moveY: 0, aimAng: 0, mouseAim: false });
+        t.remoteInput = inp;
+        if (t.hitFlash > 0) t.hitFlash -= dt;
+        if (t.ramCd > 0) t.ramCd -= dt;
+        if (t.orbSawCd > 0) t.orbSawCd -= dt;
+        if (t.dashCd > 0) t.dashCd = Math.max(0, t.dashCd - dt);
+        if (t.invulnTimer > 0) t.invulnTimer = Math.max(0, t.invulnTimer - dt);
+        if (t.spawnShield > 0) t.spawnShield = Math.max(0, t.spawnShield - dt);
+
+        const chSpd = (TANK_CHASSIS[t.chassisId] && TANK_CHASSIS[t.chassisId].spdMult) || 1;
+        const spd = CONFIG.BASE_SPEED * (1 + (t.mut.magnet || 0) * 0.12) * chSpd;
+        if (t.dashTimer > 0) {
+          t.dashTimer = Math.max(0, t.dashTimer - dt);
+          t.vx = t.dashVx; t.vy = t.dashVy;
+        } else {
+          t.vx = (inp.moveX || 0) * spd;
+          t.vy = (inp.moveY || 0) * spd;
+        }
+        if (Math.hypot(t.vx, t.vy) > 8) {
+          const ma = Math.atan2(t.vy, t.vx);
+          const diff = Math.atan2(Math.sin(ma - t.hullAng), Math.cos(ma - t.hullAng));
+          t.hullAng += diff * Math.min(1, dt * 12);
+        }
+        t.x = Math.max(t.coreR + 20, Math.min(CONFIG.ARENA - t.coreR - 20, t.x + t.vx * dt));
+        t.y = Math.max(t.coreR + 20, Math.min(CONFIG.ARENA - t.coreR - 20, t.y + t.vy * dt));
+        resolvePillarCollision(t, t.coreR + 6);
+        t.frameRot += 0.65 * dt;
+
+        // Pickup drops for remote player
+        for (let i = GAME.drops.length - 1; i >= 0; i--) {
+          const d = GAME.drops[i];
+          if ((d.x - t.x) ** 2 + (d.y - t.y) ** 2 <= (t.coreR + 26) ** 2) {
+            if (tryEquipOrMerge(t, d.type, d.tier)) GAME.drops.splice(i, 1);
+          }
+        }
+      },
+
+      updateHost(dt) {
+        Object.keys(this.clients).forEach((pid) => {
+          const c = this.clients[pid];
+          if (c.respawnTimer > 0) {
+            c.respawnTimer -= dt;
+            if (c.respawnTimer <= 0) this.spawnTankForPeer(pid);
+          }
+        });
+        const now = performance.now();
+        if (now - this.lastSnapAt < 50) return; // ~20 Hz
+        this.lastSnapAt = now;
+
+        const serTank = (t) => ({
+          id: t.id, pid: t.peerId || (t.isPlayer ? this.peer.id : ''), n: t.name, ch: t.chassisId,
+          col: t.color, x: Math.round(t.x), y: Math.round(t.y), vx: Math.round(t.vx), vy: Math.round(t.vy),
+          r: Math.round(t.coreR), s: t.sides, tr: t.twoRings ? 1 : 0, ha: +t.hullAng.toFixed(2), fr: +t.frameRot.toFixed(2),
+          hp: Math.round(t.hp), mhp: Math.round(t.maxHp), lv: t.level, xp: Math.round(t.xp), xpn: Math.round(t.xpToNext),
+          sc: Math.round(t.score), dcd: +t.dashCd.toFixed(2), dmcd: t.dashMaxCd || 3.5, dt: +t.dashTimer.toFixed(2),
+          sh: +t.spawnShield.toFixed(1), hf: +t.hitFlash.toFixed(2), irp: t.isRemotePlayer || t.isPlayer ? 1 : 0,
+          mut: t.mut,
+          sk: t.sockets.map((m) => m ? [m.type, m.tier, +m.ang.toFixed(2), +(m.recoil || 0).toFixed(1)] : null),
+          dr: (t.droneSlots || []).map((m) => m ? [m.type, m.tier, Math.round(m.hx || t.x), Math.round(m.hy || t.y), +m.ang.toFixed(2)] : null)
+        });
+
+        const snap = {
+          type: 'snap',
+          t: +GAME.time.toFixed(2),
+          w: GAME.wave,
+          mode: GAME.mode,
+          king: GAME.kingTankId,
+          tanks: getAllTanks().map(serTank),
+          mobs: GAME.mobs.slice(0, 50).map((m) => ({
+            id: m.id, k: m.kind, x: Math.round(m.x), y: Math.round(m.y), r: Math.round(m.r),
+            hp: Math.round(m.hp), mhp: Math.round(m.maxHp), ib: m.isBoss ? 1 : 0, bn: m.bossName || '',
+            hf: +(m.hitFlash || 0).toFixed(2), ang: +(m.ang || 0).toFixed(2), col: m.color
+          })),
+          bullets: POOLS.bullets.active.slice(0, 70).map((b) => ({
+            x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy),
+            r: Math.round(b.r), col: b.color, t: b.type, ang: +(b.ang || 0).toFixed(2)
+          })),
+          drops: GAME.drops.slice(0, 30).map((d) => ({ x: Math.round(d.x), y: Math.round(d.y), t: d.type, tr: d.tier })),
+          xp: POOLS.xp.active.slice(0, 35).map((g) => ({ x: Math.round(g.x), y: Math.round(g.y), v: g.val, r: g.r, col: g.color })),
+          scraps: POOLS.scrap.active.slice(0, 25).map((s) => ({ x: Math.round(s.x), y: Math.round(s.y), v: s.val }))
+        };
+
+        Object.values(this.clients).forEach((c) => {
+          if (c.conn && c.conn.open) c.conn.send(snap);
+        });
+      },
+
+      handleClientData(data) {
+        if (!data || typeof data !== 'object') return;
+        if (data.type === 'lobby') {
+          this.setSubMode(data.subMode);
+          this.playersMeta = data.players || [];
+          this.renderPlayers();
+        } else if (data.type === 'start') {
+          selectedMode = data.subMode || 'arena';
+          this.closeModal();
+          startMatch();
+          const pill = document.getElementById('hudRoomPill');
+          const codeEl = document.getElementById('hudRoomCode');
+          if (pill && codeEl) { codeEl.textContent = this.roomCode; pill.classList.remove('hidden'); }
+        } else if (data.type === 'mutOffer') {
+          AUDIO.levelUp();
+          openMutationModal(data.pool);
+        } else if (data.type === 'dead') {
+          showToast(L(`💀 Defeated by ${data.killerName}! Respawning in ${data.respawnIn}s...`, `💀 Bị hạ bởi ${data.killerName}! Hồi sinh sau ${data.respawnIn}s...`));
+        } else if (data.type === 'snap') {
+          this.applySnapshot(data);
+        }
+      },
+
+      applySnapshot(snap) {
+        GAME.time = snap.t;
+        GAME.wave = snap.w;
+        GAME.kingTankId = snap.king;
+
+        const hydrateTank = (st, isLocal) => {
+          const t = createTank(isLocal, st.n, st.x, st.y, st.lv, st.ch);
+          t.id = st.id;
+          t.peerId = st.pid;
+          t.color = st.col;
+          t.vx = st.vx; t.vy = st.vy;
+          t.coreR = st.r; t.sides = st.s; t.twoRings = !!st.tr;
+          t.hullAng = st.ha; t.frameRot = st.fr;
+          t.hp = st.hp; t.maxHp = st.mhp;
+          t.xp = st.xp; t.xpToNext = st.xpn;
+          t.score = st.sc;
+          t.dashCd = st.dcd; t.dashMaxCd = st.dmcd; t.dashTimer = st.dt;
+          t.spawnShield = st.sh; t.hitFlash = st.hf;
+          t.isRemotePlayer = !!st.irp && !isLocal;
+          t.mut = st.mut || t.mut;
+          t.sockets = (st.sk || []).map((m) => m ? { ...createModule(m[0], m[1]), ang: m[2], recoil: m[3] } : null);
+          t.droneSlots = (st.dr || []).map((m) => m ? { ...createModule(m[0], m[1]), hx: m[2], hy: m[3], hoverInit: true, ang: m[4] } : null);
+          return t;
+        };
+
+        const myPid = this.peer ? this.peer.id : '';
+        const mySt = snap.tanks.find((t) => t.pid === myPid);
+        if (mySt) {
+          this.myTankId = mySt.id;
+          const prevX = GAME.player ? GAME.player.x : mySt.x;
+          const prevY = GAME.player ? GAME.player.y : mySt.y;
+          GAME.player = hydrateTank(mySt, true);
+          if (Math.hypot(mySt.x - prevX, mySt.y - prevY) < 220) {
+            GAME.player.x = prevX + (mySt.x - prevX) * 0.55;
+            GAME.player.y = prevY + (mySt.y - prevY) * 0.55;
+          }
+        }
+        GAME.bots = snap.tanks.filter((t) => t.pid !== myPid).map((t) => hydrateTank(t, false));
+
+        GAME.mobs = (snap.mobs || []).map((m) => ({
+          id: m.id, kind: m.k, x: m.x, y: m.y, r: m.r, hp: m.hp, maxHp: m.mhp,
+          isBoss: !!m.ib, bossName: m.bn, hitFlash: m.hf, ang: m.ang, color: m.col || '#f43f5e',
+          sides: m.ib ? 8 : 4, vx: 0, vy: 0
+        }));
+
+        POOLS.bullets.clear();
+        (snap.bullets || []).forEach((sb) => {
+          const b = POOLS.bullets.acquire();
+          b.x = sb.x; b.y = sb.y; b.vx = sb.vx; b.vy = sb.vy;
+          b.r = sb.r; b.color = sb.col; b.type = sb.t; b.ang = sb.ang; b.life = 1; b.hp = 1;
+        });
+
+        GAME.drops = (snap.drops || []).map((d) => ({ x: d.x, y: d.y, type: d.t, tier: d.tr, bob: GAME.time * 3 }));
+        POOLS.xp.clear();
+        (snap.xp || []).forEach((g) => {
+          const o = POOLS.xp.acquire();
+          o.x = g.x; o.y = g.y; o.val = g.v; o.r = g.r; o.color = g.col;
+        });
+        POOLS.scrap.clear();
+        (snap.scraps || []).forEach((s) => {
+          const o = POOLS.scrap.acquire();
+          o.x = s.x; o.y = s.y; o.val = s.v;
+        });
+      },
+
+      sendClientAction(payload) {
+        if (this.hostConn && this.hostConn.open) this.hostConn.send(payload);
+      },
+
+      updateClient(dt) {
+        INPUT.update();
+        const p = GAME.player;
+        if (p) {
+          GAME.cam.x += (p.x - GAME.cam.x) * Math.min(1, dt * 8);
+          GAME.cam.y += (p.y - GAME.cam.y) * Math.min(1, dt * 8);
+          GAME.cam.zoom += (getTargetCamZoom() - GAME.cam.zoom) * Math.min(1, dt * 3.5);
+        }
+        const now = performance.now();
+        if (now - this.lastInputAt >= 33 && this.hostConn && this.hostConn.open && p) {
+          this.lastInputAt = now;
+          const wx = GAME.cam.x + (INPUT.mouseX - viewW / 2) / GAME.cam.zoom;
+          const wy = GAME.cam.y + (INPUT.mouseY - viewH / 2) / GAME.cam.zoom;
+          this.hostConn.send({
+            type: 'input',
+            moveX: +INPUT.moveX.toFixed(2),
+            moveY: +INPUT.moveY.toFixed(2),
+            aimAng: +Math.atan2(wy - p.y, wx - p.x).toFixed(3),
+            mouseAim: !!INPUT.mouseAim
+          });
+        }
+        updateHUD(dt);
+      },
+
+      leaveRoom(silent = false) {
+        this.mode = 'offline';
+        this.roomCode = '';
+        this.clients = {};
+        this.playersMeta = [];
+        if (this.hostConn) { try { this.hostConn.close(); } catch (e) {} this.hostConn = null; }
+        if (this.peer) { try { this.peer.destroy(); } catch (e) {} this.peer = null; }
+        const hrInfo = document.getElementById('hostRoomInfo');
+        const btnStart = document.getElementById('btnStartOnlineMatch');
+        const btnLeave = document.getElementById('btnLeaveOnlineRoom');
+        const pill = document.getElementById('hudRoomPill');
+        if (hrInfo) hrInfo.classList.add('hidden');
+        if (btnStart) btnStart.classList.add('hidden');
+        if (btnLeave) btnLeave.classList.add('hidden');
+        if (pill) pill.classList.add('hidden');
+        if (!silent) {
+          this.setStatus(L('Left room.', 'Đã rời phòng.'), '#94a3b8');
+          this.renderPlayers();
+        }
+      },
+
+      initUI() {
+        const bArena = document.getElementById('btnOnlineSubArena');
+        const bPve = document.getElementById('btnOnlineSubPve');
+        const bHost = document.getElementById('btnHostRoom');
+        const bJoin = document.getElementById('btnJoinRoom');
+        const bCopy = document.getElementById('btnCopyRoomLink');
+        const bStart = document.getElementById('btnStartOnlineMatch');
+        const bLeave = document.getElementById('btnLeaveOnlineRoom');
+        const bClose = document.getElementById('btnCloseOnline');
+        const jIn = document.getElementById('joinRoomCodeInput');
+
+        if (bArena) bArena.addEventListener('click', () => this.setSubMode('arena'));
+        if (bPve) bPve.addEventListener('click', () => this.setSubMode('pve'));
+        if (bHost) bHost.addEventListener('click', () => this.hostRoom());
+        if (bJoin) bJoin.addEventListener('click', () => this.joinRoom(jIn ? jIn.value : ''));
+        if (bCopy) bCopy.addEventListener('click', () => {
+          if (!this.roomCode) return;
+          const url = this.getRoomUrl(this.roomCode);
+          if (navigator.clipboard) navigator.clipboard.writeText(url);
+          showToast(L('📋 Invite link copied!', '📋 Đã copy link mời phòng!'));
+        });
+        if (bStart) bStart.addEventListener('click', () => this.startOnlineMatch());
+        if (bLeave) bLeave.addEventListener('click', () => this.leaveRoom(false));
+        if (bClose) bClose.addEventListener('click', () => this.closeModal());
+        if (this.modal) this.modal.addEventListener('click', (e) => { if (e.target === this.modal) this.closeModal(); });
+
+        const urlRoom = new URLSearchParams(window.location.search).get('room');
+        if (urlRoom && jIn) {
+          jIn.value = urlRoom.toUpperCase();
+          setTimeout(() => this.openModal(), 250);
+        }
+      }
+    };
+
     window.addEventListener('resize', resize);
     window.onload = function () {
       loadLanguage();
@@ -11009,6 +11756,7 @@
       HERO_SHOWCASE.init();
       initMenuDemo();
       refreshLobbyMeta();
+      NET.initUI();
       lastTs = performance.now();
       requestAnimationFrame(loop);
     };
