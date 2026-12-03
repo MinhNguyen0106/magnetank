@@ -4727,13 +4727,16 @@
       };
     }
 
-    function createTank(isPlayer, name, x, y, startLevel = 1) {
+    function createTank(isPlayer, name, x, y, startLevel = 1, forcedChassisId = null) {
       const spec = getFrameSpec(startLevel);
-      const chassis = isPlayer ? CHASSIS_STATE.getCurrent() : TANK_CHASSIS.vanguard;
+      const chassisList = Object.values(TANK_CHASSIS);
+      const chassis = isPlayer
+        ? CHASSIS_STATE.getCurrent()
+        : (forcedChassisId && TANK_CHASSIS[forcedChassisId] ? TANK_CHASSIS[forcedChassisId] : chassisList[Math.floor(Math.random() * chassisList.length)]);
       const techHp = isPlayer ? (TECH_STATE.levels.hp || 0) * 15 : 0;
       const baseHp = Math.round((CONFIG.BASE_HP + techHp + (startLevel - 1) * 20) * chassis.hpMult);
-      const startSockets = Math.min(12, spec.sockets + (isPlayer ? chassis.extraSlots : 0));
-      const startDrones = 3 + (isPlayer ? chassis.extraDrones : 0);
+      const startSockets = Math.min(12, spec.sockets + (chassis.extraSlots || 0));
+      const startDrones = 3 + (chassis.extraDrones || 0);
       const t = {
         id: nextId++,
         isPlayer,
@@ -4764,7 +4767,7 @@
         dashGhosts: [],
         sockets: new Array(startSockets).fill(null),
         droneSlots: new Array(startDrones).fill(null),
-        color: isPlayer ? chassis.color : '#f43f5e',
+        color: chassis.color,
         score: 0,
         merges: 0,
         // Chỉ số biến dị (tối đa 3 cấp mỗi kỹ năng)
@@ -4803,8 +4806,8 @@
 
     function rebuildTankFrame(tank) {
       const spec = getFrameSpec(tank.level);
-      const chassis = tank.isPlayer ? CHASSIS_STATE.getCurrent() : TANK_CHASSIS.vanguard;
-      const targetSockets = Math.min(12, spec.sockets + (tank.isPlayer ? chassis.extraSlots : 0));
+      const chassis = tank.isPlayer ? CHASSIS_STATE.getCurrent() : (TANK_CHASSIS[tank.chassisId] || TANK_CHASSIS.vanguard);
+      const targetSockets = Math.min(12, spec.sockets + (chassis.extraSlots || 0));
       const lvScale = 1 + Math.min(19, Math.max(0, tank.level - 1)) * 0.012;
       const sizeScale = 1 + tank.mut.juggernaut * 0.14;
       tank.coreR = spec.baseR * lvScale * sizeScale;
@@ -6887,7 +6890,8 @@
         }
       }
 
-      const spd = CONFIG.BASE_SPEED * (0.86 + Math.min(0.16, bot.mut.magnet * 0.04));
+      const botSpdMult = (TANK_CHASSIS[bot.chassisId] ? TANK_CHASSIS[bot.chassisId].spdMult : 1);
+      const spd = CONFIG.BASE_SPEED * (0.86 + Math.min(0.16, bot.mut.magnet * 0.04)) * botSpdMult;
       bot.vx = Math.cos(bot.aiAngle) * spd;
       bot.vy = Math.sin(bot.aiAngle) * spd;
       bot.x = Math.max(40, Math.min(CONFIG.ARENA - 40, bot.x + bot.vx * dt));
@@ -8726,7 +8730,7 @@
       }
 
       // Vẽ thân khung xe theo Class (Vanguard / Phantom / Fortress / Magnetar)
-      drawTankChassisHull(c, tank.x, tank.y, tank.coreR, tank.sides, tank.frameRot, tank.isPlayer ? (tank.chassisId || CHASSIS_STATE.selected) : 'vanguard', tank.color, tank.isPlayer, tank.hitFlash);
+      drawTankChassisHull(c, tank.x, tank.y, tank.coreR, tank.sides, tank.frameRot, tank.chassisId || (tank.isPlayer ? CHASSIS_STATE.selected : 'vanguard'), tank.color, tank.isPlayer, tank.hitFlash);
 
       // Vòng Bức Xạ (Forcefield) bao quanh xe tăng
       if (tank.mut && tank.mut.forcefield > 0) {
@@ -10465,10 +10469,11 @@
       GAME.cam.x = c;
       GAME.cam.y = c;
       GAME.bots = [];
+      const demoChassis = Object.keys(TANK_CHASSIS);
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
-        const bot = createTank(false, CONFIG.BOT_NAMES[i % CONFIG.BOT_NAMES.length], c + Math.cos(a) * 280, c + Math.sin(a) * 240, 5 + (i % 4));
-        bot.color = i % 2 === 0 ? '#0ea5e9' : '#f43f5e';
+        const chId = demoChassis[i % demoChassis.length];
+        const bot = createTank(false, CONFIG.BOT_NAMES[i % CONFIG.BOT_NAMES.length], c + Math.cos(a) * 280, c + Math.sin(a) * 240, 5 + (i % 4), chId);
         attachModule(bot, WEAPON_KEYS[i % 4], 2);
         attachModule(bot, WEAPON_KEYS[(i + 1) % 4], 2);
         attachModule(bot, WEAPON_KEYS[(i + 2) % 4], 1);
