@@ -2323,6 +2323,7 @@
       <!-- Phải: Nút âm thanh / ngắm chuột + Top 5 (Arena) hoặc Thông tin Hiệp (PvE) -->
       <div class="hud-right-col">
         <div class="hud-controls">
+          <button id="btnDash" class="icon-btn" title="Magnetic Dash (Space / Shift)">⚡ <span class="btn-label">Dash</span></button>
           <button id="btnInventory" class="icon-btn" title="View & sell spare weapons for Scrap (B or E)">🔧 <span class="btn-label">Loadout</span></button>
           <button id="btnAimMode" class="icon-btn" title="Toggle Auto-aim / Mouse-aim">🎯 Auto-aim</button>
           <button id="btnHudGfx" class="icon-btn" title="Audio & Graphics Settings">⚙️ <span class="btn-label">Settings</span></button>
@@ -4204,6 +4205,13 @@
       },
       gameOver() {
         [280, 200, 120].forEach((n, i) => setTimeout(() => this.tone(n, n * 0.7, 0.24, 'sawtooth', 0.07), i * 130));
+      },
+      dash() {
+        this.tone(240, 740, 0.14, 'triangle', 0.065);
+        setTimeout(() => this.tone(580, 220, 0.11, 'sine', 0.045), 45);
+      },
+      crit() {
+        this.tone(980, 1480, 0.065, 'triangle', 0.05);
       }
     };
 
@@ -4392,6 +4400,13 @@
         droneOrbit: Math.random() * 6.28,
         hitFlash: 0,
         ramCd: 0,
+        dashCd: 0,
+        dashMaxCd: 3.5,
+        dashTimer: 0,
+        dashVx: 0,
+        dashVy: 0,
+        invulnTimer: 0,
+        dashGhosts: [],
         sockets: new Array(spec.sockets).fill(null),
         droneSlots: new Array(3).fill(null),
         color: isPlayer ? '#0ea5e9' : '#f43f5e',
@@ -4539,9 +4554,14 @@
             tank.merges++;
             tank.score += 500;
             if (tank.isPlayer) {
-              GAME.shake = Math.max(GAME.shake, 13);
-              spawnParticles(tank.x, tank.y, '#ef4444', 34, 280, 6);
-              spawnText(tank.x, tank.y - tank.coreR - 34, L(`🔴 EVO UNLOCKED: ${w.tiers[4].name.replace(' (EVO)', '')}!`, `🔴 TIẾN HÓA EVO: ${w.tiers[4].name.replace(' (EVO)', '')}!`), '#fca5a5', 20);
+              GAME.shake = Math.max(GAME.shake, 14);
+              GAME.evoSlowMo = 0.24;
+              GAME.evoRing = { x: tank.x, y: tank.y, r: tank.coreR, maxR: 280, life: 0.48, maxLife: 0.48 };
+              spawnParticles(tank.x, tank.y, '#ef4444', 40, 310, 6.5);
+              spawnParticles(tank.x, tank.y, '#facc15', 22, 240, 4.5);
+              const evoClean = w.tiers[4].name.replace(' (EVO)', '');
+              spawnText(tank.x, tank.y - tank.coreR - 36, L(`🔴 EVO UNLOCKED: ${evoClean}!`, `🔴 TIẾN HÓA EVO: ${evoClean}!`), '#fde047', 22);
+              showBossAlert(L(`🔥 WEAPON EVOLVED: ${evoClean.toUpperCase()} 🔥`, `🔥 TIẾN HÓA TỐI THƯỢNG: ${evoClean.toUpperCase()} 🔥`));
               AUDIO.merge(3);
             }
           }
@@ -4619,6 +4639,9 @@
       arenaKingTime: 0,
       arenaChampionClaimed: false,
       arenaWarned30: false,
+      evoSlowMo: 0,
+      evoRing: null,
+      pillars: [],
       botKills: 0,
       bossKills: 0,
       mobKills: 0,
@@ -4804,6 +4827,19 @@
         this.arenaKingTime = 0;
         this.arenaChampionClaimed = false;
         this.arenaWarned30 = false;
+        this.evoSlowMo = 0;
+        this.evoRing = null;
+        this.pillars = [];
+        const pc = CONFIG.ARENA / 2;
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2 + Math.PI / 6;
+          this.pillars.push({
+            x: pc + Math.cos(ang) * 560,
+            y: pc + Math.sin(ang) * 560,
+            r: 46,
+            rot: ang
+          });
+        }
         this.pendingChestTier = 0;
         this.shake = 0;
         this.bots = [];
@@ -5890,6 +5926,7 @@
 
     function rollCrit(tank, baseDmg) {
       if (tank && tank.mut && tank.mut.crit > 0 && Math.random() < Math.min(0.75, tank.mut.crit * 0.12)) {
+        if (tank.isPlayer) AUDIO.crit();
         return { dmg: baseDmg * 2, isCrit: true };
       }
       return { dmg: baseDmg, isCrit: false };
@@ -6301,15 +6338,31 @@
           }
         }
 
+        // 1b. Nếu có Kén Tiếp Tế Quỹ Đạo (Supply Pod) ở gần -> tranh chiếm
+        const wantSupply = GAME.supplyPod && Math.hypot(GAME.supplyPod.x - bot.x, GAME.supplyPod.y - bot.y) < 760;
+
+        // 1c. Né Boss nếu đứng quá gần Boss
+        let nearBoss = null;
+        for (let i = 0; i < GAME.mobs.length; i++) {
+          const mb = GAME.mobs[i];
+          if (mb.isBoss && Math.hypot(mb.x - bot.x, mb.y - bot.y) < mb.r + 220) {
+            nearBoss = mb;
+            break;
+          }
+        }
+
         // 2. Hòm vũ khí 3 sao sắp rơi giữa map -> Bot cũng kéo vào tranh giành
         const centerDist = Math.hypot(CONFIG.ARENA / 2 - bot.x, CONFIG.ARENA / 2 - bot.y);
-        const wantCenter = GAME.centerDropWarning > 0 && centerDist < 1100;
+        const wantCenter = GAME.centerDropWarning > 0 && centerDist < 1200;
 
-        // 3. Nếu người chơi bị Truy Nã Top 1 -> Bot mạnh (hoặc Nemesis) chủ động săn người chơi!
+        // Tính cách Bot: 0 = Hunter (săn người), 1 = Farmer (ưu tiên farm/né), 2 = Opportunist (ăn hôi)
+        const persona = bot.id % 3;
         const distToPlayer = p ? Math.hypot(p.x - bot.x, p.y - bot.y) : Infinity;
         const huntPlayer = p && (
-          (GAME.playerBounty && distToPlayer < 950 && (bot.level >= p.level - 1 || bot.isNemesis)) ||
-          (bot.isNemesis && distToPlayer < 750) ||
+          (GAME.playerBounty && distToPlayer < 1020 && (bot.level >= p.level - 1 || bot.isNemesis || persona === 0)) ||
+          (bot.isNemesis && distToPlayer < 800) ||
+          (persona === 0 && bot.hp > bot.maxHp * 0.45 && distToPlayer < 680) ||
+          (persona === 2 && p.hp < p.maxHp * 0.5 && distToPlayer < 750) ||
           (bot.level >= p.level && bot.hp > bot.maxHp * 0.5 && distToPlayer < 580)
         );
 
@@ -6336,8 +6389,12 @@
           }
         }
 
-        if (targetHeal) {
+        if (nearBoss) {
+          bot.aiAngle = Math.atan2(bot.y - nearBoss.y, bot.x - nearBoss.x);
+        } else if (targetHeal) {
           bot.aiAngle = Math.atan2(targetHeal.y - bot.y, targetHeal.x - bot.x);
+        } else if (wantSupply && !huntPlayer) {
+          bot.aiAngle = Math.atan2(GAME.supplyPod.y - bot.y, GAME.supplyPod.x - bot.x);
         } else if (targetDrop && (targetDrop.tier >= 2 || !huntPlayer)) {
           bot.aiAngle = Math.atan2(targetDrop.y - bot.y, targetDrop.x - bot.x);
         } else if (wantCenter) {
@@ -6376,12 +6433,64 @@
       bot.vy = Math.sin(bot.aiAngle) * spd;
       bot.x = Math.max(40, Math.min(CONFIG.ARENA - 40, bot.x + bot.vx * dt));
       bot.y = Math.max(40, Math.min(CONFIG.ARENA - 40, bot.y + bot.vy * dt));
+      resolvePillarCollision(bot, bot.coreR + 6);
       if (bot.hitFlash > 0) bot.hitFlash -= dt;
       if (bot.orbSawCd > 0) bot.orbSawCd -= dt;
     }
 
+    function resolvePillarCollision(ent, rad) {
+      if (!GAME.pillars || !GAME.pillars.length) return;
+      for (let i = 0; i < GAME.pillars.length; i++) {
+        const pl = GAME.pillars[i];
+        const dx = ent.x - pl.x, dy = ent.y - pl.y;
+        const minDist = pl.r + rad;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < minDist * minDist) {
+          const d = Math.sqrt(d2) || 1;
+          ent.x = pl.x + (dx / d) * minDist;
+          ent.y = pl.y + (dy / d) * minDist;
+        }
+      }
+    }
+
+    function triggerPlayerDash() {
+      if (GAME.status !== 'playing' || !GAME.player) return;
+      const p = GAME.player;
+      if (p.dashCd > 0 || p.dashTimer > 0) return;
+      AUDIO.init();
+      AUDIO.dash();
+      let dx = INPUT.moveX, dy = INPUT.moveY;
+      if (Math.hypot(dx, dy) < 0.1) {
+        const wx = GAME.cam.x + (INPUT.mouseX - viewW / 2) / GAME.cam.zoom;
+        const wy = GAME.cam.y + (INPUT.mouseY - viewH / 2) / GAME.cam.zoom;
+        const ang = Math.atan2(wy - p.y, wx - p.x);
+        dx = Math.cos(ang); dy = Math.sin(ang);
+      } else {
+        const len = Math.hypot(dx, dy) || 1;
+        dx /= len; dy /= len;
+      }
+      const dashSpd = CONFIG.BASE_SPEED * 2.85;
+      p.dashVx = dx * dashSpd;
+      p.dashVy = dy * dashSpd;
+      p.dashTimer = 0.2;
+      p.invulnTimer = 0.24;
+      p.dashCd = p.dashMaxCd || 3.5;
+      GAME.shake = Math.max(GAME.shake, 4);
+      spawnParticles(p.x, p.y, '#38bdf8', 14, 210, 4);
+    }
+
     function updateGame(dt) {
       if (GAME.status !== 'playing') return;
+
+      if (GAME.evoSlowMo > 0) {
+        GAME.evoSlowMo = Math.max(0, GAME.evoSlowMo - dt);
+        dt *= 0.38;
+      }
+      if (GAME.evoRing) {
+        GAME.evoRing.life -= dt;
+        GAME.evoRing.r += (GAME.evoRing.maxR - GAME.evoRing.r) * Math.min(1, dt * 8);
+        if (GAME.evoRing.life <= 0) GAME.evoRing = null;
+      }
 
       const p = GAME.player;
       GAME.time += dt;
@@ -6401,15 +6510,33 @@
       if (p.hitFlash > 0) p.hitFlash -= dt;
       if (p.ramCd > 0) p.ramCd -= dt;
       if (p.orbSawCd > 0) p.orbSawCd -= dt;
+      if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
+      if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+      if (p.dashGhosts && p.dashGhosts.length) {
+        for (let i = p.dashGhosts.length - 1; i >= 0; i--) {
+          p.dashGhosts[i].life -= dt;
+          if (p.dashGhosts[i].life <= 0) p.dashGhosts.splice(i, 1);
+        }
+      }
 
-      // 1. Di chuyển người chơi (cộng thêm tốc độ từ Cây Công Nghệ)
+      // 1. Di chuyển người chơi (hỗ trợ Mag-Dash & đẩy khỏi Trụ địa hình)
       INPUT.update();
       const techSpdMult = 1 + (TECH_STATE.levels.spd || 0) * 0.05;
       const pSpd = CONFIG.BASE_SPEED * (1 + p.mut.magnet * 0.12) * techSpdMult;
-      p.vx = INPUT.moveX * pSpd;
-      p.vy = INPUT.moveY * pSpd;
+      if (p.dashTimer > 0) {
+        p.dashTimer = Math.max(0, p.dashTimer - dt);
+        p.vx = p.dashVx;
+        p.vy = p.dashVy;
+        if (p.dashGhosts.length < 8) {
+          p.dashGhosts.push({ x: p.x, y: p.y, r: p.coreR, sides: p.sides, rot: p.frameRot, life: 0.22, maxLife: 0.22 });
+        }
+      } else {
+        p.vx = INPUT.moveX * pSpd;
+        p.vy = INPUT.moveY * pSpd;
+      }
       p.x = Math.max(p.coreR + 20, Math.min(CONFIG.ARENA - p.coreR - 20, p.x + p.vx * dt));
       p.y = Math.max(p.coreR + 20, Math.min(CONFIG.ARENA - p.coreR - 20, p.y + p.vy * dt));
+      resolvePillarCollision(p, p.coreR + 6);
 
       GAME.cam.x += (p.x - GAME.cam.x) * Math.min(1, dt * 8);
       GAME.cam.y += (p.y - GAME.cam.y) * Math.min(1, dt * 8);
@@ -6690,6 +6817,42 @@
           }
         } else {
           b.x += b.vx * dt; b.y += b.vy * dt;
+        }
+
+        // Va chạm Trụ Năng Lượng: đạn Ricochet / Energy Orb nảy bật, đạn thường bị chặn (tạo góc nấp)
+        if (GAME.pillars && GAME.pillars.length && b.type !== 'boomerang' && b.type !== 'molotov') {
+          let blockedByPillar = false;
+          for (let pi = 0; pi < GAME.pillars.length; pi++) {
+            const pl = GAME.pillars[pi];
+            const dx = b.x - pl.x, dy = b.y - pl.y;
+            const minD = pl.r + b.r;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < minD * minD) {
+              const d = Math.sqrt(d2) || 1;
+              const nx = dx / d, ny = dy / d;
+              if (b.bounces > 0 || b.type === 'ball') {
+                const dot = b.vx * nx + b.vy * ny;
+                if (dot < 0) {
+                  b.vx -= 2 * dot * nx;
+                  b.vy -= 2 * dot * ny;
+                  b.ang = Math.atan2(b.vy, b.vx);
+                }
+                b.x = pl.x + nx * (minD + 2);
+                b.y = pl.y + ny * (minD + 2);
+                if (b.bounces > 0) b.bounces--;
+                if (b.type === 'ball') b.hitIds.clear();
+                spawnParticles(b.x, b.y, '#67e8f9', 5, 140, 2.5);
+              } else {
+                spawnParticles(b.x, b.y, b.col || '#38bdf8', 6, 130, 2.8);
+                blockedByPillar = true;
+              }
+              break;
+            }
+          }
+          if (blockedByPillar) {
+            POOLS.bullets.release(i);
+            continue;
+          }
         }
 
         // Nảy tường nếu có biến dị Ricochet hoặc Cầu Năng Lượng
@@ -8028,6 +8191,49 @@
       ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 4;
       ctx.strokeRect(0, 0, CONFIG.ARENA, CONFIG.ARENA);
 
+      // Trụ Năng Lượng chiến thuật (che đạn & nảy đạn Ricochet / Energy Orb)
+      if (GAME.pillars && GAME.pillars.length) {
+        for (let i = 0; i < GAME.pillars.length; i++) {
+          const pl = GAME.pillars[i];
+          if (pl.x + pl.r < vx0 || pl.x - pl.r > vx1 || pl.y + pl.r < vy0 || pl.y - pl.r > vy1) continue;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          drawPoly(ctx, pl.x, pl.y, pl.r, 6, pl.rot);
+          ctx.fill();
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+          drawPoly(ctx, pl.x, pl.y, pl.r * 0.62, 6, pl.rot);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+      }
+
+      // Vòng sóng tiến hóa EVO & Bóng mờ Mag-Dash của người chơi
+      if (GAME.evoRing) {
+        const er = GAME.evoRing;
+        const alpha = Math.max(0, er.life / er.maxLife);
+        ctx.save();
+        ctx.strokeStyle = `rgba(250, 204, 21, ${alpha * 0.9})`;
+        ctx.lineWidth = 6 * alpha + 2;
+        ctx.beginPath(); ctx.arc(er.x, er.y, er.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = `rgba(239, 68, 68, ${alpha * 0.7})`;
+        ctx.lineWidth = 14 * alpha;
+        ctx.beginPath(); ctx.arc(er.x, er.y, er.r * 0.82, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      if (GAME.player && GAME.player.dashGhosts && GAME.player.dashGhosts.length) {
+        for (let i = 0; i < GAME.player.dashGhosts.length; i++) {
+          const gh = GAME.player.dashGhosts[i];
+          const a = Math.max(0, (gh.life / gh.maxLife) * 0.45);
+          ctx.fillStyle = `rgba(56, 189, 248, ${a})`;
+          drawPoly(ctx, gh.x, gh.y, gh.r, gh.sides, gh.rot);
+          ctx.fill();
+        }
+      }
+
       // Vòng cảnh báo Hòm Vũ Khí 3 Sao sắp rơi giữa map (Arena)
       if (GAME.mode === 'arena' && GAME.centerDropWarning > 0) {
         const mid = CONFIG.ARENA / 2;
@@ -8473,6 +8679,15 @@
       miniCtx.fillStyle = '#070b14';
       miniCtx.fillRect(0, 0, w, h);
 
+      // Trụ Năng Lượng trên Minimap
+      if (GAME.pillars && GAME.pillars.length) {
+        miniCtx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+        for (let i = 0; i < GAME.pillars.length; i++) {
+          const pl = GAME.pillars[i];
+          miniCtx.beginPath(); miniCtx.arc(pl.x * sc, pl.y * sc, 2.3, 0, Math.PI * 2); miniCtx.fill();
+        }
+      }
+
       // Cục hồi máu rơi trên map (chấm xanh lá)
       miniCtx.fillStyle = '#4ade80';
       for (let i = 0; i < GAME.pickups.length; i++) {
@@ -8567,6 +8782,17 @@
       ui.hudTime.textContent = formatTime(GAME.time);
       ui.hudBotKills.textContent = GAME.botKills;
       ui.hudBossKills.textContent = GAME.bossKills;
+
+      const dashBtn = document.getElementById('btnDash');
+      if (dashBtn) {
+        if (p.dashCd > 0) {
+          dashBtn.style.opacity = '0.55';
+          dashBtn.innerHTML = `⚡ <span class="btn-label">${p.dashCd.toFixed(1)}s</span>`;
+        } else {
+          dashBtn.style.opacity = '1';
+          dashBtn.innerHTML = `⚡ <span class="btn-label">${L('Dash', 'Lướt')}</span>`;
+        }
+      }
 
       // Thanh máu Boss lớn ở trên cùng
       const activeBoss = (GAME.waveActiveBoss && GAME.mobs.includes(GAME.waveActiveBoss))
@@ -9262,6 +9488,9 @@
 
     document.getElementById('btnBackMenu').addEventListener('click', returnToMenu);
 
+    const btnDashEl = document.getElementById('btnDash');
+    if (btnDashEl) btnDashEl.addEventListener('click', triggerPlayerDash);
+
     document.getElementById('btnInventory').addEventListener('click', () => {
       AUDIO.init();
       if (GAME.status === 'playing') openInventoryModal();
@@ -9274,7 +9503,12 @@
 
     window.addEventListener('keydown', (e) => {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
-      if (e.code === 'KeyB' || e.code === 'KeyE') {
+      if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        if (GAME.status === 'playing') {
+          e.preventDefault();
+          triggerPlayerDash();
+        }
+      } else if (e.code === 'KeyB' || e.code === 'KeyE') {
         if (GAME.status === 'playing') openInventoryModal();
         else if (GAME.status === 'inventory') closeInventoryModal();
       } else if (GAME.status === 'mutation' && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3')) {
