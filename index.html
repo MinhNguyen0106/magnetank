@@ -1442,13 +1442,21 @@
       background: rgba(15, 23, 42, 0.92);
       border: 2px solid rgba(56, 189, 248, 0.35);
       border-radius: 16px;
-      padding: 16px 14px;
+      padding: 14px;
       text-align: left;
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      transition: transform 0.14s, border-color 0.15s, opacity 0.2s;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+      transition: transform 0.14s, border-color 0.15s, opacity 0.2s, box-shadow 0.15s;
+    }
+
+    .mut-card.evo-match {
+      border-color: rgba(251, 146, 60, 0.72);
+      background: linear-gradient(180deg, rgba(30, 22, 18, 0.94), rgba(15, 23, 42, 0.94));
+      box-shadow: 0 0 18px rgba(249, 115, 22, 0.16);
     }
 
     .mut-card:hover:not(.locked) {
@@ -1457,10 +1465,38 @@
       background: rgba(30, 41, 59, 0.95);
     }
 
+    .mut-card.evo-match:hover:not(.locked) {
+      border-color: #fb923c;
+    }
+
     .mut-card.locked {
       opacity: 0.52;
       cursor: not-allowed;
       pointer-events: none;
+    }
+
+    .mut-head-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .mut-head-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mut-hotkey {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      color: #94a3b8;
+      background: rgba(2, 6, 23, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 6px;
+      padding: 2px 7px;
+      align-self: flex-start;
+      flex-shrink: 0;
     }
 
     .mut-icon {
@@ -1480,12 +1516,64 @@
       font-size: 15px;
       font-weight: 800;
       color: #f8fafc;
+      line-height: 1.2;
     }
 
     .mut-desc {
       font-size: 12.5px;
       color: #cbd5e1;
-      line-height: 1.4;
+      line-height: 1.42;
+      flex: 1;
+    }
+
+    .mut-foot-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: rgba(2, 6, 23, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      color: #94a3b8;
+      line-height: 1.3;
+    }
+
+    .mut-foot-tag.evo-owned {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(74, 222, 128, 0.45);
+      color: #86efac;
+    }
+
+    .mut-foot-tag.evo-ready {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(248, 113, 113, 0.55);
+      color: #fecaca;
+    }
+
+    .hud-skills-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+      max-width: 340px;
+    }
+
+    .hud-sk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px 2px 3px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      font-size: 10px;
+      font-weight: 800;
+      color: #cbd5e1;
+      pointer-events: none;
+    }
+
+    .hud-sk-badge.maxed {
+      border-color: rgba(250, 204, 21, 0.55);
+      color: #fde047;
     }
 
     .lock-bar-wrap {
@@ -2229,6 +2317,7 @@
           <span id="hudBotKillsPill" class="glass pill rose">Kills: <strong id="hudBotKills">0</strong></span>
           <span id="hudBossKillsPill" class="glass pill violet hidden">Bosses: <strong id="hudBossKills">0</strong></span>
         </div>
+        <div id="hudSkillsStrip" class="hud-skills-strip"></div>
       </div>
 
       <!-- Phải: Nút âm thanh / ngắm chuột + Top 5 (Arena) hoặc Thông tin Hiệp (PvE) -->
@@ -3281,7 +3370,7 @@
         tiers: {
           1: { name: 'Machine Gun', dmg: 14, rate: 0.28, range: 430, spd: 720, r: 5.5, bulletHp: 16, count: 1 },
           2: { name: 'Gatling Gun', dmg: 21, rate: 0.17, range: 480, spd: 800, r: 7.5, bulletHp: 28, count: 2 },
-          3: { name: 'Plasma Cannon', dmg: 42, rate: 0.19, range: 560, spd: 940, r: 10, bulletHp: 56, count: 1, extraPierce: 2 },
+          3: { name: 'Plasma Cannon', dmg: 48, rate: 0.17, range: 560, spd: 940, r: 10, bulletHp: 56, count: 1, extraPierce: 2 },
           4: { name: 'Annihilator (EVO)', dmg: 76, rate: 0.15, range: 640, spd: 1050, r: 14, bulletHp: 120, count: 1, extraPierce: 5, splash: 48 }
         }
       },
@@ -3320,27 +3409,27 @@
         evo: { mutId: 'hefuel', label: 'HE Fuel' },
         tiers: {
           1: { name: 'Scout Drone', dmg: 11, rate: 0.34, range: 420, spd: 680, r: 4.5, bulletHp: 12, count: 1 },
-          2: { name: 'Twin Drones', dmg: 15, rate: 0.24, range: 460, spd: 740, r: 5, bulletHp: 18, count: 2 },
-          3: { name: 'Drone Squadron', dmg: 22, rate: 0.17, range: 510, spd: 820, r: 5.5, bulletHp: 26, count: 3 },
-          4: { name: 'Destroyer Drone (EVO)', dmg: 38, rate: 0.13, range: 580, spd: 900, r: 7, bulletHp: 55, count: 2, homing: true, splash: 42 }
+          2: { name: 'Twin Drones', dmg: 15, rate: 0.25, range: 460, spd: 740, r: 5, bulletHp: 18, count: 2 },
+          3: { name: 'Drone Squadron', dmg: 18, rate: 0.20, range: 510, spd: 820, r: 5.5, bulletHp: 26, count: 3 },
+          4: { name: 'Destroyer Drone (EVO)', dmg: 32, rate: 0.14, range: 580, spd: 900, r: 7, bulletHp: 55, count: 2, homing: true, splash: 42 }
         }
       },
       ball: {
         id: 'ball', color: '#a3e635',
         evo: { mutId: 'crit', label: 'Crit Core' },
         tiers: {
-          1: { name: 'Energy Orb', dmg: 26, rate: 1.55, range: 460, spd: 520, r: 10, bulletHp: 45, bounces: 4, count: 1 },
-          2: { name: 'Ricochet Orb', dmg: 38, rate: 1.35, range: 500, spd: 600, r: 12, bulletHp: 75, bounces: 6, count: 2 },
-          3: { name: 'Armor-Piercing Orb', dmg: 58, rate: 1.15, range: 540, spd: 680, r: 14, bulletHp: 115, bounces: 8, count: 2 },
-          4: { name: 'Quantum Orb (EVO)', dmg: 92, rate: 0.95, range: 620, spd: 780, r: 17, bulletHp: 200, bounces: 12, count: 3, splash: 54 }
+          1: { name: 'Energy Orb', dmg: 32, rate: 1.35, range: 460, spd: 540, r: 10, bulletHp: 48, bounces: 4, count: 1 },
+          2: { name: 'Ricochet Orb', dmg: 42, rate: 1.25, range: 500, spd: 610, r: 12, bulletHp: 78, bounces: 6, count: 2 },
+          3: { name: 'Armor-Piercing Orb', dmg: 60, rate: 1.12, range: 540, spd: 680, r: 14, bulletHp: 115, bounces: 8, count: 2 },
+          4: { name: 'Quantum Orb (EVO)', dmg: 94, rate: 0.95, range: 620, spd: 780, r: 17, bulletHp: 200, bounces: 12, count: 3, splash: 54 }
         }
       },
       boomerang: {
         id: 'boomerang', color: '#f472b6',
         evo: { mutId: 'ricochet', label: 'Ricochet' },
         tiers: {
-          1: { name: 'Mag-Disc', dmg: 24, rate: 1.5, range: 420, spd: 580, r: 11, bulletHp: 48, count: 1 },
-          2: { name: 'Twin Mag-Disc', dmg: 36, rate: 1.3, range: 460, spd: 640, r: 13, bulletHp: 80, count: 2 },
+          1: { name: 'Mag-Disc', dmg: 28, rate: 1.35, range: 430, spd: 600, r: 11, bulletHp: 52, count: 1 },
+          2: { name: 'Twin Mag-Disc', dmg: 40, rate: 1.2, range: 470, spd: 650, r: 13, bulletHp: 84, count: 2 },
           3: { name: 'Hyper Saw-Disc', dmg: 56, rate: 1.1, range: 520, spd: 720, r: 15, bulletHp: 125, count: 2 },
           4: { name: 'Polar Vortex Disc (EVO)', dmg: 88, rate: 0.9, range: 600, spd: 800, r: 19, bulletHp: 220, count: 3, hover: 1.1 }
         }
@@ -4524,9 +4613,12 @@
       wave: 1,
       waveKills: 0,
       waveTarget: 10,
-      waveEvent: null, // null | 'bullet_rain' | 'kamikaze'
+      waveEvent: null, // null | 'bullet_rain' | 'kamikaze' | 'gold_rush'
       waveBossSpawned: false,
       waveActiveBoss: null,
+      arenaKingTime: 0,
+      arenaChampionClaimed: false,
+      arenaWarned30: false,
       botKills: 0,
       bossKills: 0,
       mobKills: 0,
@@ -4626,12 +4718,18 @@
         this.waveActiveBoss = null;
         this.waveEvent = null;
 
-        if (this.wave % 5 !== 0 && Math.random() < 0.4) {
+        if (this.wave % 5 !== 0 && Math.random() < 0.45) {
           if (this.wave >= 21) {
-            this.waveEvent = Math.random() < 0.5 ? 'bullet_rain' : 'kamikaze';
+            const r = Math.random();
+            this.waveEvent = r < 0.34 ? 'bullet_rain' : (r < 0.68 ? 'kamikaze' : 'gold_rush');
           } else if (this.wave >= 11) {
-            this.waveEvent = 'bullet_rain';
+            this.waveEvent = Math.random() < 0.55 ? 'bullet_rain' : 'gold_rush';
+          } else if (this.wave >= 8) {
+            this.waveEvent = 'gold_rush';
           }
+        }
+        if (this.waveEvent === 'gold_rush') {
+          this.spawnMob(false, 'med', null, null, true);
         }
 
         // Mọc ngay Bộ 3 Bệ Hologram trực tiếp trên sân (không cần mở popup Cửa Hàng)
@@ -4656,6 +4754,8 @@
             spawnText(this.player.x, this.player.y - 62, L(`⚡ WAVE ${this.wave}: SNIPER BULLET RAIN!`, `⚡ HIỆP ${this.wave}: MƯA ĐẠN XẠ THỦ!`), '#38bdf8', 19);
           } else if (this.waveEvent === 'kamikaze') {
             spawnText(this.player.x, this.player.y - 62, L(`💣 WAVE ${this.wave}: KAMIKAZE & CHARGER SWARM!`, `💣 HIỆP ${this.wave}: BÃO CẢM TỬ & LAO HÚC!`), '#fb923c', 19);
+          } else if (this.waveEvent === 'gold_rush') {
+            spawnText(this.player.x, this.player.y - 62, L(`💰 WAVE ${this.wave}: TREASURE RUSH (ELITE + 2x LOOT)!`, `💰 HIỆP ${this.wave}: CƠN MƯA KHO BÁU (TINH ANH + 2x ĐỒ)!`), '#fde047', 19);
           } else {
             spawnText(this.player.x, this.player.y - 56, L(`✅ WAVE ${clearedWave} CLEARED → PICK A POD!`, `✅ XONG HIỆP ${clearedWave} → CHỌN BỆ VŨ KHÍ!`), '#4ade80', 18);
           }
@@ -4701,6 +4801,9 @@
         this.swarmTimer = 48;
         this.pickupTimer = 60;
         this.bossAlertTimer = 0;
+        this.arenaKingTime = 0;
+        this.arenaChampionClaimed = false;
+        this.arenaWarned30 = false;
         this.pendingChestTier = 0;
         this.shake = 0;
         this.bots = [];
@@ -5153,9 +5256,10 @@
 
       // Rớt Phế Liệu vật lý trên đất (chạy lại gần để hít như vàng trong Survivor.io)
       const scrapMap = { fast: 2, med: 3, shooter: 4, charger: 4, bomber: 4, heavy: 7, splitter: 4, spitter: 4, shielder: 5 };
-      const scrapTotal = m.isPvEBoss
+      const scrapBase = m.isPvEBoss
         ? (45 + (m.bossTier || 1) * 15)
         : (m.isBoss ? 30 : (m.isElite ? (16 + Math.floor(GAME.wave * 1.5)) : (scrapMap[m.kind] || 2)));
+      const scrapTotal = GAME.waveEvent === 'gold_rush' ? scrapBase * 2 : scrapBase;
       spawnScrap(m.x, m.y, scrapTotal, m.isBoss ? 6 : (m.isElite ? 5 : (m.kind === 'heavy' ? 3 : 1)));
 
       // Quái Tinh Anh (Elite) rơi Rương Vũ Khí đảm bảo!
@@ -5273,7 +5377,21 @@
 
     function giveXP(tank, amount) {
       if (tank.level >= CONFIG.MAX_PLAYER_LEVEL) {
-        tank.xp = tank.xpToNext;
+        if (!tank.isPlayer) {
+          tank.xp = tank.xpToNext;
+          return;
+        }
+        tank.xp += amount;
+        while (tank.xp >= tank.xpToNext) {
+          tank.xp -= tank.xpToNext;
+          const healAmt = Math.round(tank.maxHp * 0.2);
+          tank.hp = Math.min(tank.maxHp, tank.hp + healAmt);
+          GAME.scrap += 15;
+          tank.score += 120;
+          AUDIO.heal();
+          spawnParticles(tank.x, tank.y, '#4ade80', 18, 200, 4);
+          spawnText(tank.x, tank.y - tank.coreR - 26, L('⚡ MAX OVERCHARGE! +20% HP & +15 🔩', '⚡ QUÁ TẢI LV.20! +20% HP & +15 🔩'), '#4ade80', 17);
+        }
         return;
       }
       tank.xp += amount;
@@ -5392,36 +5510,42 @@
         ui.mutGrid.appendChild(card);
       } else {
         const pool = [...avail].sort(() => Math.random() - 0.5).slice(0, 3);
-        pool.forEach((m) => {
+        const equippedAll = [...p.sockets, ...(p.droneSlots || [])].filter(Boolean);
+        pool.forEach((m, idx) => {
           const curLv = p.mut[m.id] || 0;
           const nextLv = curLv + 1;
           const stars = '★'.repeat(nextLv) + '☆'.repeat(MAX_MUT_LV - nextLv);
           const lvBadge = nextLv >= MAX_MUT_LV
             ? `<span style="color:#fde047;font-weight:900;">LV.${nextLv}/${MAX_MUT_LV} MAX</span>`
             : `<span style="color:#38bdf8;font-weight:800;">LV.${nextLv}/${MAX_MUT_LV}</span>`;
-          let evoHint = '';
           const evoInfo = getEvoWeaponForMut(m.id);
+          const hasWeapon = evoInfo ? equippedAll.some((mod) => mod.type === evoInfo.key) : false;
+          const hasT3 = evoInfo ? equippedAll.some((mod) => mod.type === evoInfo.key && mod.tier === 3) : false;
+
+          let footTag = `<div class="mut-foot-tag">${m.id === 'spin' ? L('⭐ Orbiting Skill • Stacks count & speed', '⭐ Kỹ năng quay • Tăng số lượng & tốc độ') : (m.id === 'forcefield' ? L('🟣 Active Aura • Burns & slows nearby foes', '🟣 Vòng hào quang • Đốt & làm chậm quái') : L('💠 Passive Stackable Upgrade', '💠 Nội tại cộng dồn nhiều lần'))}</div>`;
           if (evoInfo) {
-            const hasT3 = [...p.sockets, ...(p.droneSlots || [])].some((mod) => mod && mod.type === evoInfo.key && mod.tier === 3);
-            if (nextLv === MAX_MUT_LV) {
-              evoHint = hasT3
-                ? `<div style="margin-top:4px;font-size:11px;font-weight:900;color:#fca5a5;">🔴 ${L('EVO READY:', 'SẴN SÀNG EVO:')} ${evoInfo.icon} ${evoInfo.base3Name} (3⭐) → ${evoInfo.evoName}</div>`
-                : `<div style="margin-top:4px;font-size:10.5px;font-weight:700;color:#fda4af;">🔴 ${L('EVO Combo (Lv.3):', 'Kết hợp EVO (Lv.3):')} ${evoInfo.icon} ${evoInfo.base3Name} (3⭐) → ${evoInfo.evoName}</div>`;
+            if (nextLv === MAX_MUT_LV && hasT3) {
+              footTag = `<div class="mut-foot-tag evo-ready">🔴 ${L('EVO READY:', 'SẴN SÀNG EVO:')} ${evoInfo.base3Name} (3⭐) → ${evoInfo.evoName}</div>`;
+            } else if (hasWeapon) {
+              footTag = `<div class="mut-foot-tag evo-owned">✓ ${L('EQUIPPED:', 'ĐANG LẮP:')} ${WEAPONS[evoInfo.key].tiers[1].name} → ${evoInfo.evoName}</div>`;
             } else {
-              evoHint = `<div style="margin-top:4px;font-size:10px;font-weight:600;color:#94a3b8;">🔗 ${L('Lv.3 EVO:', 'Lv.3 ghép:')} ${evoInfo.icon} ${evoInfo.base3Name} → ${evoInfo.evoName}</div>`;
+              footTag = `<div class="mut-foot-tag">🔗 ${L('Lv.3 EVO:', 'Lv.3 ghép:')} ${evoInfo.base3Name} → ${evoInfo.evoName}</div>`;
             }
           }
 
           const card = document.createElement('button');
-          card.className = 'mut-card locked';
+          card.className = `mut-card locked${hasWeapon ? ' evo-match' : ''}`;
           card.innerHTML = `
-            <div class="mut-icon">${getSkillIconSvg(m.id, 34)}</div>
-            <div>
-              <div style="font-size:11px;margin-bottom:2px;">${lvBadge} <span style="color:#fbbf24;letter-spacing:1px;">${stars}</span></div>
-              <div class="mut-title">${m.name}</div>
-              <div class="mut-desc">${m.desc}</div>
-              ${evoHint}
+            <div class="mut-head-row">
+              <div class="mut-icon">${getSkillIconSvg(m.id, 34)}</div>
+              <div class="mut-head-meta">
+                <div style="font-size:11px;margin-bottom:2px;">${lvBadge} <span style="color:#fbbf24;letter-spacing:1px;">${stars}</span></div>
+                <div class="mut-title">${m.name}</div>
+              </div>
+              <span class="mut-hotkey">[${idx + 1}]</span>
             </div>
+            <div class="mut-desc">${m.desc}</div>
+            ${footTag}
           `;
           card.addEventListener('click', () => {
             if (card.classList.contains('locked')) return;
@@ -6296,6 +6420,7 @@
         const isBossWave = GAME.wave % 5 === 0;
         if (isBossWave && !GAME.waveBossSpawned) {
           GAME.spawnPvEBoss();
+          if (GAME.wave >= 20) GAME.spawnMob(false, 'heavy', null, null, true);
           GAME.waveBossSpawned = true;
         }
         const maxMobs = isBossWave ? 12 : Math.min(70, 9 + Math.floor((GAME.wave - 1) * 2.2));
@@ -6358,6 +6483,24 @@
         GAME.playerBounty = (p.level >= 3 && p.level >= maxBotLvl) || GAME.botKills >= 3;
         if (GAME.playerBounty && !wasBounty) {
           spawnText(p.x, p.y - 72, L('👑 YOU ARE WANTED #1!', '👑 BẠN ĐANG BỊ TRUY NÃ TOP 1!'), '#facc15', 19);
+        }
+        if (GAME.playerBounty && p.level >= 15 && !GAME.arenaChampionClaimed) {
+          GAME.arenaKingTime += dt;
+          if (GAME.arenaKingTime >= 30 && !GAME.arenaWarned30) {
+            GAME.arenaWarned30 = true;
+            spawnText(p.x, p.y - 76, L('👑 HOLD #1 FOR 15s FOR ARENA CHAMPION!', '👑 GIỮ TOP 1 THÊM 15s ĐỂ ĐẠT VÔ ĐỊCH ARENA!'), '#fde047', 18);
+          }
+          if (GAME.arenaKingTime >= 45) {
+            GAME.arenaChampionClaimed = true;
+            TECH_STATE.points += 50;
+            TECH_STATE.save();
+            p.score += 1500;
+            AUDIO.merge(3);
+            spawnParticles(p.x, p.y, '#fde047', 38, 280, 5.5);
+            spawnText(p.x, p.y - 80, L('🏆 ARENA CHAMPION! +50 TECH POINTS!', '🏆 VÔ ĐỊCH ĐẤU TRƯỜNG! +50 ĐIỂM CÔNG NGHỆ!'), '#fde047', 21);
+          }
+        } else if (!GAME.playerBounty) {
+          GAME.arenaKingTime = Math.max(0, GAME.arenaKingTime - dt * 0.5);
         }
       }
 
@@ -8382,6 +8525,7 @@
     }
 
     let hudUpdateTimer = 0;
+    let lastHudSkillsSig = '';
     function updateHUD(dt) {
       hudUpdateTimer -= dt;
       if (hudUpdateTimer > 0) return;
@@ -8389,11 +8533,27 @@
       const p = GAME.player;
       ui.hudLevel.textContent = p.level;
       if (p.level >= CONFIG.MAX_PLAYER_LEVEL) {
-        ui.hudXpBar.style.width = '100%';
-        ui.hudXpText.textContent = L('MAX LV.20', 'TỐI ĐA LV.20');
+        const pct = Math.min(100, (p.xp / Math.max(1, p.xpToNext)) * 100);
+        ui.hudXpBar.style.width = `${pct}%`;
+        ui.hudXpText.textContent = L(`MAX LV.20 • OVERCHARGE ${Math.floor(pct)}%`, `TỐI ĐA LV.20 • QUÁ TẢI ${Math.floor(pct)}%`);
       } else {
         ui.hudXpBar.style.width = `${Math.min(100, (p.xp / p.xpToNext) * 100)}%`;
         ui.hudXpText.textContent = `${Math.floor(p.xp)} / ${p.xpToNext} XP`;
+      }
+
+      const skSig = MUTATIONS.map((m) => `${m.id}:${p.mut[m.id] || 0}`).join('|');
+      if (skSig !== lastHudSkillsSig) {
+        lastHudSkillsSig = skSig;
+        const strip = document.getElementById('hudSkillsStrip');
+        if (strip) {
+          strip.innerHTML = MUTATIONS
+            .filter((m) => (p.mut[m.id] || 0) > 0)
+            .map((m) => {
+              const lv = p.mut[m.id];
+              return `<span class="hud-sk-badge${lv >= MAX_MUT_LV ? ' maxed' : ''}" title="${m.name} Lv.${lv}/${MAX_MUT_LV}">${getSkillIconSvg(m.id, 16)}<span>${lv >= MAX_MUT_LV ? 'MAX' : `L${lv}`}</span></span>`;
+            })
+            .join('');
+        }
       }
 
       const hpPct = Math.max(0, (p.hp / p.maxHp) * 100);
@@ -8426,7 +8586,7 @@
       if (GAME.mode === 'pve') {
         const isBossWave = GAME.wave % 5 === 0;
         const nextBossWave = isBossWave ? GAME.wave : Math.ceil(GAME.wave / 5) * 5;
-        const eventTag = GAME.waveEvent === 'bullet_rain' ? ' • ⚡ BULLET RAIN' : (GAME.waveEvent === 'kamikaze' ? ' • 💣 KAMIKAZE' : '');
+        const eventTag = GAME.waveEvent === 'bullet_rain' ? ' • ⚡ BULLET RAIN' : (GAME.waveEvent === 'kamikaze' ? ' • 💣 KAMIKAZE' : (GAME.waveEvent === 'gold_rush' ? ' • 💰 GOLD RUSH' : ''));
         ui.pveWaveTitle.textContent = isBossWave ? `🔥 BOSS WAVE ${GAME.wave}` : `WAVE ${GAME.wave}${eventTag}`;
         ui.pveWaveTitle.classList.toggle('boss-wave', isBossWave || Boolean(GAME.waveEvent));
         ui.pveBossCountdown.textContent = isBossWave ? L('BOSS ACTIVE!', 'ĐANG RA BOSS!') : L(`Boss: Wave ${nextBossWave}`, `Boss: Hiệp ${nextBossWave}`);
@@ -9117,6 +9277,10 @@
       if (e.code === 'KeyB' || e.code === 'KeyE') {
         if (GAME.status === 'playing') openInventoryModal();
         else if (GAME.status === 'inventory') closeInventoryModal();
+      } else if (GAME.status === 'mutation' && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3')) {
+        const idx = Number(e.code.slice(-1)) - 1;
+        const cards = ui.mutGrid ? ui.mutGrid.querySelectorAll('.mut-card') : [];
+        if (cards[idx] && !cards[idx].classList.contains('locked')) cards[idx].click();
       } else if (e.code === 'Escape') {
         if (!gfxModal.classList.contains('hidden')) closeGfxModal();
         else if (!ui.techModal.classList.contains('hidden')) closeTechModal();
