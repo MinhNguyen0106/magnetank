@@ -4752,6 +4752,7 @@
         sides: spec.sides,
         twoRings: spec.twoRings,
         frameRot: 0,
+        hullAng: 0,
         orbSawRot: 0,
         orbSawSpin: 0,
         orbSawCd: 0,
@@ -6894,6 +6895,10 @@
       const spd = CONFIG.BASE_SPEED * (0.86 + Math.min(0.16, bot.mut.magnet * 0.04)) * botSpdMult;
       bot.vx = Math.cos(bot.aiAngle) * spd;
       bot.vy = Math.sin(bot.aiAngle) * spd;
+      if (Math.hypot(bot.vx, bot.vy) > 6) {
+        const diff = Math.atan2(Math.sin(bot.aiAngle - bot.hullAng), Math.cos(bot.aiAngle - bot.hullAng));
+        bot.hullAng += diff * Math.min(1, dt * 10);
+      }
       bot.x = Math.max(40, Math.min(CONFIG.ARENA - 40, bot.x + bot.vx * dt));
       bot.y = Math.max(40, Math.min(CONFIG.ARENA - 40, bot.y + bot.vy * dt));
       resolvePillarCollision(bot, bot.coreR + 6);
@@ -7029,11 +7034,16 @@
         p.vx = p.dashVx;
         p.vy = p.dashVy;
         if (p.dashGhosts.length < 8) {
-          p.dashGhosts.push({ x: p.x, y: p.y, r: p.coreR, sides: p.sides, rot: p.frameRot, life: 0.22, maxLife: 0.22 });
+          p.dashGhosts.push({ x: p.x, y: p.y, r: p.coreR, sides: p.sides, rot: p.hullAng, life: 0.22, maxLife: 0.22 });
         }
       } else {
         p.vx = INPUT.moveX * pSpd;
         p.vy = INPUT.moveY * pSpd;
+      }
+      if (Math.hypot(p.vx, p.vy) > 8) {
+        const moveAng = Math.atan2(p.vy, p.vx);
+        const diff = Math.atan2(Math.sin(moveAng - p.hullAng), Math.cos(moveAng - p.hullAng));
+        p.hullAng += diff * Math.min(1, dt * 12);
       }
       p.x = Math.max(p.coreR + 20, Math.min(CONFIG.ARENA - p.coreR - 20, p.x + p.vx * dt));
       p.y = Math.max(p.coreR + 20, Math.min(CONFIG.ARENA - p.coreR - 20, p.y + p.vy * dt));
@@ -8729,8 +8739,8 @@
         }
       }
 
-      // Vẽ thân khung xe theo Class (Vanguard / Phantom / Fortress / Magnetar)
-      drawTankChassisHull(c, tank.x, tank.y, tank.coreR, tank.sides, tank.frameRot, tank.chassisId || (tank.isPlayer ? CHASSIS_STATE.selected : 'vanguard'), tank.color, tank.isPlayer, tank.hitFlash);
+      // Vẽ thân khung xe theo Class & xoay mượt theo hướng di chuyển (hullAng)
+      drawTankChassisHull(c, tank.x, tank.y, tank.coreR, tank.sides, tank.hullAng !== undefined ? tank.hullAng : tank.frameRot, tank.chassisId || (tank.isPlayer ? CHASSIS_STATE.selected : 'vanguard'), tank.color, tank.isPlayer, tank.hitFlash);
 
       // Vòng Bức Xạ (Forcefield) bao quanh xe tăng
       if (tank.mut && tank.mut.forcefield > 0) {
@@ -10765,6 +10775,7 @@
 
         // Xoay xe tăng, Lưỡi Cưa Hộ Thể, Drone bay & các vũ khí
         this.tank.frameRot += dt * 0.45;
+        this.tank.hullAng = this.tank.frameRot;
         this.tank.orbSawRot = (this.tank.orbSawRot || 0) + dt * 2.2;
         this.tank.orbSawSpin = (this.tank.orbSawSpin || 0) + dt * 12;
         this.tank.droneOrbit = (this.tank.droneOrbit || 0) + dt * 1.1;
