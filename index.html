@@ -5230,17 +5230,17 @@
 
         // Chỉ sinh xe tăng Bot ở chế độ ARENA + Khởi đầu công bằng (2 súng, 25+ Scrap, Khiên 8s, 3 Bệ & đồ rải sẵn)
         if (this.mode === 'arena') {
-          this.scrap = Math.max(this.scrap, 25 + (TECH_STATE.levels.scrap || 0) * 10);
-          this.player.spawnShield = 8.0;
+          this.scrap = Math.max(this.scrap, 18 + (TECH_STATE.levels.scrap || 0) * 10);
+          this.player.spawnShield = 6.0;
           const bonusW = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
           attachModule(this.player, bonusW, 1);
           this.spawnMultishopPods();
-          for (let i = 0; i < 8; i++) {
-            const a = (i / 8) * Math.PI * 2 + Math.random() * 0.3;
-            const d = 240 + Math.random() * 480;
+          for (let i = 0; i < 4; i++) {
+            const a = (i / 4) * Math.PI * 2 + Math.random() * 0.4;
+            const d = 280 + Math.random() * 440;
             const wt = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
             this.spawnDrop(c + Math.cos(a) * d, c + Math.sin(a) * d, wt, 1);
-            spawnScrap(c + Math.cos(a + 0.4) * (d * 0.85), c + Math.sin(a + 0.4) * (d * 0.85), 5, 2);
+            spawnScrap(c + Math.cos(a + 0.4) * (d * 0.85), c + Math.sin(a + 0.4) * (d * 0.85), 4, 2);
           }
           const nemesisName = localStorage.getItem('magnetank_nemesis') || '';
           for (let i = 0; i < CONFIG.BOT_TARGET_COUNT; i++) {
@@ -5267,39 +5267,44 @@
           if (!this.player || Math.hypot(bx - this.player.x, by - this.player.y) > 650) break;
         }
         const baseLvl = this.player ? this.player.level : 1;
-        const earlyGame = this.time < 20 || baseLvl <= 2;
+        const earlyGame = this.time < 15 || baseLvl <= 2;
         const hasHigherKing = this.bots.some((b) => b.level > baseLvl);
         let lvl = 1;
         if (earlyGame) {
-          lvl = isNemesis ? 2 : (Math.random() < 0.7 ? 1 : 2);
-        } else if (isNemesis || (!hasHigherKing && baseLvl < CONFIG.MAX_PLAYER_LEVEL && Math.random() < 0.35)) {
+          lvl = isNemesis ? 2 : (Math.random() < 0.55 ? 1 : 2);
+        } else if (isNemesis || (!hasHigherKing && baseLvl < CONFIG.MAX_PLAYER_LEVEL && Math.random() < 0.45)) {
           // Tối đa 1 Bot King / Nemesis nhỉnh hơn +1 cấp (chặn trần ở Lv.20)
           lvl = Math.min(CONFIG.MAX_PLAYER_LEVEL, baseLvl + 1);
         } else {
-          // Cấu trúc hình tháp: 60% Bot Farmer (thấp hơn 1-3 cấp), 40% Mid-Rival (ngang cấp)
+          // Cạnh tranh gay gắt: 35% thấp hơn 1 cấp, 40% ngang cấp, 25% bằng hoặc nhỉnh hơn nếu chưa chạm trần
           const roll = Math.random();
-          const offset = roll < 0.6 ? -(1 + Math.floor(Math.random() * 3)) : (Math.random() < 0.5 ? -1 : 0);
+          const offset = roll < 0.35 ? -1 : (roll < 0.8 ? 0 : (baseLvl < CONFIG.MAX_PLAYER_LEVEL ? 1 : 0));
           lvl = Math.max(1, Math.min(CONFIG.MAX_PLAYER_LEVEL, baseLvl + offset));
         }
         const bot = createTank(false, name, bx, by, lvl);
         bot.isNemesis = isNemesis;
         if (isNemesis) bot.color = '#f97316';
 
-        // Gán biến dị ngẫu nhiên tương ứng cấp của Bot (cũng không vượt quá thực tế)
+        // Gán biến dị ngẫu nhiên tương ứng cấp của Bot
         for (let m = 1; m < lvl; m++) {
           grantRandomMutation(bot);
         }
 
-        // Đầu trận Bot chỉ mang 1-2 súng Tier 1 cho công bằng; về sau tăng dần theo cấp
+        // Trang bị vũ khí tương xứng với cấp độ (từ Lv.10+ có thể cầm súng 3⭐, Nemesis/King có thể lên EVO)
         const extra = earlyGame
-          ? (Math.random() < 0.45 ? 1 : 0)
-          : (isNemesis ? 2 : 1) + Math.floor(Math.random() * Math.min(3, bot.sockets.length - 1));
+          ? 1
+          : Math.min(bot.sockets.length - 1, (isNemesis ? 3 : 2) + Math.floor(Math.random() * Math.max(1, Math.floor(lvl / 3))));
         for (let i = 0; i < extra; i++) {
           const t = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
-          const tier = (!earlyGame && lvl >= 4 && Math.random() < (isNemesis ? 0.55 : 0.35)) ? 2 : 1;
+          let tier = 1;
+          if (!earlyGame) {
+            if (lvl >= 14 && (isNemesis || i === 0) && Math.random() < 0.4) tier = 4;
+            else if (lvl >= 9 && Math.random() < 0.45) tier = 3;
+            else if (lvl >= 4 && Math.random() < (isNemesis ? 0.7 : 0.55)) tier = 2;
+          }
           attachModule(bot, t, tier);
         }
-        bot.score = lvl * 110 + extra * 50;
+        bot.score = lvl * 130 + extra * 70;
         this.bots.push(bot);
       },
 
@@ -6854,16 +6859,15 @@
         const centerDist = Math.hypot(CONFIG.ARENA / 2 - bot.x, CONFIG.ARENA / 2 - bot.y);
         const wantCenter = GAME.centerDropWarning > 0 && centerDist < 1200;
 
-        // Tính cách Bot: 0 = Hunter (săn người), 1 = Farmer (ưu tiên farm/né), 2 = Opportunist (ăn hôi)
-        // 15 giây đầu trận Bot chỉ farm, không hội đồng người chơi
+        // 8 giây đầu trận Bot chỉ farm; sau đó Hunter & khi bạn đứng #1 Bot sẽ săn quyết liệt hơn
         const persona = bot.id % 3;
         const distToPlayer = p ? Math.hypot(p.x - bot.x, p.y - bot.y) : Infinity;
-        const huntPlayer = GAME.time >= 15 && p && (
-          (GAME.playerBounty && distToPlayer < 1020 && (bot.level >= p.level - 1 || bot.isNemesis || persona === 0)) ||
-          (bot.isNemesis && distToPlayer < 800) ||
-          (persona === 0 && bot.hp > bot.maxHp * 0.45 && distToPlayer < 680) ||
-          (persona === 2 && p.hp < p.maxHp * 0.5 && distToPlayer < 750) ||
-          (bot.level >= p.level && bot.hp > bot.maxHp * 0.5 && distToPlayer < 580)
+        const huntPlayer = GAME.time >= 8 && p && (
+          (GAME.playerBounty && distToPlayer < 1200 && (bot.level >= p.level - 1 || bot.isNemesis || persona !== 1)) ||
+          (bot.isNemesis && distToPlayer < 900) ||
+          (persona === 0 && bot.hp > bot.maxHp * 0.38 && distToPlayer < 760) ||
+          (persona === 2 && p.hp < p.maxHp * 0.55 && distToPlayer < 820) ||
+          (bot.level >= p.level && bot.hp > bot.maxHp * 0.45 && distToPlayer < 640)
         );
 
         // 4. Tìm bộ phận rơi ngon ở gần nếu còn khớp trống
@@ -6929,7 +6933,15 @@
       }
 
       const botSpdMult = (TANK_CHASSIS[bot.chassisId] ? TANK_CHASSIS[bot.chassisId].spdMult : 1);
-      const spd = CONFIG.BASE_SPEED * (0.86 + Math.min(0.16, bot.mut.magnet * 0.04)) * botSpdMult;
+      if (bot.dashCd > 0) bot.dashCd = Math.max(0, bot.dashCd - dt);
+      if (bot.dashTimer > 0) bot.dashTimer = Math.max(0, bot.dashTimer - dt);
+      // Bot từ Lv.5+ biết dùng Lướt né đạn lớn hoặc áp sát
+      if (bot.level >= 5 && bot.dashCd <= 0 && bot.dashTimer <= 0 && Math.random() < 0.04) {
+        bot.dashTimer = 0.18;
+        bot.dashCd = 5.5;
+      }
+      const dashBoost = bot.dashTimer > 0 ? 2.4 : 1.0;
+      const spd = CONFIG.BASE_SPEED * (0.9 + Math.min(0.18, bot.mut.magnet * 0.045)) * botSpdMult * dashBoost;
       bot.vx = Math.cos(bot.aiAngle) * spd;
       bot.vy = Math.sin(bot.aiAngle) * spd;
       if (Math.hypot(bot.vx, bot.vy) > 6) {
@@ -7553,8 +7565,8 @@
             if (t.id === b.ownerId || b.hitIds.has(t.id)) continue;
             if ((t.x - b.x) ** 2 + (t.y - b.y) ** 2 <= (t.coreR + b.r) ** 2) {
               b.hitIds.add(t.id);
-              const dmgScale = b.ownerId === -1 ? 1.0 : 0.65;
-              const shieldMult = (t.isPlayer && b.ownerId !== -1 && t.spawnShield > 0) ? 0.25 : 1.0;
+              const dmgScale = b.ownerId === -1 ? 1.0 : 0.82;
+              const shieldMult = (t.isPlayer && b.ownerId !== -1 && t.spawnShield > 0) ? 0.5 : 1.0;
               const dealt = b.dmg * dmgScale * shieldMult;
               t.hp -= dealt;
               t.hitFlash = 0.1;
