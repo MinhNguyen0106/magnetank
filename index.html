@@ -562,6 +562,63 @@
 
     .lobby-nemesis strong { color: #fde047; }
 
+    .chassis-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: 390px;
+      margin-top: 4px;
+    }
+
+    .chassis-btn {
+      background: rgba(11, 17, 32, 0.88);
+      border: 1.5px solid #334155;
+      border-radius: 7px;
+      padding: 6px 4px;
+      color: #cbd5e1;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 10.5px;
+      font-weight: 800;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+
+    .chassis-btn:hover {
+      border-color: #38bdf8;
+      transform: translateY(-1px);
+    }
+
+    .chassis-btn.active {
+      border-color: #38bdf8;
+      background: rgba(14, 165, 233, 0.2);
+      color: #f8fafc;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+
+    .chassis-btn.locked {
+      opacity: 0.72;
+      border-style: dashed;
+    }
+
+    .chassis-sub {
+      font-size: 9px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+
+    .chassis-desc-bar {
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1;
+      text-align: center;
+      max-width: 390px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
+
     /* Vùng phải: Bảng điều khiển xuất kích vát góc (Arcade Cockpit) */
     .lobby-cockpit-panel {
       background: rgba(10, 16, 30, 0.94);
@@ -2401,6 +2458,8 @@
             <span>•</span>
             <span class="lobby-tank-hint">Hover to test aim</span>
           </div>
+          <div id="chassisSelector" class="chassis-bar"></div>
+          <div id="chassisDescBar" class="chassis-desc-bar"></div>
           <div id="lobbyNemesisBox" class="lobby-nemesis hidden">
             🎯 Revenge (ARENA): <strong id="lobbyNemesisName"></strong> — Defeat for 2x XP & 2⭐ weapon!
           </div>
@@ -2951,10 +3010,14 @@
         boomerang: { evo: 'Ricochet', tiers: ['Mag-Disc', 'Twin Mag-Disc', 'Hyper Saw-Disc', 'Polar Vortex Disc (EVO)'] }
       },
       tech: {
-        hp:  { en: ['Titan Core Armor', '+15 Base Max HP per level'], vi: ['Giáp Lõi Titan', '+15 Máu tối đa gốc mỗi cấp'] },
-        dmg: { en: ['Reactor Core', '+6% All Weapon Damage per level'], vi: ['Lõi Phản Ứng', '+6% Sát thương mọi vũ khí mỗi cấp'] },
-        spd: { en: ['Mag-Thruster', '+5% Move Speed per level'], vi: ['Động Cơ Từ Trường', '+5% Tốc độ di chuyển mỗi cấp'] },
-        mag: { en: ['Superconductor Coil', '+12% XP & Scrap Magnet Range per level'], vi: ['Cuộn Cảm Siêu Dẫn', '+12% Tầm hút XP & Phế Liệu mỗi cấp'] }
+        hp:     { en: ['Titan Core Armor', '+15 Base Max HP per level'], vi: ['Giáp Lõi Titan', '+15 Máu tối đa gốc mỗi cấp'] },
+        dmg:    { en: ['Reactor Core', '+6% All Weapon Damage per level'], vi: ['Lõi Phản Ứng', '+6% Sát thương mọi vũ khí mỗi cấp'] },
+        spd:    { en: ['Mag-Thruster', '+5% Move Speed per level'], vi: ['Động Cơ Từ Trường', '+5% Tốc độ di chuyển mỗi cấp'] },
+        mag:    { en: ['Superconductor Coil', '+12% XP & Scrap Magnet Range per level'], vi: ['Cuộn Cảm Siêu Dẫn', '+12% Tầm hút XP & Phế Liệu mỗi cấp'] },
+        scrap:  { en: ['Supply Reserves', '+10 Starting Scrap per level'], vi: ['Kho Phế Liệu', '+10 Phế Liệu khởi đầu mỗi cấp'] },
+        crit:   { en: ['Targeting Optics', '+3% Permanent Crit Chance per level'], vi: ['Kính Ngắm Chí Mạng', '+3% Tỉ lệ chí mạng vĩnh viễn mỗi cấp'] },
+        revive: { en: ['Core Revive Protocol', 'Revive once per match with 55% HP & EMP blast'], vi: ['Giao Thức Hồi Sinh', 'Hồi sinh 1 lần mỗi trận với 55% HP & xung đẩy lùi'] },
+        greed:  { en: ['Tech Extractor', '+15% Tech Points earned per match'], vi: ['Máy Chiết Công Nghệ', '+15% Điểm Công Nghệ nhận sau mỗi trận'] }
       },
       mutations: {
         ricochet:   { en: ['Ricochet', 'Bullets bounce to another target or wall +1 extra time.'], vi: ['Đạn Nảy', 'Đạn nảy sang mục tiêu khác hoặc tường thêm +1 lần.'] },
@@ -3438,17 +3501,21 @@
     };
     const WEAPON_KEYS = Object.keys(WEAPONS);
 
-    // Hệ thống Cây Công Nghệ Vĩnh Viễn ngoài sảnh
+    // Hệ thống Cây Công Nghệ Vĩnh Viễn ngoài sảnh (8 nhánh)
     const TECH_UPGRADES = [
       { id: 'hp', icon: '🛡️', name: 'Titan Core Armor', desc: '+15 Base Max HP per level', max: 5, baseCost: 12, stepCost: 10 },
       { id: 'dmg', icon: '🔥', name: 'Reactor Core', desc: '+6% All Weapon Damage per level', max: 5, baseCost: 15, stepCost: 12 },
       { id: 'spd', icon: '🚀', name: 'Mag-Thruster', desc: '+5% Move Speed per level', max: 5, baseCost: 12, stepCost: 10 },
-      { id: 'mag', icon: '🧲', name: 'Superconductor Coil', desc: '+12% XP & Scrap Magnet Range per level', max: 5, baseCost: 10, stepCost: 8 }
+      { id: 'mag', icon: '🧲', name: 'Superconductor Coil', desc: '+12% XP & Scrap Magnet Range per level', max: 5, baseCost: 10, stepCost: 8 },
+      { id: 'scrap', icon: '🔩', name: 'Supply Reserves', desc: '+10 Starting Scrap per level', max: 5, baseCost: 14, stepCost: 10 },
+      { id: 'crit', icon: '🎯', name: 'Targeting Optics', desc: '+3% Permanent Crit Chance per level', max: 5, baseCost: 16, stepCost: 12 },
+      { id: 'revive', icon: '💖', name: 'Core Revive Protocol', desc: 'Revive once per match with 55% HP & EMP blast', max: 1, baseCost: 80, stepCost: 0 },
+      { id: 'greed', icon: '⚙️', name: 'Tech Extractor', desc: '+15% Tech Points earned per match', max: 5, baseCost: 18, stepCost: 14 }
     ];
 
     const TECH_STATE = {
       points: 0,
-      levels: { hp: 0, dmg: 0, spd: 0, mag: 0 },
+      levels: { hp: 0, dmg: 0, spd: 0, mag: 0, scrap: 0, crit: 0, revive: 0, greed: 0 },
       load() {
         try {
           const raw = localStorage.getItem('magnetank_tech_v1');
@@ -3460,7 +3527,11 @@
                 hp: Math.min(5, Number(parsed.levels.hp || 0)),
                 dmg: Math.min(5, Number(parsed.levels.dmg || 0)),
                 spd: Math.min(5, Number(parsed.levels.spd || 0)),
-                mag: Math.min(5, Number(parsed.levels.mag || 0))
+                mag: Math.min(5, Number(parsed.levels.mag || 0)),
+                scrap: Math.min(5, Number(parsed.levels.scrap || 0)),
+                crit: Math.min(5, Number(parsed.levels.crit || 0)),
+                revive: Math.min(1, Number(parsed.levels.revive || 0)),
+                greed: Math.min(5, Number(parsed.levels.greed || 0))
               };
             }
           }
@@ -3476,6 +3547,60 @@
       }
     };
     TECH_STATE.load();
+
+    // Hệ thống 4 Khung Xe / Class (Tank Chassis)
+    const TANK_CHASSIS = {
+      vanguard: {
+        id: 'vanguard', name: 'Vanguard', cost: 0, color: '#0ea5e9', startWeapon: 'mg',
+        hpMult: 1.0, spdMult: 1.0, dashCdMult: 1.0, magMult: 1.0, extraSlots: 0, extraDrones: 0,
+        en: 'Balanced chassis • Starts with Machine Gun',
+        vi: 'Khung cân bằng • Khởi đầu với Súng Máy'
+      },
+      phantom: {
+        id: 'phantom', name: 'Phantom', cost: 35, color: '#a855f7', startWeapon: 'boomerang',
+        hpMult: 0.85, spdMult: 1.18, dashCdMult: 0.7, magMult: 1.0, extraSlots: 0, extraDrones: 0,
+        en: '+18% Speed, -30% Dash CD, -15% HP • Starts with Mag-Disc',
+        vi: '+18% Tốc chạy, -30% hồi Lướt, -15% Máu • Khởi đầu Đĩa Từ'
+      },
+      fortress: {
+        id: 'fortress', name: 'Fortress', cost: 45, color: '#f59e0b', startWeapon: 'missile',
+        hpMult: 1.35, spdMult: 0.9, dashCdMult: 1.0, magMult: 1.0, extraSlots: 1, extraDrones: 0,
+        en: '+35% HP, +1 Weapon Slot early, -10% Speed • Starts with Missile',
+        vi: '+35% Máu, +1 Khớp vũ khí sớm, -10% Tốc chạy • Khởi đầu Tên Lửa'
+      },
+      magnetar: {
+        id: 'magnetar', name: 'Magnetar', cost: 55, color: '#10b981', startWeapon: 'tesla',
+        hpMult: 1.0, spdMult: 1.0, dashCdMult: 1.0, magMult: 1.4, extraSlots: 0, extraDrones: 1,
+        en: '+40% Magnet Range, +1 Drone Slot (4 max) • Starts with Tesla',
+        vi: '+40% Tầm hút, +1 Khớp Drone (tối đa 4) • Khởi đầu Lõi Sét'
+      }
+    };
+
+    const CHASSIS_STATE = {
+      selected: 'vanguard',
+      unlocked: { vanguard: true },
+      load() {
+        try {
+          const raw = localStorage.getItem('magnetank_chassis_v1');
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && p.unlocked) this.unlocked = Object.assign({ vanguard: true }, p.unlocked);
+            if (p && p.selected && TANK_CHASSIS[p.selected] && this.unlocked[p.selected]) {
+              this.selected = p.selected;
+            }
+          }
+        } catch (_) {}
+      },
+      save() {
+        try {
+          localStorage.setItem('magnetank_chassis_v1', JSON.stringify({ selected: this.selected, unlocked: this.unlocked }));
+        } catch (_) {}
+      },
+      getCurrent() {
+        return TANK_CHASSIS[this.selected] || TANK_CHASSIS.vanguard;
+      }
+    };
+    CHASSIS_STATE.load();
 
     const MUTATIONS = [
       { id: 'ricochet', icon: '🎱', name: 'Ricochet', desc: 'Bullets bounce to another target or wall +1 extra time.' },
@@ -4378,11 +4503,15 @@
 
     function createTank(isPlayer, name, x, y, startLevel = 1) {
       const spec = getFrameSpec(startLevel);
+      const chassis = isPlayer ? CHASSIS_STATE.getCurrent() : TANK_CHASSIS.vanguard;
       const techHp = isPlayer ? (TECH_STATE.levels.hp || 0) * 15 : 0;
-      const baseHp = CONFIG.BASE_HP + techHp + (startLevel - 1) * 20;
+      const baseHp = Math.round((CONFIG.BASE_HP + techHp + (startLevel - 1) * 20) * chassis.hpMult);
+      const startSockets = Math.min(12, spec.sockets + (isPlayer ? chassis.extraSlots : 0));
+      const startDrones = 3 + (isPlayer ? chassis.extraDrones : 0);
       const t = {
         id: nextId++,
         isPlayer,
+        chassisId: chassis.id,
         name,
         x, y, vx: 0, vy: 0,
         level: startLevel,
@@ -4401,15 +4530,15 @@
         hitFlash: 0,
         ramCd: 0,
         dashCd: 0,
-        dashMaxCd: 3.5,
+        dashMaxCd: 3.5 * chassis.dashCdMult,
         dashTimer: 0,
         dashVx: 0,
         dashVy: 0,
         invulnTimer: 0,
         dashGhosts: [],
-        sockets: new Array(spec.sockets).fill(null),
-        droneSlots: new Array(3).fill(null),
-        color: isPlayer ? '#0ea5e9' : '#f43f5e',
+        sockets: new Array(startSockets).fill(null),
+        droneSlots: new Array(startDrones).fill(null),
+        color: isPlayer ? chassis.color : '#f43f5e',
         score: 0,
         merges: 0,
         // Chỉ số biến dị (tối đa 3 cấp mỗi kỹ năng)
@@ -4424,7 +4553,7 @@
         aiAngle: Math.random() * 6.28,
         aiTimer: 0
       };
-      t.sockets[0] = createModule(isPlayer ? 'mg' : WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)], 1);
+      t.sockets[0] = createModule(isPlayer ? chassis.startWeapon : WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)], 1);
       return t;
     }
 
@@ -4448,15 +4577,17 @@
 
     function rebuildTankFrame(tank) {
       const spec = getFrameSpec(tank.level);
+      const chassis = tank.isPlayer ? CHASSIS_STATE.getCurrent() : TANK_CHASSIS.vanguard;
+      const targetSockets = Math.min(12, spec.sockets + (tank.isPlayer ? chassis.extraSlots : 0));
       const lvScale = 1 + Math.min(19, Math.max(0, tank.level - 1)) * 0.012;
       const sizeScale = 1 + tank.mut.juggernaut * 0.14;
       tank.coreR = spec.baseR * lvScale * sizeScale;
       tank.sides = spec.sides;
       tank.twoRings = spec.twoRings;
-      if (spec.sockets > tank.sockets.length) {
+      if (targetSockets > tank.sockets.length) {
         const old = tank.sockets.filter(Boolean);
-        tank.sockets = new Array(spec.sockets).fill(null);
-        for (let i = 0; i < old.length && i < spec.sockets; i++) tank.sockets[i] = old[i];
+        tank.sockets = new Array(targetSockets).fill(null);
+        for (let i = 0; i < old.length && i < targetSockets; i++) tank.sockets[i] = old[i];
       }
     }
 
@@ -4810,7 +4941,8 @@
         this.centerDropWarning = 0;
         this.playerBounty = false;
         this.lastKiller = null;
-        this.scrap = 5;
+        this.scrap = 5 + (TECH_STATE.levels.scrap || 0) * 10;
+        this.reviveUsed = false;
         this.shopPurchases = 0;
         this.multishopPods = [];
         this.multishopTimer = 42;
@@ -5010,10 +5142,11 @@
         const bossTier = Math.max(1, Math.floor(this.wave / 5));
 
         const BOSS_ARCHETYPES = [
-          { bossType: 'bull',    en: '🐃 IRONCORE BULL',        vi: '🐃 BÒ TÓT LÕI THÉP',    col: '#ef4444', sides: 8 },
-          { bossType: 'manager', en: '🎯 BALLISTIC COMMANDER',  vi: '🎯 CHỈ HUY ĐẠN ĐẠO',    col: '#f59e0b', sides: 6 },
-          { bossType: 'worm',    en: '🪱 VOID DRILLER WORM',    vi: '🪱 SÂU KHOAN HƯ KHÔNG', col: '#a855f7', sides: 10 },
-          { bossType: 'queen',   en: '☣️ TOXIC QUEEN',          vi: '☣️ NỮ HOÀNG ĐỘC TỐ',    col: '#84cc16', sides: 7 }
+          { bossType: 'bull',     en: '🐃 IRONCORE BULL',        vi: '🐃 BÒ TÓT LÕI THÉP',     col: '#ef4444', sides: 8 },
+          { bossType: 'manager',  en: '🎯 BALLISTIC COMMANDER',  vi: '🎯 CHỈ HUY ĐẠN ĐẠO',     col: '#f59e0b', sides: 6 },
+          { bossType: 'worm',     en: '🪱 VOID DRILLER WORM',    vi: '🪱 SÂU KHOAN HƯ KHÔNG',  col: '#a855f7', sides: 10 },
+          { bossType: 'queen',    en: '☣️ TOXIC QUEEN',          vi: '☣️ NỮ HOÀNG ĐỘC TỐ',     col: '#84cc16', sides: 7 },
+          { bossType: 'overlord', en: '🧲 MAGNETIC OVERLORD',    vi: '🧲 CHÚA TỂ TỪ TRƯỜNG',   col: '#38bdf8', sides: 8 }
         ];
         const arch = BOSS_ARCHETYPES[(bossTier - 1) % BOSS_ARCHETYPES.length];
 
@@ -5652,62 +5785,105 @@
       GAME.status = 'chest';
       INPUT.resetJoy();
       INPUT.keys = {};
-
-      // Phần thưởng 1: 1 Thẻ Biến Dị ngẫu nhiên chưa đạt Max Lv.3
-      const availMut = MUTATIONS.filter((m) => (p.mut[m.id] || 0) < MAX_MUT_LV);
-      let mutPick = null;
-      let mutLvLabel = '';
-      if (availMut.length > 0) {
-        mutPick = availMut[Math.floor(Math.random() * availMut.length)];
-        grantMutationToTank(p, mutPick.id);
-        mutLvLabel = `Lv.${p.mut[mutPick.id]}/${MAX_MUT_LV}`;
-      } else {
-        GAME.scrap += 25;
-      }
-
-      // Phần thưởng 2: 1 Vũ khí ngẫu nhiên Tier 2 (hoặc Tier 3 nếu Hiệp >= 15)
-      const wType = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
-      const wTier = GAME.wave >= 15 ? 3 : 2;
-      const attached = attachModule(p, wType, wTier);
-      if (!attached) {
-        GAME.spawnDrop(p.x + 70, p.y, wType, wTier);
-      }
-
-      // Phần thưởng 3: Túi Phế Liệu lớn + Hồi 40% máu
-      const bonusScrap = 25 + bossTier * 15;
-      GAME.scrap += bonusScrap;
-      const healHp = Math.round(p.maxHp * 0.4);
-      p.hp = Math.min(p.maxHp, p.hp + healHp);
-
-      checkWeaponEvolutions(p);
       AUDIO.merge(3);
 
-      const wSpec = WEAPONS[wType].tiers[wTier];
-      const mutChestHtml = mutPick
-        ? `<div class="chest-slot">
-            <div style="font-size:26px;">${mutPick.icon}</div>
-            <div style="font-size:12.5px;font-weight:800;color:#7dd3fc;">${mutPick.name} (${mutLvLabel})</div>
-            <div style="font-size:11px;color:#94a3b8;">${L('Free Mutation Card', 'Thẻ Biến Dị miễn phí')}</div>
-          </div>`
-        : `<div class="chest-slot">
-            <div style="font-size:26px;">⚡</div>
-            <div style="font-size:12.5px;font-weight:800;color:#fde047;">+25 ${L('Bonus Scrap', 'Phế Liệu thêm')}</div>
-            <div style="font-size:11px;color:#94a3b8;">${L('All skills maxed Lv.3', 'Đã max Lv.3 tất cả kỹ năng')}</div>
-          </div>`;
+      const upgradable = [...p.sockets, ...(p.droneSlots || [])].filter((m) => m && m.tier < 3);
+      const wTypeFallback = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
+      const wTierFallback = GAME.wave >= 15 ? 3 : 2;
+      const availMut = MUTATIONS.filter((m) => (p.mut[m.id] || 0) < MAX_MUT_LV);
+      const mutPreview = availMut.length ? availMut[Math.floor(Math.random() * availMut.length)] : null;
+      const bonusScrap = 45 + bossTier * 15;
+      const bonusTech = 15;
+      const healHp = Math.round(p.maxHp * 0.5);
 
-      ui.chestRewardsGrid.innerHTML = `
-        ${mutChestHtml}
-        <div class="chest-slot">
-          <div style="font-size:26px;">${WEAPON_ICONS[wType]}</div>
-          <div style="font-size:12.5px;font-weight:800;color:${WEAPONS[wType].color};">${wSpec.name}</div>
-          <div style="font-size:11px;color:#fde047;">${'⭐'.repeat(wTier)} ${attached ? L('Equipped!', 'Đã lắp!') : L('Dropped nearby', 'Rơi cạnh xe')}</div>
-        </div>
-        <div class="chest-slot">
-          <div style="font-size:26px;">🔩</div>
-          <div style="font-size:12.5px;font-weight:800;color:#4ade80;">+${bonusScrap} Scrap</div>
-          <div style="font-size:11px;color:#86efac;">& Heal +${healHp} HP</div>
-        </div>
-      `;
+      const claimBtn = document.getElementById('btnClaimChest');
+      if (claimBtn) claimBtn.style.display = 'none';
+
+      ui.chestRewardsGrid.innerHTML = '';
+
+      const makeChoice = (iconHtml, title, sub, borderCol, onPick) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chest-slot';
+        btn.style.cursor = 'pointer';
+        btn.style.borderColor = borderCol;
+        btn.innerHTML = `
+          <div style="font-size:28px;margin-bottom:4px;">${iconHtml}</div>
+          <div style="font-size:13px;font-weight:900;color:#f8fafc;">${title}</div>
+          <div style="font-size:11px;color:#cbd5e1;line-height:1.35;">${sub}</div>
+          <div style="margin-top:6px;font-size:10.5px;font-weight:800;color:${borderCol};">${L('CLICK TO CLAIM ▶', 'BẤM ĐỂ NHẬN ▶')}</div>
+        `;
+        btn.addEventListener('click', () => {
+          onPick();
+          checkWeaponEvolutions(p);
+          AUDIO.merge(3);
+          claimBossChest();
+        });
+        ui.chestRewardsGrid.appendChild(btn);
+      };
+
+      // Lựa chọn 1: Nâng cấp +1⭐ vũ khí đang có (hoặc nhận vũ khí mới 2⭐/3⭐)
+      if (upgradable.length > 0) {
+        const upTarget = upgradable[Math.floor(Math.random() * upgradable.length)];
+        const nextSpec = WEAPONS[upTarget.type].tiers[upTarget.tier + 1];
+        makeChoice(
+          WEAPON_ICONS[upTarget.type] || '🔫',
+          L('Weapon Star-Up!', 'Nâng Sao Vũ Khí!'),
+          `${WEAPONS[upTarget.type].tiers[upTarget.tier].name} → <b style="color:#fde047;">${nextSpec.name} (${'⭐'.repeat(upTarget.tier + 1)})</b>`,
+          '#facc15',
+          () => {
+            upTarget.tier += 1;
+            p.merges++;
+            spawnText(p.x, p.y - p.coreR - 28, `⭐ ${nextSpec.name}!`, '#fde047', 19);
+          }
+        );
+      } else {
+        const wSpec = WEAPONS[wTypeFallback].tiers[wTierFallback];
+        makeChoice(
+          WEAPON_ICONS[wTypeFallback] || '🔫',
+          wSpec.name,
+          `${'⭐'.repeat(wTierFallback)} ${L('High-tier weapon drop', 'Vũ khí cấp cao')}`,
+          '#facc15',
+          () => {
+            if (!attachModule(p, wTypeFallback, wTierFallback)) GAME.spawnDrop(p.x + 65, p.y, wTypeFallback, wTierFallback);
+          }
+        );
+      }
+
+      // Lựa chọn 2: +1 Cấp Kỹ năng + Hồi 50% Máu
+      makeChoice(
+        mutPreview ? getSkillIconSvg(mutPreview.id, 30) : '💖',
+        mutPreview ? `${mutPreview.name} (+1 Lv)` : L('Full Field Repair', 'Sửa Chữa Toàn Phần'),
+        mutPreview
+          ? `${L('Free Skill Level + Heal', 'Tặng +1 cấp Kỹ năng & Hồi')} <b style="color:#4ade80;">+${healHp} HP</b>`
+          : `${L('Heal +75% HP & +25 Scrap', 'Hồi +75% HP & +25 Phế Liệu')}`,
+        '#4ade80',
+        () => {
+          if (mutPreview) {
+            grantMutationToTank(p, mutPreview.id);
+            p.hp = Math.min(p.maxHp, p.hp + healHp);
+          } else {
+            p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.75));
+            GAME.scrap += 25;
+          }
+          AUDIO.heal();
+        }
+      );
+
+      // Lựa chọn 3: Kho báu Phế Liệu + Điểm Công Nghệ vĩnh viễn
+      makeChoice(
+        '⚙️',
+        L('Tech & Scrap Vault', 'Kho Báu Công Nghệ'),
+        `<b style="color:#fde047;">+${bonusScrap} 🔩 Scrap</b> & <b style="color:#38bdf8;">+${bonusTech} ⚙️ Tech</b>`,
+        '#38bdf8',
+        () => {
+          GAME.scrap += bonusScrap;
+          TECH_STATE.points += bonusTech;
+          TECH_STATE.save();
+          spawnText(p.x, p.y - p.coreR - 28, `+${bonusScrap} 🔩 & +${bonusTech} ⚙️`, '#38bdf8', 18);
+        }
+      );
+
       ui.bossChestModal.classList.remove('hidden');
     }
 
@@ -5925,7 +6101,10 @@
     }
 
     function rollCrit(tank, baseDmg) {
-      if (tank && tank.mut && tank.mut.crit > 0 && Math.random() < Math.min(0.75, tank.mut.crit * 0.12)) {
+      const techCrit = (tank && tank.isPlayer) ? (TECH_STATE.levels.crit || 0) * 0.03 : 0;
+      const mutCrit = (tank && tank.mut && tank.mut.crit > 0) ? tank.mut.crit * 0.12 : 0;
+      const chance = Math.min(0.8, techCrit + mutCrit);
+      if (chance > 0 && Math.random() < chance) {
         if (tank.isPlayer) AUDIO.crit();
         return { dmg: baseDmg * 2, isCrit: true };
       }
@@ -6277,6 +6456,24 @@
     function handleTankDeath(victim, killer) {
       if (victim.isPlayer) {
         if (GAME.status === 'gameover') return;
+        // Giao thức Hồi Sinh Lõi (Core Revive — 1 lần mỗi trận)
+        if (!GAME.reviveUsed && (TECH_STATE.levels.revive || 0) > 0) {
+          GAME.reviveUsed = true;
+          victim.hp = Math.round(victim.maxHp * 0.55);
+          victim.invulnTimer = 2.2;
+          GAME.shake = Math.max(GAME.shake, 16);
+          GAME.evoRing = { x: victim.x, y: victim.y, r: victim.coreR, maxR: 320, life: 0.55, maxLife: 0.55 };
+          AUDIO.merge(3);
+          spawnParticles(victim.x, victim.y, '#4ade80', 40, 320, 6);
+          spawnText(victim.x, victim.y - victim.coreR - 36, L('💖 CORE REVIVED! (+55% HP)', '💖 HỒI SINH LÕI THÀNH CÔNG! (+55% HP)'), '#4ade80', 22);
+          for (let i = 0; i < GAME.mobs.length; i++) {
+            const m = GAME.mobs[i];
+            const dx = m.x - victim.x, dy = m.y - victim.y;
+            const d = Math.hypot(dx, dy) || 1;
+            if (d < 340) { m.x += (dx / d) * 180; m.y += (dy / d) * 180; }
+          }
+          return;
+        }
         victim.hp = 0;
         // Ghi lại kẻ vừa hạ gục người chơi cho màn hình Phục Thù & Near-Miss
         if (killer) {
@@ -6522,7 +6719,8 @@
       // 1. Di chuyển người chơi (hỗ trợ Mag-Dash & đẩy khỏi Trụ địa hình)
       INPUT.update();
       const techSpdMult = 1 + (TECH_STATE.levels.spd || 0) * 0.05;
-      const pSpd = CONFIG.BASE_SPEED * (1 + p.mut.magnet * 0.12) * techSpdMult;
+      const chassisSpdMult = CHASSIS_STATE.getCurrent().spdMult || 1;
+      const pSpd = CONFIG.BASE_SPEED * (1 + p.mut.magnet * 0.12) * techSpdMult * chassisSpdMult;
       if (p.dashTimer > 0) {
         p.dashTimer = Math.max(0, p.dashTimer - dt);
         p.vx = p.dashVx;
@@ -7158,7 +7356,29 @@
           const phaseDmgMult = phase === 3 ? 1.30 : (phase === 2 ? 1.15 : 1.0);
           const bType = m.bossType || 'bull';
 
-          if (bType === 'worm') {
+          if (bType === 'overlord') {
+            // BOSS 5: CHÚA TỂ TỪ TRƯỜNG — Hút trọng lực kéo xe tăng + Phóng vòng đạn từ trường
+            m.ang += dt * (1.2 + phase * 0.45);
+            m.vx += ((dx / d) * m.spd * 0.88 * enrageMult - m.vx) * Math.min(1, dt * 5);
+            m.vy += ((dy / d) * m.spd * 0.88 * enrageMult - m.vy) * Math.min(1, dt * 5);
+            // Lực hút từ trường nhẹ kéo xe tăng gần trong tầm 440px (trừ khi đang Lướt)
+            if (d < 440 && d > m.r + nearestT.coreR + 30 && !(nearestT.invulnTimer > 0)) {
+              const pull = (68 + phase * 22) * dt;
+              nearestT.x -= (dx / d) * pull;
+              nearestT.y -= (dy / d) * pull;
+            }
+            m.novaCd = (m.novaCd || 2.6) - dt;
+            if (m.novaCd <= 0) {
+              m.novaCd = 2.6 * cdMult;
+              const cnt = 8 + phase * 3;
+              for (let s = 0; s < cnt; s++) {
+                const a = m.ang + (s / cnt) * Math.PI * 2;
+                spawnEnemyBullet(m.x, m.y, a, 285 * enrageMult, Math.round((18 + GAME.wave * 2) * phaseDmgMult), 8, 24, '#38bdf8', m, 2.5, 1);
+              }
+              AUDIO.tesla();
+              spawnParticles(m.x, m.y, '#38bdf8', 18, 220, 4);
+            }
+          } else if (bType === 'worm') {
             // BOSS 3: SÂU KHOAN HƯ KHÔNG — Độn thổ miễn nhiễm + Trồi lên nổ AoE + Triệu hồi đệ
             if (m.burrowState === 'burrowed') {
               m.burrowTimer -= dt;
@@ -7536,7 +7756,36 @@
       c.save();
       c.translate(x, y);
 
-      if (bossType === 'worm') {
+      if (bossType === 'overlord') {
+        // Chúa Tể Từ Trường — 3 tấm khiên xoay ngoài + lõi nam châm phát sáng
+        for (let k = 0; k < 3; k++) {
+          const sa = ang * 1.4 + (k / 3) * Math.PI * 2;
+          c.save();
+          c.rotate(sa);
+          c.strokeStyle = '#67e8f9';
+          c.lineWidth = 4.5;
+          c.beginPath();
+          c.arc(0, 0, r * 1.24, -0.42, 0.42);
+          c.stroke();
+          c.restore();
+        }
+        c.rotate(ang * 0.6);
+        c.fillStyle = fillCol;
+        c.strokeStyle = strokeCol;
+        c.lineWidth = 3.5;
+        drawPoly(c, 0, 0, r * 0.94, 8, 0);
+        c.fill(); c.stroke();
+        c.fillStyle = '#0f172a';
+        c.beginPath(); c.arc(0, 0, r * 0.52, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#38bdf8';
+        c.lineWidth = 4;
+        c.beginPath();
+        c.moveTo(-r * 0.22, -r * 0.22);
+        c.lineTo(-r * 0.22, r * 0.08);
+        c.arc(0, r * 0.08, r * 0.22, Math.PI, 0, true);
+        c.lineTo(r * 0.22, -r * 0.22);
+        c.stroke();
+      } else if (bossType === 'worm') {
         // 3 đốt thân uốn lượn phía sau Sâu Khoan Hư Không
         for (let s = 3; s >= 1; s--) {
           const backDist = r * (0.62 * s);
@@ -8941,7 +9190,8 @@
         document.getElementById('statModeInfo').textContent = 'ARENA';
       }
       // Điểm Công Nghệ thưởng sau trận + Bảng Thống Kê Sát Thương Vũ Khí
-      const techEarned = Math.max(3, Math.floor(GAME.time / 20) + GAME.bossKills * 8 + GAME.botKills * 3);
+      const baseTechEarned = Math.max(3, Math.floor(GAME.time / 20) + GAME.bossKills * 8 + GAME.botKills * 3);
+      const techEarned = Math.round(baseTechEarned * (1 + (TECH_STATE.levels.greed || 0) * 0.15));
       TECH_STATE.points += techEarned;
       TECH_STATE.save();
       document.getElementById('statTechEarned').textContent = techEarned;
@@ -9069,12 +9319,56 @@
       if (musVal) musVal.textContent = musPct + '%';
     }
 
+    function renderChassisSelector() {
+      const bar = document.getElementById('chassisSelector');
+      const descEl = document.getElementById('chassisDescBar');
+      if (!bar) return;
+      const cur = CHASSIS_STATE.getCurrent();
+      if (descEl) descEl.textContent = L(cur.en, cur.vi);
+      bar.innerHTML = '';
+      Object.values(TANK_CHASSIS).forEach((ch) => {
+        const unlocked = Boolean(CHASSIS_STATE.unlocked[ch.id]);
+        const active = CHASSIS_STATE.selected === ch.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `chassis-btn${active ? ' active' : ''}${unlocked ? '' : ' locked'}`;
+        if (active) btn.style.borderColor = ch.color;
+        btn.innerHTML = `
+          <span style="color:${ch.color};">${ch.name}</span>
+          <span class="chassis-sub">${unlocked ? (active ? L('ACTIVE', 'ĐANG DÙNG') : L('READY', 'CHỌN')) : `🔒 ${ch.cost}⚙️`}</span>
+        `;
+        btn.addEventListener('click', () => {
+          AUDIO.init();
+          if (unlocked) {
+            CHASSIS_STATE.selected = ch.id;
+            CHASSIS_STATE.save();
+            AUDIO.snap();
+            refreshLobbyMeta();
+          } else if (TECH_STATE.points >= ch.cost) {
+            TECH_STATE.points -= ch.cost;
+            TECH_STATE.save();
+            CHASSIS_STATE.unlocked[ch.id] = true;
+            CHASSIS_STATE.selected = ch.id;
+            CHASSIS_STATE.save();
+            AUDIO.merge(3);
+            showToast(L(`Unlocked ${ch.name} Chassis!`, `Đã mở khóa khung xe ${ch.name}!`));
+            refreshLobbyMeta();
+          } else {
+            AUDIO.detach();
+            showToast(L(`Need ${ch.cost} Tech Points to unlock ${ch.name}`, `Cần ${ch.cost} Điểm Công Nghệ để mở khóa ${ch.name}`));
+          }
+        });
+        bar.appendChild(btn);
+      });
+    }
+
     function refreshLobbyMeta() {
       const best = Number(localStorage.getItem('magnetank_best') || 0);
       const bestEl = document.getElementById('lobbyBestScore');
       if (bestEl) bestEl.textContent = best.toLocaleString('vi-VN');
       const techEl = document.getElementById('lobbyTechPoints');
       if (techEl) techEl.textContent = TECH_STATE.points.toLocaleString('vi-VN');
+      renderChassisSelector();
 
       const nemesis = localStorage.getItem('magnetank_nemesis') || '';
       const nemBox = document.getElementById('lobbyNemesisBox');
