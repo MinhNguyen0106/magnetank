@@ -3016,11 +3016,14 @@
     <div class="glass codex-box" style="max-width: 680px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <div>
-          <div id="onlineModalKicker" style="font-size:12px;font-weight:800;color:#10b981;letter-spacing:0.06em;">P2P WEBRTC MULTIPLAYER</div>
+          <div id="onlineModalKicker" style="font-size:12px;font-weight:800;color:#10b981;letter-spacing:0.06em;">P2P WEBRTC MULTIPLAYER • MAX 5 / ROOM</div>
           <h2 id="onlineModalTitle" style="font-size:21px;font-weight:900;margin-top:2px;">🌐 Online Room Lobby</h2>
+          <div id="onlineModalSub" style="font-size:12px;color:#94a3b8;margin-top:2px;">Max 5 players per room — extra players automatically create or join the next room!</div>
         </div>
         <div id="onlineStatusBadge" class="shop-scrap-badge" style="border-color:rgba(16,185,129,0.5);color:#6ee7b7;">Offline</div>
       </div>
+
+      <button id="btnAutoArena" type="button" class="btn-primary" style="width:100%;margin-top:10px;padding:11px;background:linear-gradient(135deg,#f59e0b,#ef4444);box-shadow:0 4px 18px rgba(245,158,11,0.3);">⚡ QUICK ARENA AUTO-ROOM (MAX 5/ROOM)</button>
 
       <div class="online-grid">
         <div class="online-box">
@@ -3046,8 +3049,10 @@
         </div>
       </div>
 
+      <div id="onlineStatusText" style="font-size:12px;font-weight:700;color:#94a3b8;margin-bottom:8px;min-height:18px;"></div>
+
       <div style="text-align:left;margin-bottom:12px;">
-        <div style="font-size:11.5px;font-weight:800;color:#94a3b8;margin-bottom:6px;" id="onlinePlayersHeading">PLAYERS IN ROOM</div>
+        <div style="font-size:11.5px;font-weight:800;color:#94a3b8;margin-bottom:6px;"><span id="onlinePlayersHeading">PLAYERS IN ROOM</span> <span id="onlinePlayerCount" style="color:#10b981;">(0/5)</span></div>
         <div id="onlinePlayersList" class="room-players-list"></div>
       </div>
 
@@ -3501,7 +3506,9 @@
       setSel('.mode-btn[data-mode="online"] .mode-name', 'ONLINE ROOM', 'PHÒNG ONLINE');
       setSel('.mode-btn[data-mode="online"] .mode-desc', 'Play with Friends (P2P)', 'Chơi cùng bạn bè (P2P)');
       setSel('#onlineModalTitle', '🌐 Online Multiplayer Room', '🌐 Phòng Chơi Online');
-      setSel('#onlineModalSub', 'Create a room and share the 6-character code or invite link with friends (P2P WebRTC).', 'Tạo phòng và gửi mã 6 ký tự hoặc link mời cho bạn bè cùng chiến (P2P WebRTC).');
+      setSel('#onlineModalSub', 'Max 5 players per room — extra players automatically create or join the next room!', 'Tối đa 5 người/phòng — nếu đông hơn sẽ tự động tạo hoặc chuyển sang phòng mới!');
+      setSel('#btnAutoArena', '⚡ QUICK ARENA AUTO-ROOM (MAX 5/ROOM)', '⚡ GHÉP PHÒNG ARENA TỰ ĐỘNG (TỐI ĐA 5 NGƯỜI)');
+      setSel('#onlinePlayersHeading', 'PLAYERS IN ROOM', 'NGƯỜI CHƠI TRONG PHÒNG');
       setSel('#btnOnlineSubArena', '⚔️ Arena PvP', '⚔️ Đấu Trường PvP');
       setSel('#btnOnlineSubPve', '🛡️ Co-op PVE', '🛡️ Đồng Đội PVE');
       setSel('#btnHostRoom', '🚀 Create Room', '🚀 Tạo Phòng Mới');
@@ -11202,7 +11209,10 @@
     const NET = {
       mode: 'offline', // 'offline' | 'host' | 'client'
       subMode: 'arena', // 'arena' | 'pve'
+      MAX_PLAYERS: 5,
       roomCode: '',
+      overflowCode: null,
+      autoSlot: 0,
       peer: null,
       hostConn: null,
       clients: {},
@@ -11232,6 +11242,10 @@
       setStatus(msg, color = '#94a3b8') {
         const el = document.getElementById('onlineStatusText');
         if (el) { el.textContent = msg; el.style.color = color; }
+        const badge = document.getElementById('onlineStatusBadge');
+        if (badge) {
+          badge.textContent = this.isHost() ? `HOST • ${this.roomCode}` : (this.isClient() ? `IN ROOM • ${this.roomCode}` : 'Offline');
+        }
       },
 
       openModal() {
@@ -11257,7 +11271,7 @@
         const countEl = document.getElementById('onlinePlayerCount');
         if (!listEl) return;
         const arr = this.playersMeta.length ? this.playersMeta : [];
-        if (countEl) countEl.textContent = `(${arr.length})`;
+        if (countEl) countEl.textContent = `(${arr.length}/${this.MAX_PLAYERS})`;
         if (!arr.length) {
           listEl.innerHTML = `<div style="color:#64748b;font-size:12px;padding:10px;text-align:center;">${L('Create or join a room to see players...', 'Tạo hoặc vào phòng để xem danh sách người chơi...')}</div>`;
           return;
@@ -11283,19 +11297,23 @@
         this.renderPlayers();
       },
 
-      hostRoom() {
+      hostRoom(customCode = null, forcedSubMode = null, autoSlot = 0) {
         if (typeof Peer === 'undefined') {
           this.setStatus(L('PeerJS library not loaded!', 'Không tải được thư viện PeerJS!'), '#fb7185');
           return;
         }
         this.leaveRoom(true);
         this.mode = 'host';
-        this.roomCode = this.genCode();
+        this.overflowCode = null;
+        this.autoSlot = autoSlot || 0;
+        if (forcedSubMode) this.setSubMode(forcedSubMode);
+        this.roomCode = customCode || (autoSlot > 0 ? `ARENA-${autoSlot}` : this.genCode());
+        const peerId = autoSlot > 0 ? `magnetank-arena-pub-${autoSlot}` : ('magnetank-room-' + this.roomCode);
         const myName = document.getElementById('playerNameInput').value.trim() || 'Host';
         const myChassis = CHASSIS_STATE.selected || 'vanguard';
         this.setStatus(L('Connecting to signaling server...', 'Đang kết nối máy chủ phòng...'), '#38bdf8');
 
-        const peer = new Peer('magnetank-room-' + this.roomCode, { debug: 0 });
+        const peer = new Peer(peerId, { debug: 0 });
         this.peer = peer;
 
         peer.on('open', (id) => {
@@ -11304,7 +11322,12 @@
           document.getElementById('hostRoomCodeText').textContent = this.roomCode;
           document.getElementById('btnStartOnlineMatch').classList.remove('hidden');
           document.getElementById('btnLeaveOnlineRoom').classList.remove('hidden');
-          this.setStatus(L(`Room ${this.roomCode} ready! Share code or link with friends.`, `Phòng ${this.roomCode} đã sẵn sàng! Gửi mã hoặc link cho bạn bè.`), '#4ade80');
+          this.setStatus(
+            autoSlot > 0
+              ? L(`Created Auto Arena #${autoSlot} (Max 5)! Waiting for players...`, `Đã tự tạo phòng Arena #${autoSlot} (Tối đa 5 người)! Đang chờ người chơi...`)
+              : L(`Room ${this.roomCode} ready (Max 5)! Share code or link with friends.`, `Phòng ${this.roomCode} đã sẵn sàng (Tối đa 5 người)! Gửi mã hoặc link cho bạn bè.`),
+            '#4ade80'
+          );
           this.renderPlayers();
         });
 
@@ -11315,7 +11338,69 @@
         });
 
         peer.on('error', (err) => {
+          if (autoSlot > 0 && err.type === 'unavailable-id') {
+            this.autoArena(autoSlot + 1);
+            return;
+          }
           this.setStatus(L('Room error: ', 'Lỗi phòng: ') + (err.type || err.message), '#fb7185');
+        });
+      },
+
+      autoArena(slot = 1) {
+        if (typeof Peer === 'undefined') {
+          this.setStatus(L('PeerJS library not loaded!', 'Không tải được thư viện PeerJS!'), '#fb7185');
+          return;
+        }
+        if (slot > 20) {
+          this.hostRoom(null, 'arena', 0);
+          return;
+        }
+        this.leaveRoom(true);
+        this.mode = 'client';
+        this.autoSlot = slot;
+        this.roomCode = `ARENA-${slot}`;
+        this.setSubMode('arena');
+        const myName = document.getElementById('playerNameInput').value.trim() || 'Player';
+        const myChassis = CHASSIS_STATE.selected || 'vanguard';
+        this.setStatus(L(`Searching Arena Room #${slot} (Max 5)...`, `Đang tìm phòng Arena #${slot} (Tối đa 5 người)...`), '#38bdf8');
+
+        const peer = new Peer({ debug: 0 });
+        this.peer = peer;
+        let settled = false;
+        const fallbackHost = () => {
+          if (settled) return;
+          settled = true;
+          this.hostRoom(null, 'arena', slot);
+        };
+        const timer = setTimeout(fallbackHost, 2400);
+
+        peer.on('open', () => {
+          const conn = peer.connect(`magnetank-arena-pub-${slot}`, { reliable: true });
+          this.hostConn = conn;
+          conn.on('open', () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            document.getElementById('btnLeaveOnlineRoom').classList.remove('hidden');
+            this.setStatus(L(`Joined Arena #${slot}! Waiting for Host or auto-sync...`, `Đã vào phòng Arena #${slot}! Chờ chủ phòng bắt đầu...`), '#4ade80');
+            conn.send({ type: 'join', name: myName, chassisId: myChassis });
+          });
+          conn.on('data', (data) => this.handleClientData(data));
+          conn.on('close', () => {
+            if (this.isClient() && settled) {
+              showToast(L('Host closed the room!', 'Chủ phòng đã đóng phòng!'));
+              returnToMenu();
+            }
+          });
+        });
+
+        peer.on('error', (err) => {
+          clearTimeout(timer);
+          if (err.type === 'peer-unavailable') {
+            fallbackHost();
+          } else {
+            this.setStatus(L('Auto-match error: ', 'Lỗi ghép phòng: ') + (err.type || err.message), '#fb7185');
+          }
         });
       },
 
@@ -11368,6 +11453,17 @@
         if (!data || typeof data !== 'object') return;
         const pid = conn.peer;
         if (data.type === 'join') {
+          if (this.playersMeta.length >= this.MAX_PLAYERS && !this.clients[pid]) {
+            if (this.autoSlot > 0) {
+              conn.send({ type: 'roomFull', slot: this.autoSlot });
+            } else if (this.overflowCode) {
+              conn.send({ type: 'redirectRoom', code: this.overflowCode });
+            } else {
+              this.overflowCode = this.genCode();
+              conn.send({ type: 'createOverflow', code: this.overflowCode, subMode: this.subMode, parentCode: this.roomCode });
+            }
+            return;
+          }
           const pname = String(data.name || 'Player').slice(0, 16);
           const pchassis = TANK_CHASSIS[data.chassisId] ? data.chassisId : 'vanguard';
           this.clients[pid] = {
@@ -11582,6 +11678,16 @@
           this.setSubMode(data.subMode);
           this.playersMeta = data.players || [];
           this.renderPlayers();
+        } else if (data.type === 'roomFull') {
+          const nextSlot = (data.slot || 1) + 1;
+          showToast(L(`Room full (5/5)! Moving to Arena #${nextSlot}...`, `Phòng đã đủ 5/5! Đang chuyển sang Arena #${nextSlot}...`));
+          this.autoArena(nextSlot);
+        } else if (data.type === 'redirectRoom') {
+          showToast(L(`Room full (5/5)! Joining overflow room ${data.code}...`, `Phòng đã đủ 5/5! Đang vào phòng mới ${data.code}...`));
+          this.joinRoom(data.code);
+        } else if (data.type === 'createOverflow') {
+          showToast(L(`Room ${data.parentCode} full (5/5)! Auto-created room ${data.code}!`, `Phòng ${data.parentCode} đã đủ 5/5! Đã tự tạo phòng mới ${data.code}!`));
+          this.hostRoom(data.code, data.subMode || 'arena', 0);
         } else if (data.type === 'start') {
           selectedMode = data.subMode || 'arena';
           this.closeModal();
@@ -11695,6 +11801,8 @@
       leaveRoom(silent = false) {
         this.mode = 'offline';
         this.roomCode = '';
+        this.overflowCode = null;
+        this.autoSlot = 0;
         this.clients = {};
         this.playersMeta = [];
         if (this.hostConn) { try { this.hostConn.close(); } catch (e) {} this.hostConn = null; }
@@ -11714,6 +11822,7 @@
       },
 
       initUI() {
+        const bAuto = document.getElementById('btnAutoArena');
         const bArena = document.getElementById('btnOnlineSubArena');
         const bPve = document.getElementById('btnOnlineSubPve');
         const bHost = document.getElementById('btnHostRoom');
@@ -11723,6 +11832,8 @@
         const bLeave = document.getElementById('btnLeaveOnlineRoom');
         const bClose = document.getElementById('btnCloseOnline');
         const jIn = document.getElementById('joinRoomCodeInput');
+
+        if (bAuto) bAuto.addEventListener('click', () => this.autoArena(1));
 
         if (bArena) bArena.addEventListener('click', () => this.setSubMode('arena'));
         if (bPve) bPve.addEventListener('click', () => this.setSubMode('pve'));
