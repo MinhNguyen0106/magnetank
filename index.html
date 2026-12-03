@@ -3631,7 +3631,7 @@
         }
       },
       missile: {
-        id: 'missile', color: '#e879f9',
+        id: 'missile', color: '#f59e0b',
         evo: { mutId: 'domino', label: 'Domino Blast' },
         tiers: {
           1: { name: 'Missile Pod', dmg: 40, rate: 1.6, range: 520, spd: 370, r: 7, bulletHp: 42, splash: 78, count: 1, turn: 4.5 },
@@ -3641,7 +3641,7 @@
         }
       },
       tesla: {
-        id: 'tesla', color: '#facc15',
+        id: 'tesla', color: '#10b981',
         evo: { mutId: 'magnet', label: 'Super Magnet' },
         tiers: {
           1: { name: 'Tesla Coil', dmg: 22, rate: 0.95, range: 310, chains: 2 },
@@ -3681,7 +3681,7 @@
         }
       },
       boomerang: {
-        id: 'boomerang', color: '#f472b6',
+        id: 'boomerang', color: '#a855f7',
         evo: { mutId: 'ricochet', label: 'Ricochet' },
         tiers: {
           1: { name: 'Mag-Disc', dmg: 28, rate: 1.35, range: 430, spd: 600, r: 11, bulletHp: 52, count: 1 },
@@ -3902,12 +3902,12 @@
       const c = tintColor;
       const icons = {
         mg: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#0b1528" stroke="${c || '#38bdf8'}" stroke-opacity="0.5"/><rect x="7" y="13" width="16" height="10" rx="2" fill="${c || '#0284c7'}" stroke="${c ? '#e0f2fe' : '#7dd3fc'}" stroke-width="1.6"/><rect x="23" y="15.5" width="7" height="5" rx="1" fill="#e2e8f0"/><circle cx="13" cy="18" r="2.2" fill="#facc15"/></svg>`,
-        missile: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="${c ? '#1a1308' : '#1b0e24'}" stroke="${c || '#e879f9'}" stroke-opacity="0.5"/><path d="M26 10L19 13L13 19L17 23L23 17L26 10Z" fill="${c || '#d946ef'}" stroke="${c ? '#fef08a' : '#f5d0fe'}" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 24L8 28M15 25L12 28M11 21L8 24" stroke="#facc15" stroke-width="2" stroke-linecap="round"/></svg>`,
-        tesla: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="${c ? '#081d17' : '#1a1608'}" stroke="${c || '#facc15'}" stroke-opacity="0.5"/><polygon points="20,6 11,19 18,19 16,30 25,16 18.5,16" fill="${c || '#facc15'}" stroke="${c ? '#a7f3d0' : '#fef08a'}" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
+        missile: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#1a1308" stroke="${c || '#f59e0b'}" stroke-opacity="0.5"/><path d="M26 10L19 13L13 19L17 23L23 17L26 10Z" fill="${c || '#f59e0b'}" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 24L8 28M15 25L12 28M11 21L8 24" stroke="#facc15" stroke-width="2" stroke-linecap="round"/></svg>`,
+        tesla: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#081d17" stroke="${c || '#10b981'}" stroke-opacity="0.5"/><polygon points="20,6 11,19 18,19 16,30 25,16 18.5,16" fill="${c || '#10b981'}" stroke="#a7f3d0" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
         molotov: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#1f1108" stroke="${c || '#f97316'}" stroke-opacity="0.45"/><path d="M18 7C21 12 25 14 25 20A7 7 0 1 1 11 20C11 15 15 12 18 7Z" fill="${c || '#f97316'}" fill-opacity="0.4" stroke="#fb923c" stroke-width="1.8"/><path d="M18 14C20 17 21.5 18.5 21.5 21A3.5 3.5 0 1 1 14.5 21C14.5 18.5 16 17 18 14Z" fill="#fde047"/></svg>`,
         drone: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#081d1c" stroke="${c || '#2dd4bf'}" stroke-opacity="0.45"/><polygon points="18,9 28,22 18,19 8,22" fill="${c || '#14b8a6'}" fill-opacity="0.45" stroke="#5eead4" stroke-width="1.7" stroke-linejoin="round"/><circle cx="18" cy="17" r="2.6" fill="#facc15"/></svg>`,
         ball: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#121e09" stroke="${c || '#a3e635'}" stroke-opacity="0.45"/><circle cx="18" cy="18" r="8.5" fill="${c || '#84cc16'}" fill-opacity="0.35" stroke="#bef264" stroke-width="2"/><circle cx="18" cy="18" r="3.5" fill="#ecfccb"/></svg>`,
-        boomerang: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="${c ? '#190e26' : '#200d18'}" stroke="${c || '#f472b6'}" stroke-opacity="0.5"/><path d="M9 14C15 8 24 10 26 24C21 19 16 17 9 14Z" fill="${c || '#ec4899'}" fill-opacity="0.55" stroke="${c ? '#e9d5ff' : '#f9a8d4'}" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+        boomerang: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#190e26" stroke="${c || '#a855f7'}" stroke-opacity="0.5"/><path d="M9 14C15 8 24 10 26 24C21 19 16 17 9 14Z" fill="${c || '#a855f7'}" fill-opacity="0.55" stroke="#e9d5ff" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
         saw: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#1c120a" stroke="#fb923c" stroke-opacity="0.45"/><circle cx="18" cy="18" r="8" stroke="#fb923c" stroke-width="2.5" stroke-dasharray="3.5 2.5"/><circle cx="18" cy="18" r="3.5" fill="#facc15"/></svg>`
       };
       return icons[type] || '🔫';
@@ -6661,7 +6661,7 @@
               // Sét giật lan 2-7 mục tiêu (hoặc bắn chặn đạn tiến lại gần khi không có tank xung quanh)
               if (tank.isPlayer) AUDIO.tesla();
               const isEvo = mod.tier === 4;
-              const boltCol = isEvo ? '#ef4444' : '#facc15';
+              const boltCol = isEvo ? '#ef4444' : WEAPONS.tesla.color;
               const pts = [{ x: pos.x, y: pos.y }];
               if (target.type === 'bullet') {
                 const tb = target.ref;
@@ -8465,14 +8465,14 @@
         c.rotate(ang);
         const rx = -recoil;
         const bw = 18 + tier * 2, bh = 18 + tier * 2;
-        c.fillStyle = isEvo ? '#450a0a' : '#2e1065';
+        c.fillStyle = isEvo ? '#450a0a' : '#451a03';
         c.strokeStyle = col;
         c.lineWidth = 2.3;
         c.fillRect(rx - bw / 2, -bh / 2, bw, bh);
         c.strokeRect(rx - bw / 2, -bh / 2, bw, bh);
         // Đầu tên lửa thò ra ở mặt trước
         const tubes = Math.min(4, tier + 1);
-        c.fillStyle = isEvo ? '#fde047' : '#f472b6';
+        c.fillStyle = isEvo ? '#fde047' : '#fbbf24';
         for (let t = 0; t < tubes; t++) {
           const ty = ((t - (tubes - 1) / 2) * (bh - 6)) / Math.max(1, tubes);
           c.beginPath();
@@ -8485,18 +8485,18 @@
         c.fillStyle = '#0f172a';
         c.fillRect(rx - bw / 2 + 2, -bh / 2 + 4, 5, bh - 8);
       } else if (type === 'tesla') {
-        c.fillStyle = isEvo ? 'rgba(239, 68, 68, 0.28)' : 'rgba(250, 204, 21, 0.24)';
+        c.fillStyle = isEvo ? 'rgba(239, 68, 68, 0.28)' : 'rgba(16, 185, 129, 0.24)';
         c.beginPath(); c.arc(0, 0, 15 + tier * 2, 0, Math.PI * 2); c.fill();
-        c.fillStyle = isEvo ? '#450a0a' : '#1e293b';
+        c.fillStyle = isEvo ? '#450a0a' : '#06201a';
         c.strokeStyle = col;
         c.lineWidth = 2.2;
         drawPoly(c, 0, 0, 10 + tier * 1.4, 6, spin * 0.3);
         c.fill(); c.stroke();
-        // Vòng cuộn đồng & tia hồ quang xoay quanh
-        c.strokeStyle = isEvo ? '#fca5a5' : '#fef08a';
+        // Vòng cuộn & tia hồ quang xoay quanh
+        c.strokeStyle = isEvo ? '#fca5a5' : '#6ee7b7';
         c.lineWidth = 1.6;
         c.beginPath(); c.arc(0, 0, 7 + tier * 0.8, spin, spin + Math.PI * 1.2); c.stroke();
-        c.fillStyle = isEvo ? '#fde047' : '#fef9c3';
+        c.fillStyle = isEvo ? '#fde047' : '#a7f3d0';
         c.beginPath(); c.arc(0, 0, 4.2 + tier * 0.6, 0, Math.PI * 2); c.fill();
       } else if (type === 'molotov') {
         c.rotate(ang);
@@ -8564,10 +8564,10 @@
         c.strokeStyle = col;
         c.lineWidth = 4;
         c.beginPath(); c.arc(rx, 0, br, -Math.PI * 0.68, Math.PI * 0.68); c.stroke();
-        c.strokeStyle = isEvo ? '#fde047' : '#fbcfe8';
+        c.strokeStyle = isEvo ? '#fde047' : '#e9d5ff';
         c.lineWidth = 1.8;
         c.beginPath(); c.arc(rx, 0, br - 1.5, -Math.PI * 0.55, Math.PI * 0.55); c.stroke();
-        c.fillStyle = '#0f172a';
+        c.fillStyle = '#1e1033';
         c.strokeStyle = col;
         c.lineWidth = 1.8;
         c.beginPath(); c.arc(rx, 0, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
