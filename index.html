@@ -3897,16 +3897,17 @@
       return icons[id] || '⭐';
     }
 
-    function getWeaponIconSvg(type, size = 26) {
+    function getWeaponIconSvg(type, size = 26, tintColor = null) {
       const s = size;
+      const c = tintColor;
       const icons = {
-        mg: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#0b1528" stroke="#38bdf8" stroke-opacity="0.4"/><rect x="7" y="13" width="16" height="10" rx="2" fill="#0284c7" stroke="#7dd3fc" stroke-width="1.6"/><rect x="23" y="15.5" width="7" height="5" rx="1" fill="#e2e8f0"/><circle cx="13" cy="18" r="2.2" fill="#facc15"/></svg>`,
-        missile: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#1b0e24" stroke="#e879f9" stroke-opacity="0.45"/><path d="M26 10L19 13L13 19L17 23L23 17L26 10Z" fill="#d946ef" stroke="#f5d0fe" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 24L8 28M15 25L12 28M11 21L8 24" stroke="#facc15" stroke-width="2" stroke-linecap="round"/></svg>`,
-        tesla: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#1a1608" stroke="#facc15" stroke-opacity="0.45"/><polygon points="20,6 11,19 18,19 16,30 25,16 18.5,16" fill="#facc15" stroke="#fef08a" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
-        molotov: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#1f1108" stroke="#f97316" stroke-opacity="0.45"/><path d="M18 7C21 12 25 14 25 20A7 7 0 1 1 11 20C11 15 15 12 18 7Z" fill="#f97316" fill-opacity="0.4" stroke="#fb923c" stroke-width="1.8"/><path d="M18 14C20 17 21.5 18.5 21.5 21A3.5 3.5 0 1 1 14.5 21C14.5 18.5 16 17 18 14Z" fill="#fde047"/></svg>`,
-        drone: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#081d1c" stroke="#2dd4bf" stroke-opacity="0.45"/><polygon points="18,9 28,22 18,19 8,22" fill="#14b8a6" fill-opacity="0.45" stroke="#5eead4" stroke-width="1.7" stroke-linejoin="round"/><circle cx="18" cy="17" r="2.6" fill="#facc15"/></svg>`,
-        ball: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#121e09" stroke="#a3e635" stroke-opacity="0.45"/><circle cx="18" cy="18" r="8.5" fill="#84cc16" fill-opacity="0.35" stroke="#bef264" stroke-width="2"/><circle cx="18" cy="18" r="3.5" fill="#ecfccb"/></svg>`,
-        boomerang: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#200d18" stroke="#f472b6" stroke-opacity="0.45"/><path d="M9 14C15 8 24 10 26 24C21 19 16 17 9 14Z" fill="#ec4899" fill-opacity="0.45" stroke="#f9a8d4" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+        mg: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#0b1528" stroke="${c || '#38bdf8'}" stroke-opacity="0.5"/><rect x="7" y="13" width="16" height="10" rx="2" fill="${c || '#0284c7'}" stroke="${c ? '#e0f2fe' : '#7dd3fc'}" stroke-width="1.6"/><rect x="23" y="15.5" width="7" height="5" rx="1" fill="#e2e8f0"/><circle cx="13" cy="18" r="2.2" fill="#facc15"/></svg>`,
+        missile: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="${c ? '#1a1308' : '#1b0e24'}" stroke="${c || '#e879f9'}" stroke-opacity="0.5"/><path d="M26 10L19 13L13 19L17 23L23 17L26 10Z" fill="${c || '#d946ef'}" stroke="${c ? '#fef08a' : '#f5d0fe'}" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 24L8 28M15 25L12 28M11 21L8 24" stroke="#facc15" stroke-width="2" stroke-linecap="round"/></svg>`,
+        tesla: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="${c ? '#081d17' : '#1a1608'}" stroke="${c || '#facc15'}" stroke-opacity="0.5"/><polygon points="20,6 11,19 18,19 16,30 25,16 18.5,16" fill="${c || '#facc15'}" stroke="${c ? '#a7f3d0' : '#fef08a'}" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
+        molotov: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#1f1108" stroke="${c || '#f97316'}" stroke-opacity="0.45"/><path d="M18 7C21 12 25 14 25 20A7 7 0 1 1 11 20C11 15 15 12 18 7Z" fill="${c || '#f97316'}" fill-opacity="0.4" stroke="#fb923c" stroke-width="1.8"/><path d="M18 14C20 17 21.5 18.5 21.5 21A3.5 3.5 0 1 1 14.5 21C14.5 18.5 16 17 18 14Z" fill="#fde047"/></svg>`,
+        drone: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#081d1c" stroke="${c || '#2dd4bf'}" stroke-opacity="0.45"/><polygon points="18,9 28,22 18,19 8,22" fill="${c || '#14b8a6'}" fill-opacity="0.45" stroke="#5eead4" stroke-width="1.7" stroke-linejoin="round"/><circle cx="18" cy="17" r="2.6" fill="#facc15"/></svg>`,
+        ball: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#121e09" stroke="${c || '#a3e635'}" stroke-opacity="0.45"/><circle cx="18" cy="18" r="8.5" fill="${c || '#84cc16'}" fill-opacity="0.35" stroke="#bef264" stroke-width="2"/><circle cx="18" cy="18" r="3.5" fill="#ecfccb"/></svg>`,
+        boomerang: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="${c ? '#190e26' : '#200d18'}" stroke="${c || '#f472b6'}" stroke-opacity="0.5"/><path d="M9 14C15 8 24 10 26 24C21 19 16 17 9 14Z" fill="${c || '#ec4899'}" fill-opacity="0.55" stroke="${c ? '#e9d5ff' : '#f9a8d4'}" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
         saw: `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="7" fill="#1c120a" stroke="#fb923c" stroke-opacity="0.45"/><circle cx="18" cy="18" r="8" stroke="#fb923c" stroke-width="2.5" stroke-dasharray="3.5 2.5"/><circle cx="18" cy="18" r="3.5" fill="#facc15"/></svg>`
       };
       return icons[type] || '🔫';
@@ -9812,7 +9813,7 @@
             <div style="flex:1;min-width:0;">
               <span class="chassis-role-tag" style="color:${ch.color};border:1px solid ${ch.color}55;">${L(meta.roleEn, meta.roleVi)}</span>
               <div class="chassis-name" style="color:${ch.color};">${ch.name}</div>
-              <div class="chassis-weapon-pill">${getWeaponIconSvg(ch.startWeapon, 18)} <span>${wName}</span></div>
+              <div class="chassis-weapon-pill" style="color:${ch.color};">${getWeaponIconSvg(ch.startWeapon, 18, ch.color)} <span>${wName}</span></div>
             </div>
           </div>
           <div class="chassis-stats">
