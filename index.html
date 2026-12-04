@@ -7421,9 +7421,15 @@
         const minDist = pl.r + rad;
         const d2 = dx * dx + dy * dy;
         if (d2 < minDist * minDist) {
-          const d = Math.sqrt(d2) || 1;
-          ent.x = pl.x + (dx / d) * minDist;
-          ent.y = pl.y + (dy / d) * minDist;
+          if (d2 < 0.0001) {
+            ent.x = pl.x + minDist;
+          } else {
+            const d = Math.sqrt(d2);
+            ent.x = pl.x + (dx / d) * minDist;
+            ent.y = pl.y + (dy / d) * minDist;
+          }
+          ent.x = Math.max(rad + 8, Math.min(CONFIG.ARENA - rad - 8, ent.x));
+          ent.y = Math.max(rad + 8, Math.min(CONFIG.ARENA - rad - 8, ent.y));
         }
       }
     }
@@ -8724,6 +8730,7 @@
         const slowMult = (m.slowTimer > 0 ? (1 - (m.ffSlowRate || 0.4)) : 1) * cryoSlow;
         m.x = Math.max(m.r + 12, Math.min(CONFIG.ARENA - m.r - 12, m.x + m.vx * slowMult * dt));
         m.y = Math.max(m.r + 12, Math.min(CONFIG.ARENA - m.r - 12, m.y + m.vy * slowMult * dt));
+        resolvePillarCollision(m, m.r + 2);
 
         if (d < nearestT.coreR + m.r && m.cd <= 0) {
           if (m.kind === 'bomber') {
