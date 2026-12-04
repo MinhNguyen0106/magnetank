@@ -5616,9 +5616,15 @@
 
         const c = CONFIG.ARENA / 2;
         const startLv = this.mode === 'bossrush' ? 10 : 1;
-        this.player = createTank(true, playerName || 'Tanker', c, c, startLv);
-        this.cam.x = c;
-        this.cam.y = c;
+        let px = c, py = c;
+        if (this.mode === 'arena') {
+          px = 420 + Math.random() * (CONFIG.ARENA - 840);
+          py = 420 + Math.random() * (CONFIG.ARENA - 840);
+        }
+        this.player = createTank(true, playerName || 'Tanker', px, py, startLv);
+        resolvePillarCollision(this.player, this.player.coreR + 12);
+        this.cam.x = this.player.x;
+        this.cam.y = this.player.y;
         this.cam.zoom = getTargetCamZoom();
         this.bossRushStage = 1;
         this.bossRushTotal = 5;
@@ -5631,23 +5637,35 @@
           this.spawnMultishopPods();
         }
 
-        // Chỉ sinh xe tăng Bot ở chế độ ARENA + Khởi đầu công bằng (2 súng, 25+ Scrap, Khiên 8s, 3 Bệ & đồ rải sẵn)
+        // Chế độ ARENA: người chơi khởi đầu tinh gọn, Bot phân bổ theo bậc thang sức mạnh + 1 Bot Đầu Bảng (Lv.20)
         if (this.mode === 'arena') {
-          this.scrap = Math.max(this.scrap, 18 + (TECH_STATE.levels.scrap || 0) * 10);
-          this.player.spawnShield = 6.0;
-          const bonusW = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
-          attachModule(this.player, bonusW, 1);
-          this.spawnMultishopPods();
-          for (let i = 0; i < 14; i++) {
-            const a = (i / 14) * Math.PI * 2 + Math.random() * 0.35;
-            const d = i < 4 ? (280 + Math.random() * 440) : (900 + Math.random() * 1900);
+          this.player.spawnShield = 5.0;
+          this.multishopTimer = 28;
+          // Rải nhẹ 6 bộ phận cơ bản rải rác khắp map lớn (không đặt sẵn đống đồ quanh người chơi)
+          for (let i = 0; i < 6; i++) {
+            const dx = 320 + Math.random() * (CONFIG.ARENA - 640);
+            const dy = 320 + Math.random() * (CONFIG.ARENA - 640);
             const wt = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
-            this.spawnDrop(c + Math.cos(a) * d, c + Math.sin(a) * d, wt, 1);
-            spawnScrap(c + Math.cos(a + 0.3) * (d * 0.9), c + Math.sin(a + 0.3) * (d * 0.9), 4, 2);
+            this.spawnDrop(dx, dy, wt, 1);
           }
           const nemesisName = localStorage.getItem('magnetank_nemesis') || '';
           for (let i = 0; i < CONFIG.BOT_TARGET_COUNT; i++) {
-            this.spawnBot(i === 0 && nemesisName ? nemesisName : null, false, i);
+            let tierLvl;
+            let isApexBot = false;
+            if (i === 0) {
+              tierLvl = 20;
+              isApexBot = true;
+            } else if (i <= 4) {
+              tierLvl = 14 + Math.floor(Math.random() * 4); // Bậc Cao Thủ: Lv.14-17
+            } else if (i <= 12) {
+              tierLvl = 9 + Math.floor(Math.random() * 5);  // Bậc Cựu Binh: Lv.9-13
+            } else if (i <= 22) {
+              tierLvl = 4 + Math.floor(Math.random() * 5);  // Bậc Trung Bình: Lv.4-8
+            } else {
+              tierLvl = 1 + Math.floor(Math.random() * 3);  // Bậc Tân Thủ: Lv.1-3
+            }
+            const customName = (i === 1 && nemesisName) ? nemesisName : null;
+            this.spawnBot(customName, isApexBot, i, tierLvl);
           }
           // Rải sẵn 110 Cục Tài Nguyên đa kích thước & màu sắc khắp bản đồ Arena
           for (let i = 0; i < 110; i++) {
@@ -5668,11 +5686,11 @@
         });
       },
 
-      spawnBot(forceNemesisName = null, forceApex = false, forcedSector = -1) {
+      spawnBot(forceNemesisName = null, forceApex = false, forcedSector = -1, forcedLevel = null) {
         const isNemesis = Boolean(forceNemesisName);
         const baseLvl = this.player ? this.player.level : 1;
         const isApex = forceApex || (this.playerBounty && baseLvl >= 12 && !isNemesis && Math.random() < 0.35);
-        const name = forceNemesisName || (isApex ? `⚔️ ${CONFIG.BOT_NAMES[Math.floor(Math.random() * CONFIG.BOT_NAMES.length)]}` : CONFIG.BOT_NAMES[Math.floor(Math.random() * CONFIG.BOT_NAMES.length)]);
+        const name = forceNemesisName || (isApex ? `👑 ${CONFIG.BOT_NAMES[Math.floor(Math.random() * CONFIG.BOT_NAMES.length)]}` : CONFIG.BOT_NAMES[Math.floor(Math.random() * CONFIG.BOT_NAMES.length)]);
 
         // Chia bản đồ thành lưới 6x6 (36 vùng) để phân bổ bot đều khắp mọi khu vực
         const gridN = 6;
@@ -5701,12 +5719,15 @@
         for (let tries = 0; tries < 10; tries++) {
           bx = 160 + (sx + 0.12 + Math.random() * 0.76) * cellSize;
           by = 160 + (sy + 0.12 + Math.random() * 0.76) * cellSize;
-          if (!this.player || Math.hypot(bx - this.player.x, by - this.player.y) > 650) break;
+          const minSafe = isApex ? 1800 : 650;
+          if (!this.player || Math.hypot(bx - this.player.x, by - this.player.y) > minSafe) break;
         }
-        const earlyGame = !isApex && (this.time < 15 || baseLvl <= 2);
+        const earlyGame = !isApex && forcedLevel === null && (this.time < 15 || baseLvl <= 2);
         const hasHigherKing = this.bots.some((b) => b.level > baseLvl);
         let lvl = 1;
-        if (isApex) {
+        if (forcedLevel !== null) {
+          lvl = Math.max(1, Math.min(CONFIG.MAX_PLAYER_LEVEL, forcedLevel));
+        } else if (isApex) {
           lvl = Math.min(CONFIG.MAX_PLAYER_LEVEL, Math.max(baseLvl, 16));
         } else if (earlyGame) {
           lvl = isNemesis ? 2 : (Math.random() < 0.55 ? 1 : 2);
@@ -5737,7 +5758,7 @@
         }
 
         // Trang bị vũ khí tương xứng với cấp độ (Apex mang 2 EVO + súng 3⭐ + 2 Drone)
-        const extra = earlyGame
+        const extra = (earlyGame || lvl <= 3)
           ? 1
           : Math.min(bot.sockets.length - 1, (isApex ? 6 : (isNemesis ? 3 : 2)) + Math.floor(Math.random() * Math.max(1, Math.floor(lvl / 3))));
         for (let i = 0; i < extra; i++) {
@@ -5745,8 +5766,8 @@
           let tier = 1;
           if (isApex) {
             tier = i < 2 ? 4 : 3;
-          } else if (!earlyGame) {
-            if (lvl >= 14 && (isNemesis || i === 0) && Math.random() < 0.4) tier = 4;
+          } else if (lvl > 3) {
+            if (lvl >= 14 && (isNemesis || i === 0) && Math.random() < 0.45) tier = 4;
             else if (lvl >= 9 && Math.random() < 0.45) tier = 3;
             else if (lvl >= 4 && Math.random() < (isNemesis ? 0.7 : 0.55)) tier = 2;
           }
@@ -5756,9 +5777,9 @@
           attachModule(bot, 'drone', 3);
           attachModule(bot, 'drone', 3);
           const pScore = this.player ? this.player.score : 2000;
-          bot.score = Math.max(lvl * 180, Math.round(pScore * (0.76 + Math.random() * 0.16)));
+          bot.score = Math.max(lvl * 320, 6400, Math.round(pScore * (0.85 + Math.random() * 0.2)));
         } else {
-          bot.score = lvl * 130 + extra * 70;
+          bot.score = lvl * 145 + extra * 75;
         }
         this.bots.push(bot);
       },
@@ -5766,9 +5787,10 @@
       spawnMob(isBoss = false, forcedKind = null, nearX = null, nearY = null, isElite = false) {
         const p = this.player;
         const a = Math.random() * Math.PI * 2;
-        const d = nearX !== null ? (80 + Math.random() * 60) : (560 + Math.random() * 220);
-        const cx = nearX !== null ? nearX : p.x;
-        const cy = nearY !== null ? nearY : p.y;
+        const spawnCenterBoss = (this.mode === 'arena' && isBoss && nearX === null);
+        const d = spawnCenterBoss ? (80 + Math.random() * 140) : (nearX !== null ? (80 + Math.random() * 60) : (560 + Math.random() * 220));
+        const cx = spawnCenterBoss ? (CONFIG.ARENA / 2) : (nearX !== null ? nearX : p.x);
+        const cy = spawnCenterBoss ? (CONFIG.ARENA / 2) : (nearY !== null ? nearY : p.y);
         const x = Math.max(70, Math.min(CONFIG.ARENA - 70, cx + Math.cos(a) * d));
         const y = Math.max(70, Math.min(CONFIG.ARENA - 70, cy + Math.sin(a) * d));
 
@@ -5884,9 +5906,15 @@
         });
 
         if (isBoss) {
+          resolvePillarCollision(this.mobs[this.mobs.length - 1], cfg.r + 6);
           AUDIO.bossAlert();
-          showBossAlert(L('⚠️ WARNING: MINI-BOSS ENTERING THE ARENA ⚠️', '⚠️ CẢNH BÁO: MINI-BOSS ĐANG TIẾN VÀO ĐẤU TRƯỜNG ⚠️'));
-          spawnText(p.x, p.y - 70, L('⚠️ MINI-BOSS SPAWNED!', '⚠️ MINI-BOSS XUẤT HIỆN!'), '#facc15', 20);
+          if (this.mode === 'arena') {
+            showBossAlert(L('⚠️ MINI-BOSS SPAWNED AT ARENA CENTER! ⚠️', '⚠️ MINI-BOSS ĐÃ XUẤT HIỆN Ở GIỮA BẢN ĐỒ! ⚠️'));
+            if (p) spawnText(p.x, p.y - 70, L('⚠️ MINI-BOSS AT CENTER!', '⚠️ MINI-BOSS Ở GIỮA MAP!'), '#facc15', 20);
+          } else {
+            showBossAlert(L('⚠️ WARNING: MINI-BOSS ENTERING THE ARENA ⚠️', '⚠️ CẢNH BÁO: MINI-BOSS ĐANG TIẾN VÀO ĐẤU TRƯỜNG ⚠️'));
+            if (p) spawnText(p.x, p.y - 70, L('⚠️ MINI-BOSS SPAWNED!', '⚠️ MINI-BOSS XUẤT HIỆN!'), '#facc15', 20);
+          }
         } else if (isElite && p) {
           AUDIO.bossAlert();
           spawnText(p.x, p.y - p.coreR - 36, L('⚡ ELITE MONSTER SPAWNED!', '⚡ QUÁI TINH ANH XUẤT HIỆN!'), '#c084fc', 18);
