@@ -1475,6 +1475,44 @@
       to { opacity: 1; transform: scaleY(1.02); }
     }
 
+    /* Thẻ hiển thị Sự Kiện Tự Nhiên (Natural Event Pill) */
+    .env-event-pill {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.84);
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+      font-family: 'Chakra Petch', Inter, sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #e0f2fe;
+      backdrop-filter: blur(8px);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .env-event-pill.warning {
+      border-color: rgba(250, 204, 21, 0.85);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.28);
+      color: #fef08a;
+      animation: bossPulse 0.55s ease-in-out infinite alternate;
+    }
+    .env-event-pill .env-timer {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+    }
+
     /* Modal Rương Báu Boss (Lucky Chest) */
     .chest-box {
       width: 100%;
@@ -2632,6 +2670,13 @@
 
     <!-- Dải băng cảnh báo Boss toàn màn hình -->
     <div id="bossAlertBanner" class="boss-alert-banner hidden">⚠️ WARNING: BOSS INCOMING TO THE ARENA ⚠️</div>
+
+    <!-- Thẻ Sự Kiện Tự Nhiên (Weather / Natural Event) -->
+    <div id="envEventPill" class="env-event-pill hidden">
+      <span id="envEventIcon">⚡</span>
+      <span id="envEventTitle">MAGNETIC STORM</span>
+      <span id="envEventTimer" class="env-timer">15s</span>
+    </div>
 
     <div class="hud-bottom">
       <div id="desktopHintText" class="glass desktop-hint">WASD / Arrows to move • Magnetize drops to auto-merge 3★ • Defeat mobs & rivals for Heal Orbs!</div>
@@ -5155,6 +5200,17 @@
       evoRing: null,
       pillars: [],
       boostPads: [],
+      envZones: [],             // Vùng địa hình tự nhiên: 'mud' (Bãi bùn từ), 'nebula' (Sương mù Ion), 'crystal' (Mỏ tinh thể)
+      ambientDust: [],          // Hạt bụi năng lượng trôi nổi trong không gian đấu trường
+      naturalEvent: null,       // null | 'magnetic_storm' | 'meteor_shower' | 'ion_cyclone' | 'cryo_freeze'
+      naturalEventTimer: 0,     // Thời gian còn lại của sự kiện tự nhiên
+      naturalEventWarn: 0,      // Đếm ngược cảnh báo trước khi sự kiện bắt đầu
+      naturalEventNext: null,   // Sự kiện sắp diễn ra trong lúc cảnh báo
+      naturalEventCooldown: 34, // Thời gian chờ giữa các sự kiện tự nhiên
+      naturalEventSpawnCd: 0,   // Bộ đếm sinh tia sét / thiên thạch
+      envHazards: [],           // Vòng cảnh báo sét đánh / thiên thạch rơi trên mặt đất
+      envCyclones: [],          // Lốc xoáy Ion di chuyển trên bản đồ
+      envWeatherFlakes: [],     // Hạt thời tiết trên màn hình (tuyết / tia bão)
       botKills: 0,
       bossKills: 0,
       mobKills: 0,
@@ -5349,6 +5405,18 @@
         CONFIG.ARENA = (this.mode === 'arena') ? 6300 : 2800;
         this.pillars = [];
         this.boostPads = [];
+        this.envZones = [];
+        this.ambientDust = [];
+        this.naturalEvent = null;
+        this.naturalEventTimer = 0;
+        this.naturalEventWarn = 0;
+        this.naturalEventNext = null;
+        this.naturalEventCooldown = 28 + Math.random() * 10;
+        this.naturalEventSpawnCd = 0;
+        this.envHazards = [];
+        this.envCyclones = [];
+        this.envWeatherFlakes = [];
+        if (ui.envEventPill) ui.envEventPill.classList.add('hidden');
         const pc = CONFIG.ARENA / 2;
         if (this.mode === 'arena') {
           // 1. Vòng trong: 6 Trụ Năng Lượng quanh tâm
@@ -5406,6 +5474,37 @@
               r: 46, rot: ang, kind: 'pillar', sides: 6
             });
           }
+        }
+        // Sinh các Vùng Địa Hình Tự Nhiên (Biomes: Bùn Từ Tính, Sương Mù Ion, Mỏ Tinh Thể)
+        const zoneTypes = ['mud', 'nebula', 'crystal'];
+        const zoneCount = this.mode === 'arena' ? 15 : 5;
+        for (let i = 0; i < zoneCount; i++) {
+          const zType = zoneTypes[i % zoneTypes.length];
+          const minDist = this.mode === 'arena' ? 420 : 340;
+          const maxDist = (CONFIG.ARENA * 0.44);
+          const ang = (i / zoneCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
+          const dist = minDist + Math.random() * Math.max(120, maxDist - minDist);
+          const zx = Math.max(220, Math.min(CONFIG.ARENA - 220, pc + Math.cos(ang) * dist));
+          const zy = Math.max(220, Math.min(CONFIG.ARENA - 220, pc + Math.sin(ang) * dist));
+          const zr = (this.mode === 'arena' ? 190 : 145) + Math.random() * 75;
+          this.envZones.push({
+            x: zx, y: zy, r: zr, type: zType,
+            rot: Math.random() * Math.PI * 2,
+            seed: Math.random() * 10
+          });
+        }
+        // Sinh bụi năng lượng môi trường (Ambient Dust Motes)
+        const dustCount = this.mode === 'arena' ? 110 : 50;
+        for (let i = 0; i < dustCount; i++) {
+          this.ambientDust.push({
+            x: Math.random() * CONFIG.ARENA,
+            y: Math.random() * CONFIG.ARENA,
+            vx: (Math.random() - 0.5) * 18,
+            vy: (Math.random() - 0.5) * 18,
+            r: 1.4 + Math.random() * 2.4,
+            alpha: 0.18 + Math.random() * 0.35,
+            hue: Math.random() < 0.5 ? '#38bdf8' : (Math.random() < 0.5 ? '#a78bfa' : '#34d399')
+          });
         }
         this.pendingChestTier = 0;
         this.shake = 0;
@@ -6164,6 +6263,10 @@
       bossHudFill: document.getElementById('bossHudFill'),
       bossHudHpText: document.getElementById('bossHudHpText'),
       bossAlertBanner: document.getElementById('bossAlertBanner'),
+      envEventPill: document.getElementById('envEventPill'),
+      envEventIcon: document.getElementById('envEventIcon'),
+      envEventTitle: document.getElementById('envEventTitle'),
+      envEventTimer: document.getElementById('envEventTimer'),
       bossChestModal: document.getElementById('bossChestModal'),
       chestRewardsGrid: document.getElementById('chestRewardsGrid'),
       techModal: document.getElementById('techModal'),
@@ -6678,7 +6781,8 @@
     }
 
     function updateTankWeapons(tank, dt) {
-      const fireMult = 1 + tank.mut.overclock * 0.14;
+      const envMods = getEnvModifiers(tank.x, tank.y);
+      const fireMult = (1 + tank.mut.overclock * 0.14) * envMods.fireRateMult;
       const techDmgMult = tank.isPlayer ? (1 + (TECH_STATE.levels.dmg || 0) * 0.06) : 1;
       const heMult = 1 + (tank.mut.hefuel || 0) * 0.15;
 
@@ -7197,7 +7301,8 @@
         bot.dashCd = 5.5;
       }
       const dashBoost = bot.dashTimer > 0 ? 2.4 : 1.0;
-      const spd = CONFIG.BASE_SPEED * (0.9 + Math.min(0.18, bot.mut.magnet * 0.045)) * botSpdMult * dashBoost;
+      const botEnv = getEnvModifiers(bot.x, bot.y);
+      const spd = CONFIG.BASE_SPEED * (0.9 + Math.min(0.18, bot.mut.magnet * 0.045)) * botSpdMult * dashBoost * botEnv.speedMult;
       bot.vx = Math.cos(bot.aiAngle) * spd;
       bot.vy = Math.sin(bot.aiAngle) * spd;
       if (Math.hypot(bot.vx, bot.vy) > 6) {
@@ -7294,6 +7399,292 @@
       spawnParticles(p.x, p.y, '#38bdf8', 14, 210, 4);
     }
 
+    function getEnvModifiers(x, y) {
+      let speedMult = 1;
+      let dashCooldownRate = 1;
+      let regenBonus = 0;
+      let magnetBonus = 0;
+      let fireRateMult = 1;
+      if (GAME.envZones && GAME.envZones.length) {
+        for (let i = 0; i < GAME.envZones.length; i++) {
+          const z = GAME.envZones[i];
+          const dx = x - z.x, dy = y - z.y;
+          if (dx * dx + dy * dy <= z.r * z.r) {
+            if (z.type === 'mud') speedMult *= 0.78;
+            else if (z.type === 'nebula') dashCooldownRate *= 1.45;
+            else if (z.type === 'crystal') { regenBonus += 3.5; magnetBonus += 0.25; }
+          }
+        }
+      }
+      if (GAME.naturalEvent === 'magnetic_storm') {
+        magnetBonus += 0.55;
+      } else if (GAME.naturalEvent === 'cryo_freeze') {
+        speedMult *= 0.88;
+        fireRateMult *= 1.15;
+      }
+      return { speedMult, dashCooldownRate, regenBonus, magnetBonus, fireRateMult };
+    }
+
+    const NATURAL_EVENTS_META = {
+      magnetic_storm: {
+        icon: '⚡', color: '#38bdf8',
+        en: 'MAGNETIC STORM', vi: 'BÃO TỪ TRƯỜNG',
+        warnEn: '⚠️ MAGNETIC STORM APPROACHING', warnVi: '⚠️ BÃO TỪ TRƯỜNG SẮP ĐỔ BỘ',
+        descEn: '⚡ MAGNETIC STORM! +55% Magnet Range • Watch for Lightning!',
+        descVi: '⚡ BÃO TỪ TRƯỜNG! +55% Hút Nam Châm • Coi chừng Sét đánh!'
+      },
+      meteor_shower: {
+        icon: '☄️', color: '#fb923c',
+        en: 'METEOR SHOWER', vi: 'MƯA THIÊN THẠCH',
+        warnEn: '⚠️ METEOR SHOWER DETECTED', warnVi: '⚠️ PHÁT HIỆN MƯA THIÊN THẠCH',
+        descEn: '☄️ METEOR SHOWER! Dodge Impact Rings for Scrap & XP!',
+        descVi: '☄️ MƯA THIÊN THẠCH! Né vòng đỏ — Vỡ thiên thạch rơi Phế Liệu!'
+      },
+      ion_cyclone: {
+        icon: '🌪️', color: '#a78bfa',
+        en: 'ION CYCLONE', vi: 'LỐC XOÁY ION',
+        warnEn: '⚠️ ION CYCLONE FORMING', warnVi: '⚠️ LỐC XOÁY ION ĐANG HÌNH THÀNH',
+        descEn: '🌪️ ION CYCLONE! Vortexes pull drops & enemies!',
+        descVi: '🌪️ LỐC XOÁY ION! Hút ngọc, quái & kéo nhẹ xe tăng!'
+      },
+      cryo_freeze: {
+        icon: '❄️', color: '#67e8f9',
+        en: 'CRYO BLIZZARD', vi: 'BÃO TUYẾT ĐÔNG CỨNG',
+        warnEn: '⚠️ CRYO BLIZZARD INCOMING', warnVi: '⚠️ BÃO TUYẾT LẠNH SẮP TỚI',
+        descEn: '❄️ CRYO BLIZZARD! Mobs chilled • +15% Weapon Cooling!',
+        descVi: '❄️ BÃO TUYẾT! Quái bị làm chậm • +15% Tốc độ bắn!'
+      }
+    };
+
+    function updateEnvironment(dt, allTanks) {
+      const p = GAME.player;
+      // 1. Trôi bụi năng lượng môi trường (Ambient Dust)
+      if (GAME.ambientDust && GAME.ambientDust.length) {
+        for (let i = 0; i < GAME.ambientDust.length; i++) {
+          const d = GAME.ambientDust[i];
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          if (d.x < 0) d.x += CONFIG.ARENA;
+          else if (d.x > CONFIG.ARENA) d.x -= CONFIG.ARENA;
+          if (d.y < 0) d.y += CONFIG.ARENA;
+          else if (d.y > CONFIG.ARENA) d.y -= CONFIG.ARENA;
+        }
+      }
+
+      // 2. Hiệu ứng nội tại của các Vùng Địa Hình Tự Nhiên lên Xe Tăng
+      for (let i = 0; i < allTanks.length; i++) {
+        const t = allTanks[i];
+        const env = getEnvModifiers(t.x, t.y);
+        if (env.regenBonus > 0 && t.hp > 0 && t.hp < t.maxHp) {
+          t.hp = Math.min(t.maxHp, t.hp + env.regenBonus * dt);
+        }
+        if (env.dashCooldownRate > 1 && t.dashCd > 0) {
+          t.dashCd = Math.max(0, t.dashCd - dt * (env.dashCooldownRate - 1));
+        }
+      }
+
+      // 3. Chu kỳ Sự Kiện Tự Nhiên (Chờ -> Cảnh báo 4.5s -> Diễn ra 16-20s)
+      if (GAME.naturalEvent) {
+        GAME.naturalEventTimer -= dt;
+        GAME.naturalEventSpawnCd -= dt;
+
+        if (GAME.naturalEvent === 'magnetic_storm' && GAME.naturalEventSpawnCd <= 0) {
+          GAME.naturalEventSpawnCd = 0.85 + Math.random() * 0.55;
+          const anchor = (allTanks.length && Math.random() < 0.8)
+            ? allTanks[Math.floor(Math.random() * allTanks.length)]
+            : p;
+          if (anchor) {
+            const a = Math.random() * Math.PI * 2;
+            const d = 60 + Math.random() * 340;
+            const hx = Math.max(90, Math.min(CONFIG.ARENA - 90, anchor.x + Math.cos(a) * d));
+            const hy = Math.max(90, Math.min(CONFIG.ARENA - 90, anchor.y + Math.sin(a) * d));
+            GAME.envHazards.push({
+              kind: 'lightning', x: hx, y: hy, r: 78,
+              telegraph: 1.05, maxTelegraph: 1.05,
+              dmg: 26 + GAME.wave * 3
+            });
+          }
+        } else if (GAME.naturalEvent === 'meteor_shower' && GAME.naturalEventSpawnCd <= 0) {
+          GAME.naturalEventSpawnCd = 0.65 + Math.random() * 0.45;
+          const anchor = (allTanks.length && Math.random() < 0.82)
+            ? allTanks[Math.floor(Math.random() * allTanks.length)]
+            : p;
+          if (anchor) {
+            const a = Math.random() * Math.PI * 2;
+            const d = 70 + Math.random() * 380;
+            const hx = Math.max(100, Math.min(CONFIG.ARENA - 100, anchor.x + Math.cos(a) * d));
+            const hy = Math.max(100, Math.min(CONFIG.ARENA - 100, anchor.y + Math.sin(a) * d));
+            GAME.envHazards.push({
+              kind: 'meteor', x: hx, y: hy, r: 92,
+              telegraph: 1.25, maxTelegraph: 1.25,
+              dmg: 36 + GAME.wave * 4
+            });
+          }
+        } else if (GAME.naturalEvent === 'ion_cyclone') {
+          for (let i = 0; i < GAME.envCyclones.length; i++) {
+            const cyc = GAME.envCyclones[i];
+            cyc.rot += dt * 4.5;
+            cyc.x += cyc.vx * dt;
+            cyc.y += cyc.vy * dt;
+            if (cyc.x < 180 || cyc.x > CONFIG.ARENA - 180) cyc.vx *= -1;
+            if (cyc.y < 180 || cyc.y > CONFIG.ARENA - 180) cyc.vy *= -1;
+            cyc.x = Math.max(180, Math.min(CONFIG.ARENA - 180, cyc.x));
+            cyc.y = Math.max(180, Math.min(CONFIG.ARENA - 180, cyc.y));
+
+            const pullR = cyc.r;
+            // Hút ngọc XP & Phế liệu về tâm lốc
+            for (let j = 0; j < POOLS.xp.active.length; j++) {
+              const g = POOLS.xp.active[j];
+              const dx = cyc.x - g.x, dy = cyc.y - g.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist > 18 && dist < pullR) {
+                g.x += (dx / dist) * 165 * dt;
+                g.y += (dy / dist) * 165 * dt;
+              }
+            }
+            for (let j = 0; j < POOLS.scraps.active.length; j++) {
+              const s = POOLS.scraps.active[j];
+              const dx = cyc.x - s.x, dy = cyc.y - s.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist > 18 && dist < pullR) {
+                s.x += (dx / dist) * 165 * dt;
+                s.y += (dy / dist) * 165 * dt;
+              }
+            }
+            // Kéo quái mạnh & kéo xe tăng nhẹ
+            for (let j = 0; j < GAME.mobs.length; j++) {
+              const m = GAME.mobs[j];
+              const dx = cyc.x - m.x, dy = cyc.y - m.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist > 20 && dist < pullR) {
+                const force = (1 - dist / pullR) * (m.isBoss ? 45 : 150);
+                m.x += (dx / dist) * force * dt;
+                m.y += (dy / dist) * force * dt;
+              }
+            }
+            for (let j = 0; j < allTanks.length; j++) {
+              const t = allTanks[j];
+              if (t.dashTimer > 0) continue;
+              const dx = cyc.x - t.x, dy = cyc.y - t.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist > 28 && dist < pullR * 0.9) {
+                const force = (1 - dist / (pullR * 0.9)) * 78;
+                t.x = Math.max(40, Math.min(CONFIG.ARENA - 40, t.x + (dx / dist) * force * dt));
+                t.y = Math.max(40, Math.min(CONFIG.ARENA - 40, t.y + (dy / dist) * force * dt));
+              }
+            }
+          }
+        }
+
+        if (GAME.naturalEventTimer <= 0) {
+          GAME.naturalEvent = null;
+          GAME.envCyclones = [];
+          GAME.naturalEventCooldown = 36 + Math.random() * 14;
+          if (ui.envEventPill) ui.envEventPill.classList.add('hidden');
+          if (p) spawnText(p.x, p.y - p.coreR - 30, L('🌤️ WEATHER CLEARED', '🌤️ THỜI TIẾT ĐÃ QUANG ĐÃNG'), '#94a3b8', 15);
+        }
+      } else if (GAME.naturalEventWarn > 0) {
+        GAME.naturalEventWarn -= dt;
+        if (GAME.naturalEventWarn <= 0) {
+          const ev = GAME.naturalEventNext || 'magnetic_storm';
+          GAME.naturalEvent = ev;
+          GAME.naturalEventNext = null;
+          GAME.naturalEventTimer = (ev === 'cryo_freeze') ? 20 : 16;
+          GAME.naturalEventSpawnCd = 0.4;
+          if (ev === 'ion_cyclone') {
+            GAME.envCyclones = [];
+            const cnt = GAME.mode === 'arena' ? 2 : 1;
+            for (let i = 0; i < cnt; i++) {
+              const ang = Math.random() * Math.PI * 2;
+              const dist = 260 + Math.random() * 240;
+              const cx = p ? Math.max(220, Math.min(CONFIG.ARENA - 220, p.x + Math.cos(ang) * dist)) : CONFIG.ARENA / 2;
+              const cy = p ? Math.max(220, Math.min(CONFIG.ARENA - 220, p.y + Math.sin(ang) * dist)) : CONFIG.ARENA / 2;
+              const vAng = Math.random() * Math.PI * 2;
+              GAME.envCyclones.push({
+                x: cx, y: cy, r: 290, rot: 0,
+                vx: Math.cos(vAng) * 115, vy: Math.sin(vAng) * 115
+              });
+            }
+          }
+          const meta = NATURAL_EVENTS_META[ev];
+          if (meta && p) {
+            spawnText(p.x, p.y - p.coreR - 34, L(meta.descEn, meta.descVi), meta.color, 17);
+          }
+          AUDIO.tesla();
+        }
+      } else {
+        GAME.naturalEventCooldown -= dt;
+        if (GAME.naturalEventCooldown <= 0) {
+          const pool = ['magnetic_storm', 'meteor_shower', 'ion_cyclone', 'cryo_freeze'];
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          GAME.naturalEventNext = pick;
+          GAME.naturalEventWarn = 4.5;
+          const meta = NATURAL_EVENTS_META[pick];
+          if (meta && p) {
+            spawnText(p.x, p.y - p.coreR - 30, L(meta.warnEn, meta.warnVi), '#fde047', 16);
+          }
+        }
+      }
+
+      // 4. Cập nhật các điểm Sét Đánh & Thiên Thạch đang cảnh báo
+      for (let i = GAME.envHazards.length - 1; i >= 0; i--) {
+        const h = GAME.envHazards[i];
+        h.telegraph -= dt;
+        if (h.telegraph <= 0) {
+          if (h.kind === 'lightning') {
+            const pts = [{ x: h.x + (Math.random() - 0.5) * 40, y: h.y - 260 }];
+            for (let s = 1; s <= 4; s++) {
+              const t = s / 5;
+              pts.push({
+                x: h.x + (Math.random() - 0.5) * 46 * (1 - t),
+                y: (h.y - 260) + 260 * t
+              });
+            }
+            pts.push({ x: h.x, y: h.y });
+            POOLS.bolts.spawn((bt) => { bt.pts = pts; bt.col = '#38bdf8'; bt.maxLife = 0.24; bt.life = 0.24; });
+            spawnParticles(h.x, h.y, '#67e8f9', 14, 210, 4);
+            if (p && Math.hypot(p.x - h.x, p.y - h.y) < 520) AUDIO.tesla();
+          } else {
+            spawnParticles(h.x, h.y, '#fb923c', 18, 240, 5);
+            spawnParticles(h.x, h.y, '#fde047', 8, 160, 3.5);
+            if (p && Math.hypot(p.x - h.x, p.y - h.y) < 620) {
+              GAME.shake = Math.max(GAME.shake, 6);
+              AUDIO.explode();
+            }
+            if (Math.random() < 0.45) {
+              if (Math.random() < 0.55) spawnScrap(h.x, h.y, 4 + Math.floor(GAME.wave * 0.4), 1);
+              else spawnXP(h.x, h.y, 12 + GAME.wave * 2, 1, '#f59e0b');
+            }
+          }
+
+          // Gây sát thương diện rộng cho quái & xe tăng trong vòng
+          for (let j = GAME.mobs.length - 1; j >= 0; j--) {
+            if (j >= GAME.mobs.length) continue;
+            const m = GAME.mobs[j];
+            if (!m) continue;
+            if ((m.x - h.x) ** 2 + (m.y - h.y) ** 2 <= (h.r + m.r) ** 2) {
+              m.hp -= h.dmg; m.hitFlash = 0.08;
+              if (m.hp <= 0) {
+                const realIdx = GAME.mobs.indexOf(m);
+                if (realIdx !== -1) killMob(realIdx, null);
+              }
+            }
+          }
+          for (let j = allTanks.length - 1; j >= 0; j--) {
+            const t = allTanks[j];
+            if (t.invulnTimer > 0 || t.spawnShield > 0) continue;
+            if ((t.x - h.x) ** 2 + (t.y - h.y) ** 2 <= (h.r + t.coreR * 0.7) ** 2) {
+              const td = h.dmg * 0.72;
+              t.hp -= td; t.hitFlash = 0.09;
+              if (t.isPlayer) GAME.shake = Math.max(GAME.shake, 7);
+              if (t.hp <= 0) { handleTankDeath(t, null); if (t.isPlayer) return; }
+            }
+          }
+          GAME.envHazards.splice(i, 1);
+        }
+      }
+    }
+
     function updateGame(dt) {
       if (GAME.status !== 'playing' && !(typeof NET !== 'undefined' && NET.isOnline() && GAME.status === 'mutation')) return;
       if (typeof NET !== 'undefined' && NET.isClient()) {
@@ -7356,7 +7747,8 @@
       const techSpdMult = 1 + (TECH_STATE.levels.spd || 0) * 0.05;
       const chassisSpdMult = CHASSIS_STATE.getCurrent().spdMult || 1;
       const boostMult = (p.boostTimer > 0) ? 1.45 : 1;
-      const pSpd = CONFIG.BASE_SPEED * (1 + p.mut.magnet * 0.12) * techSpdMult * chassisSpdMult * boostMult;
+      const pEnv = getEnvModifiers(p.x, p.y);
+      const pSpd = CONFIG.BASE_SPEED * (1 + p.mut.magnet * 0.12) * techSpdMult * chassisSpdMult * boostMult * pEnv.speedMult;
       if (p.dashTimer > 0) {
         p.dashTimer = Math.max(0, p.dashTimer - dt);
         p.vx = p.dashVx;
@@ -7976,6 +8368,9 @@
         }
       }
 
+      // 4e. Cập nhật Môi Trường & Sự Kiện Tự Nhiên (Địa hình, Bão Từ, Mưa Thiên Thạch, Lốc Xoáy, Bão Tuyết)
+      updateEnvironment(dt, allTanks);
+
       // 5. Cập nhật quái (Shooter, Charger, Bomber), Boss (Nova, Dash, Summon, Enrage) & húc va chạm
       for (let i = GAME.mobs.length - 1; i >= 0; i--) {
         if (i >= GAME.mobs.length) continue;
@@ -8265,7 +8660,8 @@
           }
         }
 
-        const slowMult = m.slowTimer > 0 ? (1 - (m.ffSlowRate || 0.4)) : 1;
+        const cryoSlow = (GAME.naturalEvent === 'cryo_freeze') ? 0.78 : 1;
+        const slowMult = (m.slowTimer > 0 ? (1 - (m.ffSlowRate || 0.4)) : 1) * cryoSlow;
         m.x = Math.max(m.r + 12, Math.min(CONFIG.ARENA - m.r - 12, m.x + m.vx * slowMult * dt));
         m.y = Math.max(m.r + 12, Math.min(CONFIG.ARENA - m.r - 12, m.y + m.vy * slowMult * dt));
 
@@ -9222,6 +9618,58 @@
       ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 4;
       ctx.strokeRect(0, 0, CONFIG.ARENA, CONFIG.ARENA);
 
+      // Bụi năng lượng môi trường (Ambient Dust)
+      if (GAME.ambientDust && GAME.ambientDust.length && GFX_SETTINGS.particles !== 'low') {
+        for (let i = 0; i < GAME.ambientDust.length; i++) {
+          const d = GAME.ambientDust[i];
+          if (d.x < vx0 || d.x > vx1 || d.y < vy0 || d.y > vy1) continue;
+          ctx.globalAlpha = d.alpha * (0.7 + 0.3 * Math.sin(GAME.time * 2.2 + i));
+          ctx.fillStyle = d.hue;
+          ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Vùng Địa Hình Tự Nhiên (Bùn Từ Tính, Sương Mù Ion, Mỏ Tinh Thể)
+      if (GAME.envZones && GAME.envZones.length) {
+        for (let i = 0; i < GAME.envZones.length; i++) {
+          const z = GAME.envZones[i];
+          if (z.x + z.r < vx0 || z.x - z.r > vx1 || z.y + z.r < vy0 || z.y - z.r > vy1) continue;
+          const pulse = 0.85 + Math.sin(GAME.time * 2.5 + z.seed) * 0.15;
+          ctx.save();
+          ctx.translate(z.x, z.y);
+          if (z.type === 'mud') {
+            ctx.fillStyle = 'rgba(120, 53, 15, 0.20)';
+            ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(180, 83, 9, 0.14)';
+            ctx.beginPath(); ctx.arc(z.r * 0.18, -z.r * 0.12, z.r * 0.62, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(217, 119, 6, 0.38)';
+            ctx.lineWidth = 2; ctx.setLineDash([12, 8]);
+            ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.stroke();
+            ctx.setLineDash([]);
+          } else if (z.type === 'nebula') {
+            ctx.fillStyle = 'rgba(139, 92, 246, 0.13)';
+            ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = `rgba(167, 139, 250, ${0.42 * pulse})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, z.r * (0.72 + Math.sin(GAME.time * 1.8 + z.seed) * 0.06), 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+            ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.stroke();
+          } else {
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.13)';
+            ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = `rgba(52, 211, 153, ${0.46 * pulse})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.stroke();
+            // Tinh thể lục giác nhỏ ở tâm vùng
+            ctx.fillStyle = 'rgba(52, 211, 153, 0.24)';
+            drawPoly(ctx, 0, 0, 26, 6, z.rot + GAME.time * 0.25);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
       // Bệ Tăng Tốc Từ Trường (Mag-Boost Pads)
       if (GAME.boostPads && GAME.boostPads.length) {
         for (let i = 0; i < GAME.boostPads.length; i++) {
@@ -9657,6 +10105,47 @@
       ctx.beginPath(); ctx.arc(GAME.player.x, GAME.player.y, pModRad, 0, Math.PI * 2); ctx.stroke();
       drawTankEntity(ctx, GAME.player, true);
 
+      // Vòng cảnh báo Sét Đánh & Thiên Thạch + Lốc Xoáy Ion
+      if (GAME.envHazards && GAME.envHazards.length) {
+        for (let i = 0; i < GAME.envHazards.length; i++) {
+          const h = GAME.envHazards[i];
+          if (h.x + h.r < vx0 || h.x - h.r > vx1 || h.y + h.r < vy0 || h.y - h.r > vy1) continue;
+          const prog = 1 - Math.max(0, h.telegraph / h.maxTelegraph);
+          const isLight = h.kind === 'lightning';
+          const col = isLight ? '56, 189, 248' : '251, 146, 60';
+          ctx.save();
+          ctx.fillStyle = `rgba(${col}, ${0.10 + prog * 0.16})`;
+          ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = `rgba(${col}, 0.85)`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = isLight ? '#e0f2fe' : '#fef08a';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(h.x, h.y, Math.max(6, h.r * prog), 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      if (GAME.envCyclones && GAME.envCyclones.length) {
+        for (let i = 0; i < GAME.envCyclones.length; i++) {
+          const cyc = GAME.envCyclones[i];
+          if (cyc.x + cyc.r < vx0 || cyc.x - cyc.r > vx1 || cyc.y + cyc.r < vy0 || cyc.y - cyc.r > vy1) continue;
+          ctx.save();
+          ctx.translate(cyc.x, cyc.y);
+          ctx.rotate(cyc.rot);
+          for (let ring = 0; ring < 4; ring++) {
+            const rr = cyc.r * (0.25 + ring * 0.22);
+            ctx.strokeStyle = `rgba(167, 139, 250, ${0.55 - ring * 0.1})`;
+            ctx.lineWidth = 3 - ring * 0.4;
+            ctx.beginPath();
+            ctx.arc(0, 0, rr, ring * 1.1, ring * 1.1 + Math.PI * 1.35);
+            ctx.stroke();
+          }
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+
       // Hạt & Chữ bay
       for (let i = 0; i < POOLS.particles.active.length; i++) {
         const pt = POOLS.particles.active[i];
@@ -9679,6 +10168,45 @@
       ctx.globalAlpha = 1;
 
       ctx.restore();
+
+      // Hiệu ứng khí quyển / thời tiết toàn màn hình (Weather Overlay)
+      if (GAME.naturalEvent) {
+        ctx.save();
+        if (GAME.naturalEvent === 'magnetic_storm') {
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.05)';
+          ctx.fillRect(0, 0, W, H);
+        } else if (GAME.naturalEvent === 'meteor_shower') {
+          ctx.fillStyle = 'rgba(234, 88, 12, 0.05)';
+          ctx.fillRect(0, 0, W, H);
+        } else if (GAME.naturalEvent === 'ion_cyclone') {
+          ctx.fillStyle = 'rgba(139, 92, 246, 0.05)';
+          ctx.fillRect(0, 0, W, H);
+        } else if (GAME.naturalEvent === 'cryo_freeze') {
+          ctx.fillStyle = 'rgba(103, 232, 249, 0.06)';
+          ctx.fillRect(0, 0, W, H);
+          if (GFX_SETTINGS.particles !== 'low') {
+            if (GAME.envWeatherFlakes.length < 34) {
+              GAME.envWeatherFlakes.push({
+                x: Math.random() * W, y: -10,
+                vx: -28 - Math.random() * 25, vy: 75 + Math.random() * 55,
+                r: 1.8 + Math.random() * 2.2
+              });
+            }
+            ctx.fillStyle = 'rgba(224, 242, 254, 0.65)';
+            for (let i = GAME.envWeatherFlakes.length - 1; i >= 0; i--) {
+              const fl = GAME.envWeatherFlakes[i];
+              fl.x += fl.vx * 0.016;
+              fl.y += fl.vy * 0.016;
+              if (fl.y > H + 12 || fl.x < -12) {
+                fl.x = Math.random() * (W + 80);
+                fl.y = -8;
+              }
+              ctx.beginPath(); ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+      }
 
       // Mũi tên chỉ hướng Vua #1 (Leader Arrow kiểu Diep.io — tự mờ khi lại gần)
       if (GAME.mode === 'arena' && GAME.kingTankId && GAME.player && GAME.kingTankId !== GAME.player.id) {
@@ -9784,6 +10312,25 @@
       miniCtx.fillStyle = '#070b14';
       miniCtx.fillRect(0, 0, w, h);
 
+      // Vùng Địa Hình Tự Nhiên trên Minimap
+      if (GAME.envZones && GAME.envZones.length) {
+        for (let i = 0; i < GAME.envZones.length; i++) {
+          const z = GAME.envZones[i];
+          miniCtx.fillStyle = z.type === 'mud'
+            ? 'rgba(217, 119, 6, 0.24)'
+            : (z.type === 'nebula' ? 'rgba(167, 139, 250, 0.24)' : 'rgba(52, 211, 153, 0.26)');
+          miniCtx.beginPath(); miniCtx.arc(z.x * sc, z.y * sc, Math.max(2.5, z.r * sc), 0, Math.PI * 2); miniCtx.fill();
+        }
+      }
+      if (GAME.envCyclones && GAME.envCyclones.length) {
+        miniCtx.strokeStyle = '#a78bfa';
+        miniCtx.lineWidth = 1.5;
+        for (let i = 0; i < GAME.envCyclones.length; i++) {
+          const cyc = GAME.envCyclones[i];
+          miniCtx.beginPath(); miniCtx.arc(cyc.x * sc, cyc.y * sc, Math.max(3.5, cyc.r * sc * 0.55), 0, Math.PI * 2); miniCtx.stroke();
+        }
+      }
+
       // Bệ tăng tốc & Trụ/Đá Địa Hình trên Minimap
       if (GAME.boostPads && GAME.boostPads.length) {
         miniCtx.fillStyle = 'rgba(34, 211, 238, 0.6)';
@@ -9858,6 +10405,26 @@
       if (hudUpdateTimer > 0) return;
       hudUpdateTimer = 0.09;
       const p = GAME.player;
+      if (ui.envEventPill) {
+        if (GAME.naturalEvent) {
+          const meta = NATURAL_EVENTS_META[GAME.naturalEvent];
+          ui.envEventPill.classList.remove('hidden', 'warning');
+          ui.envEventPill.style.borderColor = meta.color;
+          ui.envEventIcon.textContent = meta.icon;
+          ui.envEventTitle.textContent = L(meta.en, meta.vi);
+          ui.envEventTimer.textContent = `${Math.ceil(GAME.naturalEventTimer)}s`;
+        } else if (GAME.naturalEventWarn > 0 && GAME.naturalEventNext) {
+          const meta = NATURAL_EVENTS_META[GAME.naturalEventNext];
+          ui.envEventPill.classList.remove('hidden');
+          ui.envEventPill.classList.add('warning');
+          ui.envEventPill.style.borderColor = '';
+          ui.envEventIcon.textContent = meta.icon;
+          ui.envEventTitle.textContent = L(meta.warnEn, meta.warnVi);
+          ui.envEventTimer.textContent = `${Math.ceil(GAME.naturalEventWarn)}s`;
+        } else {
+          ui.envEventPill.classList.add('hidden');
+        }
+      }
       ui.hudLevel.textContent = p.level;
       if (p.level >= CONFIG.MAX_PLAYER_LEVEL) {
         const pct = Math.min(100, (p.xp / Math.max(1, p.xpToNext)) * 100);
@@ -10953,8 +11520,9 @@
     function updateLootAndDrops(dt, includePlayer = true) {
       const p = GAME.player;
       const techMagMult = 1 + (TECH_STATE.levels.mag || 0) * 0.12;
-      const pXpRad = p ? CONFIG.XP_MAGNET * (1 + p.mut.magnet * 0.6) * techMagMult : 0;
-      const pModRad = p ? CONFIG.MOD_MAGNET * (1 + p.mut.magnet * 0.6) : 0;
+      const envMagBonus = p ? getEnvModifiers(p.x, p.y).magnetBonus : 0;
+      const pXpRad = p ? CONFIG.XP_MAGNET * (1 + p.mut.magnet * 0.6 + envMagBonus) * techMagMult : 0;
+      const pModRad = p ? CONFIG.MOD_MAGNET * (1 + p.mut.magnet * 0.6 + envMagBonus * 0.6) : 0;
 
       for (let i = POOLS.xp.active.length - 1; i >= 0; i--) {
         const g = POOLS.xp.active[i];
