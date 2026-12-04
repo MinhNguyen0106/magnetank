@@ -10963,11 +10963,7 @@
       renderMinimap();
     }
 
-    let lastMinimapTs = 0;
     function renderMinimap() {
-      const now = performance.now();
-      if (now - lastMinimapTs < 85) return;
-      lastMinimapTs = now;
       const w = 112, h = 112, sc = w / CONFIG.ARENA;
       miniCtx.fillStyle = '#070b14';
       miniCtx.fillRect(0, 0, w, h);
@@ -11040,11 +11036,17 @@
         miniCtx.lineWidth = 2;
         miniCtx.beginPath(); miniCtx.arc(GAME.supplyPod.x * sc, GAME.supplyPod.y * sc, 4.8, 0, Math.PI * 2); miniCtx.stroke();
       }
-      // Bot (chấm đỏ; Nemesis chấm cam nổi bật)
+      // Bot (chấm đỏ; Nemesis chấm cam; Top #1 viền vàng nổi bật)
       for (let i = 0; i < GAME.bots.length; i++) {
         const bt = GAME.bots[i];
-        miniCtx.fillStyle = bt.isNemesis ? '#f97316' : '#f43f5e';
-        miniCtx.beginPath(); miniCtx.arc(bt.x * sc, bt.y * sc, bt.isNemesis ? 4.2 : 2.8, 0, Math.PI * 2); miniCtx.fill();
+        const isKing = GAME.mode === 'arena' && bt.id === GAME.kingTankId;
+        miniCtx.fillStyle = isKing ? '#fde047' : (bt.isNemesis ? '#f97316' : '#f43f5e');
+        miniCtx.beginPath(); miniCtx.arc(bt.x * sc, bt.y * sc, isKing ? 4.4 : (bt.isNemesis ? 3.8 : 2.5), 0, Math.PI * 2); miniCtx.fill();
+        if (isKing) {
+          miniCtx.strokeStyle = '#facc15';
+          miniCtx.lineWidth = 1.4;
+          miniCtx.beginPath(); miniCtx.arc(bt.x * sc, bt.y * sc, 6.2, 0, Math.PI * 2); miniCtx.stroke();
+        }
       }
       // Người chơi (chấm xanh)
       miniCtx.fillStyle = '#22c55e';
