@@ -340,8 +340,8 @@
     }
 
     #minimapCanvas {
-      width: 112px;
-      height: 112px;
+      width: 140px;
+      height: 140px;
       border-radius: 8px;
       background: rgba(7, 11, 20, 0.9);
       border: 1px solid rgba(56, 189, 248, 0.3);
@@ -1513,6 +1513,32 @@
       font-size: 11.5px;
     }
 
+    /* Bảng thông báo hạ gục nhỏ (Arena Kill Feed) */
+    .kill-feed {
+      position: fixed;
+      top: 108px;
+      left: 14px;
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-width: 270px;
+    }
+    .kill-feed-item {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      border-left: 3px solid #38bdf8;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      backdrop-filter: blur(6px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     /* Modal Rương Báu Boss (Lucky Chest) */
     .chest-box {
       width: 100%;
@@ -2678,10 +2704,20 @@
       <span id="envEventTimer" class="env-timer">15s</span>
     </div>
 
+    <!-- Thẻ tiến trình giữ Top 1 Vô Địch Arena -->
+    <div id="kingProgressPill" class="env-event-pill hidden" style="top:104px;border-color:#fde047;color:#fef08a;">
+      <span>👑</span>
+      <span id="kingProgressTitle">CHAMPION PROGRESS</span>
+      <span id="kingProgressTimer" class="env-timer">0/45s</span>
+    </div>
+
+    <!-- Bảng thông báo hạ gục (Kill Feed) -->
+    <div id="killFeed" class="kill-feed"></div>
+
     <div class="hud-bottom">
       <div id="desktopHintText" class="glass desktop-hint">WASD / Arrows to move • Magnetize drops to auto-merge 3★ • Defeat mobs & rivals for Heal Orbs!</div>
       <div class="glass minimap-wrap">
-        <canvas id="minimapCanvas" width="112" height="112"></canvas>
+        <canvas id="minimapCanvas" width="140" height="140"></canvas>
       </div>
     </div>
   </div>
@@ -5217,6 +5253,7 @@
       envHazards: [],           // Vòng cảnh báo sét đánh / thiên thạch rơi trên mặt đất
       envCyclones: [],          // Lốc xoáy Ion di chuyển trên bản đồ
       envWeatherFlakes: [],     // Hạt thời tiết trên màn hình (tuyết / tia bão)
+      killFeed: [],             // Thông báo hạ gục gần đây trong Arena
       botKills: 0,
       bossKills: 0,
       mobKills: 0,
@@ -5257,12 +5294,12 @@
       },
 
       getWeaponBuyPrice(tier = 1) {
-        const base = Math.round(24 * Math.pow(1.16, this.shopPurchases));
+        const base = Math.round(16 * Math.pow(1.16, this.shopPurchases));
         return tier === 2 ? Math.round(base * 2.3) : base;
       },
 
       getWeaponSellPrice(tier = 1) {
-        const base = Math.round(24 * Math.pow(1.16, Math.max(0, this.shopPurchases - 1)));
+        const base = Math.round(16 * Math.pow(1.16, Math.max(0, this.shopPurchases - 1)));
         if (tier >= 4) return Math.max(120, Math.round(base * 4.0));
         if (tier === 3) return Math.max(60, Math.round(base * 2.0));
         if (tier === 2) return Math.max(26, Math.round(base * 1.1));
@@ -5286,10 +5323,11 @@
           const type = WEAPON_KEYS[Math.floor(Math.random() * WEAPON_KEYS.length)];
           const tier = (allowTier2 && Math.random() < (isMystery ? 0.3 : 0.2)) ? 2 : 1;
           const rawCost = this.getWeaponBuyPrice(tier);
-          const cost = isMystery ? Math.max(10, Math.round(rawCost * 0.75)) : rawCost;
+          const isFreeFirst = (this.mode === 'arena' && this.shopPurchases === 0 && i === 0 && tier === 1);
+          const cost = isFreeFirst ? 0 : (isMystery ? Math.max(8, Math.round(rawCost * 0.75)) : rawCost);
           this.multishopPods.push({
             x: px, y: py, type, tier, isMystery, cost,
-            life: 32, pulse: i * 1.4, warnCd: 0
+            life: 45, pulse: i * 1.4, warnCd: 0
           });
         }
         spawnText(p.x, p.y - p.coreR - 30, L('🏪 3 HOLOGRAM PODS SPAWNED — DRIVE IN TO PICK!', '🏪 3 BỆ HOLOGRAM ĐÃ MỌC — LÁI XE CHẠM ĐỂ CHỌN!'), '#38bdf8', 16);
@@ -5424,7 +5462,12 @@
         this.envHazards = [];
         this.envCyclones = [];
         this.envWeatherFlakes = [];
+        this.killFeed = [];
         if (ui.envEventPill) ui.envEventPill.classList.add('hidden');
+        const kfEl = document.getElementById('killFeed');
+        if (kfEl) kfEl.innerHTML = '';
+        const kpEl = document.getElementById('kingProgressPill');
+        if (kpEl) kpEl.classList.add('hidden');
         const pc = CONFIG.ARENA / 2;
         const pushWallBar = (wx, wy, w, h, rot) => {
           this.pillars.push({
@@ -5667,12 +5710,10 @@
             const customName = (i === 1 && nemesisName) ? nemesisName : null;
             this.spawnBot(customName, isApexBot, i, tierLvl);
           }
-          // Rải sẵn 110 Cục Tài Nguyên đa kích thước & màu sắc khắp bản đồ Arena
-          for (let i = 0; i < 110; i++) {
-            const ang = Math.random() * Math.PI * 2;
-            const dist = 300 + Math.random() * (CONFIG.ARENA * 0.46);
-            const bx = Math.max(120, Math.min(CONFIG.ARENA - 120, c + Math.cos(ang) * dist));
-            const by = Math.max(120, Math.min(CONFIG.ARENA - 120, c + Math.sin(ang) * dist));
+          // Rải sẵn 220 Cục Tài Nguyên đa kích thước & màu sắc khắp bản đồ Arena
+          for (let i = 0; i < 220; i++) {
+            const bx = 120 + Math.random() * (CONFIG.ARENA - 240);
+            const by = 120 + Math.random() * (CONFIG.ARENA - 240);
             this.spawnMob(false, null, bx, by);
           }
         }
@@ -5728,7 +5769,20 @@
         if (forcedLevel !== null) {
           lvl = Math.max(1, Math.min(CONFIG.MAX_PLAYER_LEVEL, forcedLevel));
         } else if (isApex) {
-          lvl = Math.min(CONFIG.MAX_PLAYER_LEVEL, Math.max(baseLvl, 16));
+          lvl = Math.min(CONFIG.MAX_PLAYER_LEVEL, Math.max(baseLvl, 17));
+        } else if (this.mode === 'arena') {
+          // Giữ vững bậc thang sức mạnh khi Bot hồi sinh trong Arena
+          const highBots = this.bots.filter((b) => b.level >= 13).length;
+          const roll = Math.random();
+          if (highBots < 4 && roll < 0.22) {
+            lvl = 13 + Math.floor(Math.random() * 5);
+          } else if (roll < 0.50) {
+            lvl = 7 + Math.floor(Math.random() * 6);
+          } else if (roll < 0.80) {
+            lvl = 3 + Math.floor(Math.random() * 4);
+          } else {
+            lvl = 1 + Math.floor(Math.random() * 2);
+          }
         } else if (earlyGame) {
           lvl = isNemesis ? 2 : (Math.random() < 0.55 ? 1 : 2);
         } else if (isNemesis || (!hasHigherKing && baseLvl < CONFIG.MAX_PLAYER_LEVEL && Math.random() < 0.45)) {
@@ -5788,11 +5842,16 @@
         const p = this.player;
         const a = Math.random() * Math.PI * 2;
         const spawnCenterBoss = (this.mode === 'arena' && isBoss && nearX === null);
+        const spawnArenaBlockAnywhere = (this.mode === 'arena' && !isBoss && !forcedKind && nearX === null && Math.random() < 0.75);
         const d = spawnCenterBoss ? (80 + Math.random() * 140) : (nearX !== null ? (80 + Math.random() * 60) : (560 + Math.random() * 220));
         const cx = spawnCenterBoss ? (CONFIG.ARENA / 2) : (nearX !== null ? nearX : p.x);
         const cy = spawnCenterBoss ? (CONFIG.ARENA / 2) : (nearY !== null ? nearY : p.y);
-        const x = Math.max(70, Math.min(CONFIG.ARENA - 70, cx + Math.cos(a) * d));
-        const y = Math.max(70, Math.min(CONFIG.ARENA - 70, cy + Math.sin(a) * d));
+        const x = spawnArenaBlockAnywhere
+          ? (120 + Math.random() * (CONFIG.ARENA - 240))
+          : Math.max(70, Math.min(CONFIG.ARENA - 70, cx + Math.cos(a) * d));
+        const y = spawnArenaBlockAnywhere
+          ? (120 + Math.random() * (CONFIG.ARENA - 240))
+          : Math.max(70, Math.min(CONFIG.ARENA - 70, cy + Math.sin(a) * d));
 
         // Trong chế độ ARENA: thay quái thường bằng các Cục Tài Nguyên đa kích thước & màu sắc
         if (this.mode === 'arena' && !isBoss && !forcedKind) {
@@ -6181,6 +6240,12 @@
       }
     }
 
+    function pushKillFeed(txt, col = '#38bdf8') {
+      if (GAME.mode !== 'arena') return;
+      GAME.killFeed.unshift({ txt, col, life: 5.5 });
+      if (GAME.killFeed.length > 3) GAME.killFeed.length = 3;
+    }
+
     function maybeDropHealOrb(x, y, entity, isBot = false) {
       let healCount = 0;
       for (let i = 0; i < GAME.pickups.length; i++) {
@@ -6191,6 +6256,11 @@
       let chance = 0;
       if (isBot) {
         chance = entity.isNemesis ? 1.0 : 0.35;
+      } else if (entity.isBlock) {
+        if (entity.r >= 50) chance = 0.65;
+        else if (entity.r >= 38) chance = 0.28;
+        else if (entity.r >= 28) chance = 0.08;
+        else chance = 0.02;
       } else if (entity.isBoss || entity.isPvEBoss) {
         chance = 1.0;
       } else if (entity.isElite) {
@@ -6370,6 +6440,16 @@
           }
         }
         if (killerTank.mut.domino > 0) spawnDominoBullets(bot.x, bot.y, killerTank);
+      }
+      if (GAME.mode === 'arena' && (wasKing || bot.isApex || bot.level >= 8 || (killerTank && killerTank.isPlayer))) {
+        const kName = killerTank ? killerTank.name : L('Arena Hazard', 'Thiên Tai');
+        if (wasKing) {
+          pushKillFeed(`👑 ${kName} ${L('dethroned', 'lật đổ')} ${bot.name}!`, '#fde047');
+        } else if (bot.isApex) {
+          pushKillFeed(`⚔️ ${kName} ${L('defeated', 'hạ gục')} ${bot.name}`, '#f43f5e');
+        } else {
+          pushKillFeed(`💥 ${kName} ➔ ${bot.name} (Lv.${bot.level})`, killerTank && killerTank.isPlayer ? '#4ade80' : '#fb7185');
+        }
       }
 
       const last = GAME.bots.pop();
@@ -6990,7 +7070,12 @@
       const techDmgMult = tank.isPlayer ? (1 + (TECH_STATE.levels.dmg || 0) * 0.06) : 1;
       const heMult = 1 + (tank.mut.hefuel || 0) * 0.15;
 
-      // Kỹ năng Lõi Tái Tạo: hồi máu liên tục theo giây
+      // Kỹ năng Lõi Tái Tạo: hồi máu liên tục theo giây + Hồi máu ngoài giao tranh (Arena)
+      if (tank.hitFlash > 0) tank.outOfCombatTimer = 0;
+      else tank.outOfCombatTimer = (tank.outOfCombatTimer || 0) + dt;
+      if (GAME.mode === 'arena' && tank.outOfCombatTimer >= 6.5 && tank.hp > 0 && tank.hp < tank.maxHp) {
+        tank.hp = Math.min(tank.maxHp, tank.hp + tank.maxHp * 0.025 * dt);
+      }
       if (tank.mut.regen > 0 && tank.hp > 0 && tank.hp < tank.maxHp) {
         tank.hp = Math.min(tank.maxHp, tank.hp + tank.maxHp * (0.015 * tank.mut.regen) * dt);
       }
@@ -7993,7 +8078,7 @@
       const p = GAME.player;
       GAME.time += dt;
       if (GAME.mode === 'arena') {
-        GAME.wave = 1 + Math.floor(GAME.time / 28);
+        GAME.wave = Math.min(12, 1 + Math.floor(GAME.time / 35));
         GAME.shopArenaRollReset -= dt;
         if (GAME.shopArenaRollReset <= 0) {
           GAME.shopArenaRollReset = 30;
@@ -8028,13 +8113,13 @@
             if (!p.boostTimer || p.boostTimer < 0.4) {
               spawnText(p.x, p.y - p.coreR - 22, '⚡ MAG BOOST!', '#22d3ee', 13);
             }
-            p.boostTimer = 1.8;
+            p.boostTimer = 2.5;
           }
         }
       }
       const techSpdMult = 1 + (TECH_STATE.levels.spd || 0) * 0.05;
       const chassisSpdMult = CHASSIS_STATE.getCurrent().spdMult || 1;
-      const boostMult = (p.boostTimer > 0) ? 1.45 : 1;
+      const boostMult = (p.boostTimer > 0) ? 1.65 : 1;
       const pEnv = getEnvModifiers(p.x, p.y);
       const pSpd = CONFIG.BASE_SPEED * (1 + p.mut.magnet * 0.12) * techSpdMult * chassisSpdMult * boostMult * pEnv.speedMult;
       if (p.dashTimer > 0) {
@@ -8092,9 +8177,9 @@
       } else {
         // Chế độ Đấu trường Bot & Cục Tài Nguyên (Map 5x)
         GAME.spawnMobTimer -= dt;
-        if (GAME.spawnMobTimer <= 0 && GAME.mobs.length < 155) {
+        if (GAME.spawnMobTimer <= 0 && GAME.mobs.length < 280) {
           GAME.spawnMob(false);
-          GAME.spawnMobTimer = 0.25;
+          GAME.spawnMobTimer = 0.16;
         }
         GAME.bossTimer -= dt;
         if (GAME.bossTimer <= 0) {
@@ -8167,8 +8252,8 @@
         }
       }
 
-      // 2c. Đợt Vây Quái (Swarm Ring / Stampede) & Vật phẩm đặc biệt (Siêu Nam Châm / Bom)
-      if ((GAME.mode === 'pve' && GAME.wave >= 3 && GAME.wave % 5 !== 0) || (GAME.mode === 'arena' && GAME.time > 45)) {
+      // 2c. Đợt Vây Quái (Swarm Ring chỉ dành cho PvE) & Vật phẩm đặc biệt (Siêu Nam Châm / Bom)
+      if (GAME.mode === 'pve' && GAME.wave >= 3 && GAME.wave % 5 !== 0) {
         GAME.swarmTimer -= dt;
         if (GAME.swarmTimer <= 0) {
           GAME.swarmTimer = 48;
@@ -10901,7 +10986,7 @@
             ctx.fillStyle = `rgba(253, 224, 71, ${alpha})`;
             ctx.font = '800 10px "Segoe UI", sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(`👑 ${king.name}`, ix, iy + 20);
+            ctx.fillText(`👑 ${king.name} • ${Math.round(dist / 10)}m`, ix, iy + 20);
           }
         }
       }
@@ -10964,7 +11049,7 @@
     }
 
     function renderMinimap() {
-      const w = 112, h = 112, sc = w / CONFIG.ARENA;
+      const w = 140, h = 140, sc = w / CONFIG.ARENA;
       miniCtx.fillStyle = '#070b14';
       miniCtx.fillRect(0, 0, w, h);
 
@@ -11086,6 +11171,26 @@
         } else {
           ui.envEventPill.classList.add('hidden');
         }
+      }
+      const kpEl = document.getElementById('kingProgressPill');
+      if (kpEl) {
+        if (GAME.mode === 'arena' && GAME.playerBounty && p.level >= 15 && !GAME.arenaChampionClaimed) {
+          kpEl.classList.remove('hidden');
+          document.getElementById('kingProgressTitle').textContent = L('HOLD #1 FOR CHAMPION', 'GIỮ TOP 1 VÔ ĐỊCH');
+          document.getElementById('kingProgressTimer').textContent = `${Math.floor(GAME.arenaKingTime)}/45s`;
+        } else {
+          kpEl.classList.add('hidden');
+        }
+      }
+      const kfEl = document.getElementById('killFeed');
+      if (kfEl) {
+        for (let i = GAME.killFeed.length - 1; i >= 0; i--) {
+          GAME.killFeed[i].life -= 0.09;
+          if (GAME.killFeed[i].life <= 0) GAME.killFeed.splice(i, 1);
+        }
+        kfEl.innerHTML = GAME.killFeed.map((item) =>
+          `<div class="kill-feed-item" style="border-left-color:${item.col};opacity:${Math.min(1, item.life * 0.6)};">${item.txt}</div>`
+        ).join('');
       }
       ui.hudLevel.textContent = p.level;
       if (p.level >= CONFIG.MAX_PLAYER_LEVEL) {
