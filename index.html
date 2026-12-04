@@ -5201,6 +5201,8 @@
       pillars: [],
       boostPads: [],
       envZones: [],             // Vùng địa hình tự nhiên: 'mud' (Bãi bùn từ), 'nebula' (Sương mù Ion), 'crystal' (Mỏ tinh thể)
+      mapRegions: [],           // Mảng nền địa hình lớn phủ toàn bản đồ (đồng bằng, hẻm đá, thung lũng)
+      mapDecor: [],             // Chi tiết cảnh quan hoạt hình rải khắp bản đồ (hố thiên thạch, vết nứt, bụi cỏ, đá cuội, bánh răng)
       ambientDust: [],          // Hạt bụi năng lượng trôi nổi trong không gian đấu trường
       naturalEvent: null,       // null | 'magnetic_storm' | 'meteor_shower' | 'ion_cyclone' | 'cryo_freeze'
       naturalEventTimer: 0,     // Thời gian còn lại của sự kiện tự nhiên
@@ -5406,6 +5408,8 @@
         this.pillars = [];
         this.boostPads = [];
         this.envZones = [];
+        this.mapRegions = [];
+        this.mapDecor = [];
         this.ambientDust = [];
         this.naturalEvent = null;
         this.naturalEventTimer = 0;
@@ -5522,6 +5526,44 @@
             r: 1.4 + Math.random() * 2.4,
             alpha: 0.18 + Math.random() * 0.35,
             hue: Math.random() < 0.5 ? '#38bdf8' : (Math.random() < 0.5 ? '#a78bfa' : '#34d399')
+          });
+        }
+        // Sinh các mảng địa hình lớn phủ khắp bản đồ (Full-Map Cartoon Terrain Regions)
+        const regionTypes = ['canyon', 'moss', 'basin', 'crater_plain'];
+        const regCount = this.mode === 'arena' ? 22 : 9;
+        for (let i = 0; i < regCount; i++) {
+          const rType = regionTypes[i % regionTypes.length];
+          const rx = 180 + Math.random() * (CONFIG.ARENA - 360);
+          const ry = 180 + Math.random() * (CONFIG.ARENA - 360);
+          const rr = (this.mode === 'arena' ? 460 : 260) + Math.random() * (this.mode === 'arena' ? 380 : 180);
+          const lobes = [];
+          for (let l = 0; l < 12; l++) lobes.push(0.78 + Math.sin(l * 1.9 + i) * 0.12 + Math.random() * 0.14);
+          this.mapRegions.push({
+            x: rx, y: ry, r: rr, type: rType,
+            rot: Math.random() * Math.PI * 2,
+            lobes
+          });
+        }
+        // Sinh chi tiết cảnh quan hoạt hình rải toàn map (đá cuội, vết nứt, hố nhỏ, bụi cỏ, mầm tinh thể, bánh răng)
+        const decorTypes = ['pebbles', 'crack', 'crater', 'tuft', 'sprout', 'gear'];
+        const decorCount = this.mode === 'arena' ? 280 : 95;
+        for (let i = 0; i < decorCount; i++) {
+          const dType = decorTypes[i % decorTypes.length];
+          const dx = 90 + Math.random() * (CONFIG.ARENA - 180);
+          const dy = 90 + Math.random() * (CONFIG.ARENA - 180);
+          let tone = 'slate';
+          for (let z = 0; z < this.envZones.length; z++) {
+            const ez = this.envZones[z];
+            if ((dx - ez.x) ** 2 + (dy - ez.y) ** 2 <= (ez.r * 1.35) ** 2) {
+              tone = ez.type;
+              break;
+            }
+          }
+          this.mapDecor.push({
+            x: dx, y: dy, type: dType, tone,
+            s: 0.7 + Math.random() * 0.75,
+            rot: Math.random() * Math.PI * 2,
+            seed: Math.random() * 10
           });
         }
         this.pendingChestTier = 0;
@@ -9675,29 +9717,182 @@
       ctx.scale(cam.zoom, cam.zoom);
       ctx.translate(-cam.x, -cam.y);
 
-      // Lưới tọa độ
+      // Lưới tọa độ & Nền Địa Hình Toàn Bản Đồ
       const hw = (viewW / 2) / cam.zoom + 120, hh = (viewH / 2) / cam.zoom + 120;
       const vx0 = cam.x - hw, vx1 = cam.x + hw;
       const vy0 = cam.y - hh, vy1 = cam.y + hh;
+
+      // Nền đất đấu trường (phân biệt rõ vùng trong sân và vực tối ngoài sân)
+      const ax0 = Math.max(0, vx0), ax1 = Math.min(CONFIG.ARENA, vx1);
+      const ay0 = Math.max(0, vy0), ay1 = Math.min(CONFIG.ARENA, vy1);
+      if (ax1 > ax0 && ay1 > ay0) {
+        ctx.fillStyle = '#0e1726';
+        ctx.fillRect(ax0, ay0, ax1 - ax0, ay1 - ay0);
+      }
+
+      // Mảng địa hình lớn phủ khắp bản đồ (Đồng bằng, Hẻm đá, Thung lũng Ion, Bãi rêu)
+      if (GAME.mapRegions && GAME.mapRegions.length) {
+        for (let i = 0; i < GAME.mapRegions.length; i++) {
+          const rg = GAME.mapRegions[i];
+          if (rg.x + rg.r < vx0 || rg.x - rg.r > vx1 || rg.y + rg.r < vy0 || rg.y - rg.r > vy1) continue;
+          ctx.save();
+          ctx.translate(rg.x, rg.y);
+          if (rg.type === 'canyon') {
+            ctx.fillStyle = '#1b1924';
+            drawOrganicBlob(ctx, rg.r, rg.lobes, rg.rot);
+            ctx.fill();
+            ctx.strokeStyle = '#090d16'; ctx.lineWidth = 4; ctx.stroke();
+            ctx.fillStyle = '#25202e';
+            drawOrganicBlob(ctx, rg.r * 0.62, rg.lobes, rg.rot + 0.3);
+            ctx.fill();
+          } else if (rg.type === 'moss') {
+            ctx.fillStyle = '#0d2426';
+            drawOrganicBlob(ctx, rg.r, rg.lobes, rg.rot);
+            ctx.fill();
+            ctx.strokeStyle = '#071618'; ctx.lineWidth = 4; ctx.stroke();
+            ctx.fillStyle = '#123133';
+            drawOrganicBlob(ctx, rg.r * 0.6, rg.lobes, rg.rot + 0.25);
+            ctx.fill();
+          } else if (rg.type === 'basin') {
+            ctx.fillStyle = '#141b30';
+            drawOrganicBlob(ctx, rg.r, rg.lobes, rg.rot);
+            ctx.fill();
+            ctx.strokeStyle = '#090e1d'; ctx.lineWidth = 4; ctx.stroke();
+            ctx.fillStyle = '#1b2440';
+            drawOrganicBlob(ctx, rg.r * 0.58, rg.lobes, rg.rot + 0.4);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = '#171f2e';
+            drawOrganicBlob(ctx, rg.r, rg.lobes, rg.rot);
+            ctx.fill();
+            ctx.strokeStyle = '#0b101b'; ctx.lineWidth = 3.5; ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      // Mạch đường chiến thuật nối tâm bản đồ ra các hướng (tạo điểm tựa định hướng)
+      {
+        const pc = CONFIG.ARENA / 2;
+        const dirs = GAME.mode === 'arena' ? 8 : 4;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+        ctx.lineWidth = 26;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let d = 0; d < dirs; d++) {
+          const a = (d / dirs) * Math.PI * 2;
+          ctx.moveTo(pc + Math.cos(a) * 140, pc + Math.sin(a) * 140);
+          ctx.lineTo(pc + Math.cos(a) * (pc - 160), pc + Math.sin(a) * (pc - 160));
+        }
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([18, 16]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Vòng quảng trường trung tâm
+        if (pc + 220 > vx0 && pc - 220 < vx1 && pc + 220 > vy0 && pc - 220 < vy1) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(pc, pc, 175, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(pc, pc, 120, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       if (GFX_SETTINGS.menuDemo) {
         const x0 = Math.max(0, Math.floor(vx0 / CONFIG.GRID) * CONFIG.GRID);
         const x1 = Math.min(CONFIG.ARENA, Math.ceil(vx1 / CONFIG.GRID) * CONFIG.GRID);
         const y0 = Math.max(0, Math.floor(vy0 / CONFIG.GRID) * CONFIG.GRID);
         const y1 = Math.min(CONFIG.ARENA, Math.ceil(vy1 / CONFIG.GRID) * CONFIG.GRID);
 
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.055)';
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
         for (let x = x0; x <= x1; x += CONFIG.GRID) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
         for (let y = y0; y <= y1; y += CONFIG.GRID) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
         ctx.stroke();
       }
 
-      // Tường bo phát sáng
-      ctx.strokeStyle = 'rgba(244, 63, 94, 0.22)'; ctx.lineWidth = 20;
+      // Chi tiết cảnh quan hoạt hình rải khắp bản đồ (đá cuội, vết nứt, hố thiên thạch, bụi cỏ, mầm tinh thể, bánh răng)
+      if (GAME.mapDecor && GAME.mapDecor.length) {
+        for (let i = 0; i < GAME.mapDecor.length; i++) {
+          const dc = GAME.mapDecor[i];
+          if (dc.x + 40 < vx0 || dc.x - 40 > vx1 || dc.y + 40 < vy0 || dc.y - 40 > vy1) continue;
+          ctx.save();
+          ctx.translate(dc.x, dc.y);
+          ctx.scale(dc.s, dc.s);
+          if (dc.type === 'crater') {
+            ctx.fillStyle = 'rgba(7, 11, 20, 0.55)';
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.ellipse(0, 0, 22, 16, dc.rot, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.ellipse(2, 2, 17, 11, dc.rot, 0.2, Math.PI * 1.1); ctx.stroke();
+          } else if (dc.type === 'crack') {
+            ctx.rotate(dc.rot);
+            ctx.strokeStyle = '#070b14';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-18, -4); ctx.lineTo(-4, 2); ctx.lineTo(8, -5); ctx.lineTo(20, 3);
+            ctx.moveTo(-4, 2); ctx.lineTo(-9, 14);
+            ctx.moveTo(8, -5); ctx.lineTo(13, -15);
+            ctx.stroke();
+          } else if (dc.type === 'pebbles') {
+            ctx.rotate(dc.rot);
+            const pCol = dc.tone === 'mud' ? '#57534e' : (dc.tone === 'crystal' ? '#334155' : '#475569');
+            const pHi = dc.tone === 'mud' ? '#78716c' : '#64748b';
+            ctx.strokeStyle = '#090d16'; ctx.lineWidth = 2;
+            ctx.fillStyle = pCol;
+            ctx.beginPath(); ctx.ellipse(-6, 3, 8, 6, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(7, -2, 6, 4.5, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(2, 7, 4.5, 3.5, 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = pHi;
+            ctx.beginPath(); ctx.ellipse(-7.5, 1.5, 3.5, 2, 0.2, 0, Math.PI * 2); ctx.fill();
+          } else if (dc.type === 'tuft') {
+            const bladeCol = dc.tone === 'mud' ? '#a16207' : (dc.tone === 'nebula' ? '#8b5cf6' : '#10b981');
+            ctx.fillStyle = bladeCol;
+            ctx.strokeStyle = '#052e16';
+            ctx.lineWidth = 1.8;
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-8, 4); ctx.quadraticCurveTo(-12, -10, -14, -13); ctx.quadraticCurveTo(-6, -6, -3, 2);
+            ctx.quadraticCurveTo(0, -14, 1, -17); ctx.quadraticCurveTo(4, -6, 5, 2);
+            ctx.quadraticCurveTo(10, -9, 13, -12); ctx.quadraticCurveTo(11, -3, 8, 4);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+          } else if (dc.type === 'sprout') {
+            const cLit = dc.tone === 'nebula' ? '#c4b5fd' : (dc.tone === 'mud' ? '#fcd34d' : '#6ee7b7');
+            const cDark = dc.tone === 'nebula' ? '#7c3aed' : (dc.tone === 'mud' ? '#d97706' : '#059669');
+            drawCartoonCrystal(ctx, -4, 2, 11, 5, -0.25, cLit, cDark);
+            drawCartoonCrystal(ctx, 4, 3, 8, 4, 0.3, cLit, cDark);
+          } else {
+            // Bánh răng phế liệu hoạt hình nằm nửa dưới đất
+            ctx.rotate(dc.rot);
+            ctx.fillStyle = '#475569';
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 2;
+            drawPoly(ctx, 0, 0, 10, 6, 0);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#0e1726';
+            ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      // Tường bo phát sáng kiểu hàng rào năng lượng hoạt hình
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.24)'; ctx.lineWidth = 22;
       ctx.strokeRect(0, 0, CONFIG.ARENA, CONFIG.ARENA);
-      ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 4;
+      ctx.strokeStyle = '#090d16'; ctx.lineWidth = 8;
       ctx.strokeRect(0, 0, CONFIG.ARENA, CONFIG.ARENA);
+      ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 3.5;
+      ctx.setLineDash([28, 16]);
+      ctx.strokeRect(0, 0, CONFIG.ARENA, CONFIG.ARENA);
+      ctx.setLineDash([]);
 
       // Bụi năng lượng môi trường (Ambient Dust)
       if (GAME.ambientDust && GAME.ambientDust.length && GFX_SETTINGS.particles !== 'low') {
