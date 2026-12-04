@@ -3340,14 +3340,18 @@
       MAX_PLAYER_LEVEL: 20,
       XP_MAGNET: 175,
       MOD_MAGNET: 140,
-      BOT_TARGET_COUNT: 14,
+      BOT_TARGET_COUNT: 36,
       BOSS_INTERVAL: 90,
       HEAL_ORB_PERCENT: 0.22,    // Hồi 22% máu tối đa (tối thiểu +25 HP) khi nhặt cục máu rơi từ quái/bot
       HEAL_ORB_MAX_ACTIVE: 12,   // Tối đa 12 cục hồi máu trên sân cùng lúc
       BOT_NAMES: [
         'SawSlayer', 'ProTank', 'MeowTank', 'MagnetKing',
         'MissileStorm', 'Overdrive', 'CyberFox', 'IronPirate', 'Destroyer',
-        'NovaCore', 'ApexStriker', 'LaserAce', 'ShadowGear', 'TitanHull', 'SniperX'
+        'NovaCore', 'ApexStriker', 'LaserAce', 'ShadowGear', 'TitanHull', 'SniperX',
+        'VoltViper', 'PlasmaWolf', 'NeonKnight', 'SteelBrawler', 'IonDrifter',
+        'TurboRex', 'FluxHunter', 'MagnaBot', 'OmegaTank', 'BlitzCore',
+        'QuantumX', 'VortexKid', 'CobaltFury', 'HyperCannon', 'ArcRanger',
+        'RogueDrone', 'PulseRider', 'ChromeFang', 'ZeroGravity', 'AstroTank', 'MeteorAce'
       ]
     };
 
@@ -5643,7 +5647,7 @@
           }
           const nemesisName = localStorage.getItem('magnetank_nemesis') || '';
           for (let i = 0; i < CONFIG.BOT_TARGET_COUNT; i++) {
-            this.spawnBot(i === 0 && nemesisName ? nemesisName : null);
+            this.spawnBot(i === 0 && nemesisName ? nemesisName : null, false, i);
           }
           // Rải sẵn 110 Cục Tài Nguyên đa kích thước & màu sắc khắp bản đồ Arena
           for (let i = 0; i < 110; i++) {
@@ -5664,15 +5668,39 @@
         });
       },
 
-      spawnBot(forceNemesisName = null, forceApex = false) {
+      spawnBot(forceNemesisName = null, forceApex = false, forcedSector = -1) {
         const isNemesis = Boolean(forceNemesisName);
         const baseLvl = this.player ? this.player.level : 1;
         const isApex = forceApex || (this.playerBounty && baseLvl >= 12 && !isNemesis && Math.random() < 0.35);
         const name = forceNemesisName || (isApex ? `⚔️ ${CONFIG.BOT_NAMES[Math.floor(Math.random() * CONFIG.BOT_NAMES.length)]}` : CONFIG.BOT_NAMES[Math.floor(Math.random() * CONFIG.BOT_NAMES.length)]);
-        let bx, by;
+
+        // Chia bản đồ thành lưới 6x6 (36 vùng) để phân bổ bot đều khắp mọi khu vực
+        const gridN = 6;
+        const cellSize = (CONFIG.ARENA - 320) / gridN;
+        let sector = forcedSector;
+        if (sector < 0 || sector >= gridN * gridN) {
+          const counts = new Array(gridN * gridN).fill(0);
+          for (let i = 0; i < this.bots.length; i++) {
+            const b = this.bots[i];
+            const gx = Math.max(0, Math.min(gridN - 1, Math.floor((b.x - 160) / cellSize)));
+            const gy = Math.max(0, Math.min(gridN - 1, Math.floor((b.y - 160) / cellSize)));
+            counts[gy * gridN + gx]++;
+          }
+          let minC = Infinity;
+          const candidates = [];
+          for (let s = 0; s < counts.length; s++) {
+            if (counts[s] < minC) { minC = counts[s]; candidates.length = 0; candidates.push(s); }
+            else if (counts[s] === minC) candidates.push(s);
+          }
+          sector = candidates[Math.floor(Math.random() * candidates.length)];
+        }
+        const sx = sector % gridN;
+        const sy = Math.floor(sector / gridN);
+        let bx = 160 + (sx + 0.5) * cellSize;
+        let by = 160 + (sy + 0.5) * cellSize;
         for (let tries = 0; tries < 10; tries++) {
-          bx = 160 + Math.random() * (CONFIG.ARENA - 320);
-          by = 160 + Math.random() * (CONFIG.ARENA - 320);
+          bx = 160 + (sx + 0.12 + Math.random() * 0.76) * cellSize;
+          by = 160 + (sy + 0.12 + Math.random() * 0.76) * cellSize;
           if (!this.player || Math.hypot(bx - this.player.x, by - this.player.y) > 650) break;
         }
         const earlyGame = !isApex && (this.time < 15 || baseLvl <= 2);
@@ -5692,6 +5720,7 @@
           lvl = Math.max(1, Math.min(CONFIG.MAX_PLAYER_LEVEL, baseLvl + offset));
         }
         const bot = createTank(false, name, bx, by, lvl);
+        resolvePillarCollision(bot, bot.coreR + 10);
         bot.isNemesis = isNemesis;
         bot.isApex = isApex;
         if (isApex) {
