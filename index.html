@@ -6396,6 +6396,7 @@
         return;
       }
       tank.xp += amount;
+      let playerLeveledUp = false;
       while (tank.level < CONFIG.MAX_PLAYER_LEVEL && tank.xp >= tank.xpToNext) {
         tank.xp -= tank.xpToNext;
         tank.level++;
@@ -6405,6 +6406,7 @@
         rebuildTankFrame(tank);
 
         if (tank.isPlayer) {
+          playerLeveledUp = true;
           AUDIO.levelUp();
           spawnParticles(tank.x, tank.y, '#38bdf8', 24, 230, 4.5);
           GAME.pendingLevelUps++;
@@ -6414,6 +6416,9 @@
           // Bot cũng nhận Biến Dị khi lên cấp!
           grantRandomMutation(tank);
         }
+      }
+      if (playerLeveledUp) {
+        GAME.spawnMultishopPods();
       }
       if (tank.level >= CONFIG.MAX_PLAYER_LEVEL) {
         tank.xp = tank.xpToNext;
@@ -8179,14 +8184,7 @@
         GAME.spawnPickup(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, Math.random() < 0.55 ? 'magnet_all' : 'bomb');
       }
 
-      // 2d. Bộ 3 Bệ Hologram & Kén Tiếp Tế Quỹ Đạo (mua & nhận vũ khí trực tiếp trên sân)
-      if (GAME.mode === 'arena' && GAME.multishopPods.length === 0) {
-        GAME.multishopTimer -= dt;
-        if (GAME.multishopTimer <= 0) {
-          GAME.multishopTimer = 42;
-          GAME.spawnMultishopPods();
-        }
-      }
+      // 2d. Bộ 3 Bệ Hologram (mọc khi người chơi lên cấp) & Kén Tiếp Tế Quỹ Đạo
       if (GAME.multishopPods.length > 0) {
         let podsExpired = false;
         for (let i = 0; i < GAME.multishopPods.length; i++) {
