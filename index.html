@@ -5487,10 +5487,28 @@
           const zx = Math.max(220, Math.min(CONFIG.ARENA - 220, pc + Math.cos(ang) * dist));
           const zy = Math.max(220, Math.min(CONFIG.ARENA - 220, pc + Math.sin(ang) * dist));
           const zr = (this.mode === 'arena' ? 190 : 145) + Math.random() * 75;
+          const lobes = [];
+          for (let l = 0; l < 10; l++) {
+            lobes.push(0.84 + Math.sin(l * 2.1 + i) * 0.1 + Math.random() * 0.12);
+          }
+          const props = [];
+          const propCount = zType === 'crystal' ? 7 : (zType === 'mud' ? 8 : 7);
+          for (let pIdx = 0; pIdx < propCount; pIdx++) {
+            const pa = (pIdx / propCount) * Math.PI * 2 + Math.random() * 0.5;
+            const pd = zr * (0.22 + Math.random() * 0.56);
+            props.push({
+              x: Math.cos(pa) * pd,
+              y: Math.sin(pa) * pd,
+              s: 0.65 + Math.random() * 0.65,
+              ang: pa + (Math.random() - 0.5) * 0.8,
+              phase: Math.random() * Math.PI * 2
+            });
+          }
           this.envZones.push({
             x: zx, y: zy, r: zr, type: zType,
             rot: Math.random() * Math.PI * 2,
-            seed: Math.random() * 10
+            seed: Math.random() * 10,
+            lobes, props
           });
         }
         // Sinh bụi năng lượng môi trường (Ambient Dust Motes)
@@ -9580,6 +9598,69 @@
       }
     }
 
+    function drawOrganicBlob(c, r, lobes, rot = 0) {
+      const n = (lobes && lobes.length) ? lobes.length : 10;
+      c.beginPath();
+      for (let i = 0; i <= n; i++) {
+        const idx = i % n;
+        const a0 = rot + (idx / n) * Math.PI * 2;
+        const a1 = rot + (((idx + 1) % n) / n) * Math.PI * 2;
+        const r0 = r * (lobes ? lobes[idx] : 1);
+        const r1 = r * (lobes ? lobes[(idx + 1) % n] : 1);
+        const x0 = Math.cos(a0) * r0, y0 = Math.sin(a0) * r0;
+        const x1 = Math.cos(a1) * r1, y1 = Math.sin(a1) * r1;
+        const mx = (x0 + x1) * 0.5, my = (y0 + y1) * 0.5;
+        if (i === 0) c.moveTo(mx, my);
+        else c.quadraticCurveTo(x0, y0, mx, my);
+      }
+      c.closePath();
+    }
+
+    function drawCartoonCrystal(c, x, y, h, w, ang, colLit = '#6ee7b7', colDark = '#059669') {
+      c.save();
+      c.translate(x, y);
+      c.rotate(ang);
+      // Mặt tối bên phải
+      c.fillStyle = colDark;
+      c.beginPath();
+      c.moveTo(0, -h);
+      c.lineTo(w * 0.65, -h * 0.25);
+      c.lineTo(w * 0.45, h * 0.3);
+      c.lineTo(0, h * 0.35);
+      c.closePath();
+      c.fill();
+      // Mặt sáng bên trái
+      c.fillStyle = colLit;
+      c.beginPath();
+      c.moveTo(0, -h);
+      c.lineTo(-w * 0.65, -h * 0.25);
+      c.lineTo(-w * 0.45, h * 0.3);
+      c.lineTo(0, h * 0.35);
+      c.closePath();
+      c.fill();
+      // Viền hoạt hình đậm
+      c.strokeStyle = '#042f2e';
+      c.lineWidth = 2.4;
+      c.lineJoin = 'round';
+      c.beginPath();
+      c.moveTo(0, -h);
+      c.lineTo(w * 0.65, -h * 0.25);
+      c.lineTo(w * 0.45, h * 0.3);
+      c.lineTo(0, h * 0.35);
+      c.lineTo(-w * 0.45, h * 0.3);
+      c.lineTo(-w * 0.65, -h * 0.25);
+      c.closePath();
+      c.stroke();
+      // Vệt sáng bóng (specular highlight)
+      c.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(-w * 0.22, -h * 0.58);
+      c.lineTo(-w * 0.34, -h * 0.16);
+      c.stroke();
+      c.restore();
+    }
+
     function renderGame() {
       ctx.fillStyle = '#070b14';
       ctx.fillRect(0, 0, viewW, viewH);
@@ -9630,41 +9711,124 @@
         ctx.globalAlpha = 1;
       }
 
-      // Vùng Địa Hình Tự Nhiên (Bùn Từ Tính, Sương Mù Ion, Mỏ Tinh Thể)
+      // Vùng Địa Hình Tự Nhiên (Phong cách hoạt hình cel-shaded sống động)
       if (GAME.envZones && GAME.envZones.length) {
         for (let i = 0; i < GAME.envZones.length; i++) {
           const z = GAME.envZones[i];
-          if (z.x + z.r < vx0 || z.x - z.r > vx1 || z.y + z.r < vy0 || z.y - z.r > vy1) continue;
-          const pulse = 0.85 + Math.sin(GAME.time * 2.5 + z.seed) * 0.15;
+          if (z.x + z.r + 30 < vx0 || z.x - z.r - 30 > vx1 || z.y + z.r + 30 < vy0 || z.y - z.r - 30 > vy1) continue;
+          const pulse = 0.85 + Math.sin(GAME.time * 2.4 + z.seed) * 0.15;
           ctx.save();
           ctx.translate(z.x, z.y);
           if (z.type === 'mud') {
-            ctx.fillStyle = 'rgba(120, 53, 15, 0.20)';
-            ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = 'rgba(180, 83, 9, 0.14)';
-            ctx.beginPath(); ctx.arc(z.r * 0.18, -z.r * 0.12, z.r * 0.62, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = 'rgba(217, 119, 6, 0.38)';
-            ctx.lineWidth = 2; ctx.setLineDash([12, 8]);
-            ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.stroke();
-            ctx.setLineDash([]);
-          } else if (z.type === 'nebula') {
-            ctx.fillStyle = 'rgba(139, 92, 246, 0.13)';
-            ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = `rgba(167, 139, 250, ${0.42 * pulse})`;
-            ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.arc(0, 0, z.r * (0.72 + Math.sin(GAME.time * 1.8 + z.seed) * 0.06), 0, Math.PI * 2); ctx.stroke();
-            ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
-            ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.stroke();
-          } else {
-            ctx.fillStyle = 'rgba(16, 185, 129, 0.13)';
-            ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = `rgba(52, 211, 153, ${0.46 * pulse})`;
-            ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.stroke();
-            // Tinh thể lục giác nhỏ ở tâm vùng
-            ctx.fillStyle = 'rgba(52, 211, 153, 0.24)';
-            drawPoly(ctx, 0, 0, 26, 6, z.rot + GAME.time * 0.25);
+            // Đầm lầy bùn từ tính hữu cơ với viền hoạt hình & bong bóng nổ
+            ctx.fillStyle = 'rgba(69, 26, 3, 0.52)';
+            drawOrganicBlob(ctx, z.r, z.lobes, z.rot);
             ctx.fill();
+            ctx.strokeStyle = '#1c1917';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(217, 119, 6, 0.48)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Lớp bùn sáng hơn bên trong
+            ctx.fillStyle = 'rgba(146, 64, 14, 0.42)';
+            drawOrganicBlob(ctx, z.r * 0.68, z.lobes, z.rot + 0.4);
+            ctx.fill();
+
+            // Bong bóng bùn phồng lên & vỡ theo chu kỳ
+            if (z.props) {
+              for (let pIdx = 0; pIdx < z.props.length; pIdx++) {
+                const pr = z.props[pIdx];
+                if (pIdx % 3 === 0) {
+                  // Đá rêu / sỏi bùn hoạt hình
+                  ctx.fillStyle = '#44403c';
+                  ctx.strokeStyle = '#0c0a09';
+                  ctx.lineWidth = 2;
+                  ctx.beginPath(); ctx.ellipse(pr.x, pr.y, 14 * pr.s, 10 * pr.s, pr.ang, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                  ctx.fillStyle = '#78716c';
+                  ctx.beginPath(); ctx.ellipse(pr.x - 3 * pr.s, pr.y - 2 * pr.s, 7 * pr.s, 4 * pr.s, pr.ang, 0, Math.PI * 2); ctx.fill();
+                } else {
+                  const cyc = (GAME.time * 0.9 + pr.phase) % 2.4;
+                  if (cyc < 1.9) {
+                    const br = (5 + (cyc / 1.9) * 11) * pr.s;
+                    ctx.fillStyle = 'rgba(217, 119, 6, 0.65)';
+                    ctx.strokeStyle = '#292524';
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath(); ctx.arc(pr.x, pr.y, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = 'rgba(254, 243, 199, 0.72)';
+                    ctx.beginPath(); ctx.arc(pr.x - br * 0.32, pr.y - br * 0.32, br * 0.28, 0, Math.PI * 2); ctx.fill();
+                  } else {
+                    const popR = (14 + (cyc - 1.9) * 26) * pr.s;
+                    ctx.strokeStyle = `rgba(251, 191, 36, ${Math.max(0, 1 - (cyc - 1.9) * 2) * 0.75})`;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.arc(pr.x, pr.y, popR, 0, Math.PI * 2); ctx.stroke();
+                  }
+                }
+              }
+            }
+          } else if (z.type === 'nebula') {
+            // Đám mây sương mù Ion hoạt hình nhiều tầng bồng bềnh
+            ctx.fillStyle = 'rgba(76, 29, 149, 0.28)';
+            drawOrganicBlob(ctx, z.r, z.lobes, z.rot + GAME.time * 0.04);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(167, 139, 250, 0.45)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            if (z.props) {
+              for (let pIdx = 0; pIdx < z.props.length; pIdx++) {
+                const pr = z.props[pIdx];
+                const bobX = Math.cos(GAME.time * 1.3 + pr.phase) * 8;
+                const bobY = Math.sin(GAME.time * 1.1 + pr.phase) * 6;
+                const cr = (28 + Math.sin(GAME.time * 2 + pr.phase) * 4) * pr.s;
+                ctx.fillStyle = 'rgba(139, 92, 246, 0.24)';
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(pr.x + bobX, pr.y + bobY, cr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                // Tia sao điện lấp lánh
+                if (pIdx % 2 === 0) {
+                  const tw = 0.4 + 0.6 * Math.abs(Math.sin(GAME.time * 3.5 + pr.phase));
+                  ctx.fillStyle = `rgba(186, 230, 253, ${tw})`;
+                  drawPoly(ctx, pr.x + bobX, pr.y + bobY, 5 * tw + 2, 4, GAME.time + pr.phase);
+                  ctx.fill();
+                }
+              }
+            }
+            // Lõi xoáy Ion ở tâm
+            ctx.strokeStyle = `rgba(56, 189, 248, ${0.55 * pulse})`;
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([10, 8]);
+            ctx.beginPath(); ctx.arc(0, 0, z.r * 0.36, GAME.time * 0.9, GAME.time * 0.9 + Math.PI * 2); ctx.stroke();
+            ctx.setLineDash([]);
+          } else {
+            // Ốc đảo Mỏ Tinh Thể Năng Lượng hoạt hình
+            ctx.fillStyle = 'rgba(6, 78, 59, 0.38)';
+            drawOrganicBlob(ctx, z.r, z.lobes, z.rot);
+            ctx.fill();
+            ctx.strokeStyle = '#022c22';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+            ctx.strokeStyle = `rgba(52, 211, 153, ${0.55 * pulse})`;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Cụm tinh thể lớn ở tâm
+            drawCartoonCrystal(ctx, -12, 4, 28, 12, -0.35, '#6ee7b7', '#059669');
+            drawCartoonCrystal(ctx, 13, 5, 25, 11, 0.38, '#34d399', '#047857');
+            drawCartoonCrystal(ctx, 0, 2, 36, 14, 0.04, '#a7f3d0', '#10b981');
+
+            // Các tinh thể vệ tinh & sao lấp lánh
+            if (z.props) {
+              for (let pIdx = 0; pIdx < z.props.length; pIdx++) {
+                const pr = z.props[pIdx];
+                drawCartoonCrystal(ctx, pr.x, pr.y, 18 * pr.s, 8 * pr.s, pr.ang * 0.25, '#6ee7b7', '#059669');
+                const tw = Math.abs(Math.sin(GAME.time * 2.8 + pr.phase));
+                ctx.fillStyle = `rgba(209, 250, 229, ${0.4 + tw * 0.55})`;
+                drawPoly(ctx, pr.x + 12, pr.y - 16, 4 + tw * 3, 4, 0);
+                ctx.fill();
+              }
+            }
           }
           ctx.restore();
         }
@@ -9700,27 +9864,43 @@
           if (pl.x + pl.r < vx0 || pl.x - pl.r > vx1 || pl.y + pl.r < vy0 || pl.y - pl.r > vy1) continue;
           const sides = pl.sides || 6;
           if (pl.kind === 'rock') {
-            ctx.fillStyle = 'rgba(30, 27, 24, 0.94)';
+            // Đá thiên thạch phong cách hoạt hình (cel-shaded + viền đậm + mạch quặng)
+            ctx.fillStyle = '#292524';
             drawPoly(ctx, pl.x, pl.y, pl.r, sides, pl.rot);
             ctx.fill();
-            ctx.strokeStyle = '#d97706';
-            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#09090b';
+            ctx.lineWidth = 5;
             ctx.stroke();
-            ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
-            drawPoly(ctx, pl.x, pl.y, pl.r * 0.58, sides, pl.rot + 0.35);
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+            // Mảng sáng trên đỉnh đá
+            ctx.fillStyle = '#44403c';
+            drawPoly(ctx, pl.x - pl.r * 0.1, pl.y - pl.r * 0.1, pl.r * 0.68, sides, pl.rot + 0.15);
+            ctx.fill();
+            // Lõi quặng cam phát sáng
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.36)';
+            drawPoly(ctx, pl.x, pl.y, pl.r * 0.34, 5, pl.rot + 0.5);
             ctx.fill();
           } else {
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+            // Trụ năng lượng phong cách hoạt hình
+            ctx.fillStyle = '#0f172a';
             drawPoly(ctx, pl.x, pl.y, pl.r, sides, pl.rot);
             ctx.fill();
-            ctx.strokeStyle = '#38bdf8';
-            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#020617';
+            ctx.lineWidth = 5;
             ctx.stroke();
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-            drawPoly(ctx, pl.x, pl.y, pl.r * 0.62, sides, pl.rot);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.6;
+            ctx.stroke();
+            ctx.fillStyle = '#1e293b';
+            drawPoly(ctx, pl.x, pl.y, pl.r * 0.66, sides, pl.rot);
             ctx.fill();
-            ctx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
-            ctx.lineWidth = 1.5;
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.32)';
+            drawPoly(ctx, pl.x, pl.y, pl.r * 0.38, sides, pl.rot + GAME.time * 0.4);
+            ctx.fill();
+            ctx.strokeStyle = '#bae6fd';
+            ctx.lineWidth = 1.6;
             ctx.stroke();
           }
         }
@@ -10105,7 +10285,7 @@
       ctx.beginPath(); ctx.arc(GAME.player.x, GAME.player.y, pModRad, 0, Math.PI * 2); ctx.stroke();
       drawTankEntity(ctx, GAME.player, true);
 
-      // Vòng cảnh báo Sét Đánh & Thiên Thạch + Lốc Xoáy Ion
+      // Vòng cảnh báo Sét Đánh & Thiên Thạch + Lốc Xoáy Ion (Phong cách hoạt hình)
       if (GAME.envHazards && GAME.envHazards.length) {
         for (let i = 0; i < GAME.envHazards.length; i++) {
           const h = GAME.envHazards[i];
@@ -10114,14 +10294,57 @@
           const isLight = h.kind === 'lightning';
           const col = isLight ? '56, 189, 248' : '251, 146, 60';
           ctx.save();
-          ctx.fillStyle = `rgba(${col}, ${0.10 + prog * 0.16})`;
+          ctx.fillStyle = `rgba(${col}, ${0.12 + prog * 0.18})`;
           ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = `rgba(${col}, 0.85)`;
+          ctx.strokeStyle = `rgba(${col}, 0.88)`;
           ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.stroke();
           ctx.strokeStyle = isLight ? '#e0f2fe' : '#fef08a';
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 2.2;
           ctx.beginPath(); ctx.arc(h.x, h.y, Math.max(6, h.r * prog), 0, Math.PI * 2); ctx.stroke();
+
+          if (isLight) {
+            // Biểu tượng tia sét nhấp nháy ở tâm vòng cảnh báo
+            ctx.fillStyle = `rgba(224, 242, 254, ${0.45 + prog * 0.55})`;
+            ctx.beginPath();
+            ctx.moveTo(h.x + 4, h.y - 14);
+            ctx.lineTo(h.x - 8, h.y + 2);
+            ctx.lineTo(h.x, h.y + 2);
+            ctx.lineTo(h.x - 5, h.y + 15);
+            ctx.lineTo(h.x + 9, h.y - 2);
+            ctx.lineTo(h.x + 1, h.y - 2);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            // Thiên thạch hoạt hình bốc lửa lao từ trên xuống
+            const dropDist = (1 - prog) * 320;
+            const mx = h.x + dropDist * 0.45;
+            const my = h.y - dropDist;
+            // Đuôi lửa hoạt hình
+            ctx.fillStyle = 'rgba(249, 115, 22, 0.72)';
+            ctx.beginPath();
+            ctx.moveTo(mx - 12, my - 10);
+            ctx.lineTo(mx + 46, my - 62);
+            ctx.lineTo(mx + 14, my + 12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.85)';
+            ctx.beginPath();
+            ctx.moveTo(mx - 6, my - 5);
+            ctx.lineTo(mx + 26, my - 34);
+            ctx.lineTo(mx + 8, my + 6);
+            ctx.closePath();
+            ctx.fill();
+            // Khối thiên thạch hoạt hình viền đậm
+            ctx.fillStyle = '#57534e';
+            ctx.strokeStyle = '#09090b';
+            ctx.lineWidth = 3;
+            drawPoly(ctx, mx, my, 20, 7, prog * 5);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fb923c';
+            drawPoly(ctx, mx - 4, my - 3, 9, 5, prog * 5);
+            ctx.fill();
+          }
           ctx.restore();
         }
       }
@@ -10131,17 +10354,33 @@
           if (cyc.x + cyc.r < vx0 || cyc.x - cyc.r > vx1 || cyc.y + cyc.r < vy0 || cyc.y - cyc.r > vy1) continue;
           ctx.save();
           ctx.translate(cyc.x, cyc.y);
+          // Bóng xoáy nền
+          ctx.fillStyle = 'rgba(139, 92, 246, 0.10)';
+          ctx.beginPath(); ctx.arc(0, 0, cyc.r * 0.9, 0, Math.PI * 2); ctx.fill();
           ctx.rotate(cyc.rot);
-          for (let ring = 0; ring < 4; ring++) {
-            const rr = cyc.r * (0.25 + ring * 0.22);
-            ctx.strokeStyle = `rgba(167, 139, 250, ${0.55 - ring * 0.1})`;
-            ctx.lineWidth = 3 - ring * 0.4;
+          for (let ring = 0; ring < 5; ring++) {
+            const rr = cyc.r * (0.18 + ring * 0.18);
+            ctx.strokeStyle = ring % 2 === 0 ? `rgba(167, 139, 250, ${0.72 - ring * 0.1})` : `rgba(56, 189, 248, ${0.65 - ring * 0.1})`;
+            ctx.lineWidth = 4.5 - ring * 0.55;
+            ctx.lineCap = 'round';
             ctx.beginPath();
-            ctx.arc(0, 0, rr, ring * 1.1, ring * 1.1 + Math.PI * 1.35);
+            ctx.arc(0, 0, rr, ring * 1.15, ring * 1.15 + Math.PI * 1.35);
             ctx.stroke();
           }
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
-          ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
+          // Mảnh vụn hoạt hình xoay quanh tâm lốc
+          for (let dIdx = 0; dIdx < 6; dIdx++) {
+            const da = (dIdx / 6) * Math.PI * 2 + cyc.rot * 0.6;
+            const dr = cyc.r * (0.32 + (dIdx % 3) * 0.18);
+            ctx.fillStyle = dIdx % 2 === 0 ? '#c4b5fd' : '#67e8f9';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.5;
+            drawPoly(ctx, Math.cos(da) * dr, Math.sin(da) * dr, 6, 4, da);
+            ctx.fill(); ctx.stroke();
+          }
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.34)';
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           ctx.restore();
         }
       }
@@ -10192,7 +10431,8 @@
                 r: 1.8 + Math.random() * 2.2
               });
             }
-            ctx.fillStyle = 'rgba(224, 242, 254, 0.65)';
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.78)';
+            ctx.lineWidth = 1.6;
             for (let i = GAME.envWeatherFlakes.length - 1; i >= 0; i--) {
               const fl = GAME.envWeatherFlakes[i];
               fl.x += fl.vx * 0.016;
@@ -10201,7 +10441,14 @@
                 fl.x = Math.random() * (W + 80);
                 fl.y = -8;
               }
-              ctx.beginPath(); ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2); ctx.fill();
+              const fr = fl.r * 1.8;
+              ctx.beginPath();
+              for (let arm = 0; arm < 3; arm++) {
+                const a = (arm / 3) * Math.PI + GAME.time * 0.8 + i;
+                ctx.moveTo(fl.x - Math.cos(a) * fr, fl.y - Math.sin(a) * fr);
+                ctx.lineTo(fl.x + Math.cos(a) * fr, fl.y + Math.sin(a) * fr);
+              }
+              ctx.stroke();
             }
           }
         }
