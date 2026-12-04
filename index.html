@@ -5200,7 +5200,7 @@
       evoRing: null,
       pillars: [],
       boostPads: [],
-      envZones: [],             // Vùng địa hình tự nhiên: 'mud' (Bãi bùn từ), 'nebula' (Sương mù Ion), 'crystal' (Mỏ tinh thể)
+      envZones: [],             // Vùng địa hình tự nhiên: 'nebula' (Sương mù Ion), 'crystal' (Mỏ tinh thể)
       mapRegions: [],           // Mảng nền địa hình lớn phủ toàn bản đồ (đồng bằng, hẻm đá, thung lũng)
       mapDecor: [],             // Chi tiết cảnh quan hoạt hình rải khắp bản đồ (hố thiên thạch, vết nứt, bụi cỏ, đá cuội, bánh răng)
       ambientDust: [],          // Hạt bụi năng lượng trôi nổi trong không gian đấu trường
@@ -5479,8 +5479,8 @@
             });
           }
         }
-        // Sinh các Vùng Địa Hình Tự Nhiên (Biomes: Bùn Từ Tính, Sương Mù Ion, Mỏ Tinh Thể)
-        const zoneTypes = ['mud', 'nebula', 'crystal'];
+        // Sinh các Vùng Địa Hình Tự Nhiên (Biomes: Sương Mù Ion, Mỏ Tinh Thể)
+        const zoneTypes = ['nebula', 'crystal'];
         const zoneCount = this.mode === 'arena' ? 15 : 5;
         for (let i = 0; i < zoneCount; i++) {
           const zType = zoneTypes[i % zoneTypes.length];
@@ -7476,8 +7476,7 @@
           const z = GAME.envZones[i];
           const dx = x - z.x, dy = y - z.y;
           if (dx * dx + dy * dy <= z.r * z.r) {
-            if (z.type === 'mud') speedMult *= 0.78;
-            else if (z.type === 'nebula') dashCooldownRate *= 1.45;
+            if (z.type === 'nebula') dashCooldownRate *= 1.45;
             else if (z.type === 'crystal') { regenBonus += 3.5; magnetBonus += 0.25; }
           }
         }
@@ -9921,55 +9920,7 @@
           const pulse = 0.85 + Math.sin(GAME.time * 2.4 + z.seed) * 0.15;
           ctx.save();
           ctx.translate(z.x, z.y);
-          if (z.type === 'mud') {
-            // Đầm lầy bùn từ tính hữu cơ với viền hoạt hình & bong bóng nổ
-            ctx.fillStyle = 'rgba(69, 26, 3, 0.52)';
-            drawOrganicBlob(ctx, z.r, z.lobes, z.rot);
-            ctx.fill();
-            ctx.strokeStyle = '#1c1917';
-            ctx.lineWidth = 4;
-            ctx.stroke();
-            ctx.strokeStyle = 'rgba(217, 119, 6, 0.48)';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-
-            // Lớp bùn sáng hơn bên trong
-            ctx.fillStyle = 'rgba(146, 64, 14, 0.42)';
-            drawOrganicBlob(ctx, z.r * 0.68, z.lobes, z.rot + 0.4);
-            ctx.fill();
-
-            // Bong bóng bùn phồng lên & vỡ theo chu kỳ
-            if (z.props) {
-              for (let pIdx = 0; pIdx < z.props.length; pIdx++) {
-                const pr = z.props[pIdx];
-                if (pIdx % 3 === 0) {
-                  // Đá rêu / sỏi bùn hoạt hình
-                  ctx.fillStyle = '#44403c';
-                  ctx.strokeStyle = '#0c0a09';
-                  ctx.lineWidth = 2;
-                  ctx.beginPath(); ctx.ellipse(pr.x, pr.y, 14 * pr.s, 10 * pr.s, pr.ang, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-                  ctx.fillStyle = '#78716c';
-                  ctx.beginPath(); ctx.ellipse(pr.x - 3 * pr.s, pr.y - 2 * pr.s, 7 * pr.s, 4 * pr.s, pr.ang, 0, Math.PI * 2); ctx.fill();
-                } else {
-                  const cyc = (GAME.time * 0.9 + pr.phase) % 2.4;
-                  if (cyc < 1.9) {
-                    const br = (5 + (cyc / 1.9) * 11) * pr.s;
-                    ctx.fillStyle = 'rgba(217, 119, 6, 0.65)';
-                    ctx.strokeStyle = '#292524';
-                    ctx.lineWidth = 1.8;
-                    ctx.beginPath(); ctx.arc(pr.x, pr.y, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-                    ctx.fillStyle = 'rgba(254, 243, 199, 0.72)';
-                    ctx.beginPath(); ctx.arc(pr.x - br * 0.32, pr.y - br * 0.32, br * 0.28, 0, Math.PI * 2); ctx.fill();
-                  } else {
-                    const popR = (14 + (cyc - 1.9) * 26) * pr.s;
-                    ctx.strokeStyle = `rgba(251, 191, 36, ${Math.max(0, 1 - (cyc - 1.9) * 2) * 0.75})`;
-                    ctx.lineWidth = 2;
-                    ctx.beginPath(); ctx.arc(pr.x, pr.y, popR, 0, Math.PI * 2); ctx.stroke();
-                  }
-                }
-              }
-            }
-          } else if (z.type === 'nebula') {
+          if (z.type === 'nebula') {
             // Đám mây sương mù Ion hoạt hình nhiều tầng bồng bềnh
             ctx.fillStyle = 'rgba(76, 29, 149, 0.28)';
             drawOrganicBlob(ctx, z.r, z.lobes, z.rot + GAME.time * 0.04);
@@ -10765,9 +10716,7 @@
       if (GAME.envZones && GAME.envZones.length) {
         for (let i = 0; i < GAME.envZones.length; i++) {
           const z = GAME.envZones[i];
-          miniCtx.fillStyle = z.type === 'mud'
-            ? 'rgba(217, 119, 6, 0.24)'
-            : (z.type === 'nebula' ? 'rgba(167, 139, 250, 0.24)' : 'rgba(52, 211, 153, 0.26)');
+          miniCtx.fillStyle = z.type === 'nebula' ? 'rgba(167, 139, 250, 0.24)' : 'rgba(52, 211, 153, 0.26)';
           miniCtx.beginPath(); miniCtx.arc(z.x * sc, z.y * sc, Math.max(2.5, z.r * sc), 0, Math.PI * 2); miniCtx.fill();
         }
       }
